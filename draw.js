@@ -293,7 +293,7 @@ function loop(now) {
     }
   }
   if (scene) tickScene(now);
-  else if (r && !modal && !r.ended) music(now);
+  music();
   if (modal === 'codex') gallery.tick(dt);
   requestAnimationFrame(loop);
 }

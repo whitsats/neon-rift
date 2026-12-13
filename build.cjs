@@ -24,9 +24,17 @@ for (const file of fs.readdirSync(path.join(__dirname, 'assets')).filter((k) => 
   sprites[path.basename(file, '.webp')] = assetBase + '/' + file;
   sync(path.join(__dirname, 'assets', file), path.join(OUT, assetBase, file));
 }
+const soundtrack = {};
+fs.mkdirSync(path.join(OUT, assetBase, 'audio'), { recursive: true });
+for (const file of fs.readdirSync(path.join(__dirname, 'assets', 'audio')).filter(f => f.endsWith('.mp3'))) {
+  soundtrack[path.basename(file, '.mp3')] = assetBase + '/audio/' + file;
+  // Equal-length tracks at the same bitrate can have different arrangements.
+  fs.copyFileSync(path.join(__dirname, 'assets', 'audio', file), path.join(OUT, assetBase, 'audio', file));
+}
 const js = [
   'core',
   'data',
+  'sound',
   'motion',
   'motion-heroes',
   'motion-foes',
@@ -72,7 +80,7 @@ const game =
   '(()=>{\n"use strict";\nconst movies=' +
   JSON.stringify(movies) +
   ';\nconst assets=' +
-  JSON.stringify(sprites) +
+  JSON.stringify(sprites) + ';\nconst soundtrack=' + JSON.stringify(soundtrack) +
   ';\n' +
   js +
   '\n})();';

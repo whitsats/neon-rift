@@ -62,6 +62,7 @@
     height: clamp(68px, 10.2vh, 99px);
   }
 }
+#arena.inRift #game { cursor: crosshair; }
 #rift {
   position: fixed;
   inset: 0;
@@ -174,6 +175,7 @@
 #mTools #mSpeed {
   width: 54px;
 }
+#arena #rift #mTools .ico { padding: 4px; }
 #mBottom {
   bottom: 10px;
   min-height: 104px;
@@ -1053,6 +1055,12 @@ details.mPair summary {
   #arena #rift #mCrewBtn { padding: 1px; }
   #mCrewBtn .monster { width: 21px; }
   #arena #rift #mActs button { font-size: 12px; padding-inline: 2px; white-space: nowrap; }
+  #arena #rift #mPilot button {
+    font-size: clamp(11px, 3.2vw, 13px);
+    padding-inline: 2px;
+    white-space: nowrap;
+    flex: 1;
+  }
   #mFlow:has(.rStage) { flex-wrap: nowrap; gap: 5px; }
   .rStage { font-size: 11px; white-space: normal; max-width: 55px; }
   #mFlow:has(.rStage) .mBossBar { width: auto; flex: 1; }
@@ -1077,6 +1085,17 @@ details.mPair summary {
 }
 @media (max-height: 520px) and (orientation: landscape) {
   #arena #rift #mCrewBtn { padding: 1px; }
+  #arena #rift #mPilot button { font-size: 11px; flex: auto; }
   #mTools { gap: 3px; }
   #mCmd .bar { gap: 2px; }
+}
+@media (max-width: 500px) {
+  #arena #rift #mTools button { width: 7.4vw; min-width: 24px; }
+  #mTop { padding-inline: 7px; gap: 5px; }
+  #mHero > div:last-child { width: 42vw; }
+  #mHero .line { gap: 2px; }
+}
+@media (max-width: 355px) {
+  #mTools .sound { display: none; }
+  #mHero > div:last-child { width: 47vw; }
 }

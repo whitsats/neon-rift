@@ -169,6 +169,59 @@ function missionCheck(){
   console.log('Objectives, boss defences, shield limits, frame upgrades and save/restore OK');
 }
 missionCheck();
+function fireCheck(){
+  mazeStart(593328);
+  mazeClaim('seek');
+  mazeEnter(r.rooms.find(o=>o.kind==='fight').id);
+  closeAll();
+  r.auto=r.autoCast=r.autoFire=false;
+  r.mission=null;r.x=80;r.y=200;
+  r.en=[Object.assign(r.en[0],{x:120,y:355,hp:1e5,max:1e5})];
+  r.items=['seek','recall'];
+  const box={x:510,y:170,w:60,h:60,hp:3,max:3,breakable:true};
+  r.blocks=r.room.blocks=[box];
+  const bombs=r.bombs;
+  const tap=()=>{held.aim={x:540,y:200,box,pending:true,down:false}};
+  const advance=n=>{for(let i=0;i<n;i++)mazeMainFire(1/75,true)};
+  advance(75);
+  assert.equal(r.gun.round,undefined);
+  tap();advance(1);
+  assert.equal(r.shots[0].vy,0);
+  assert(!held.aim);
+  for(let i=0;i<8;i++)tap();
+  advance(1);assert.equal(r.gun.round,1);
+  advance(160);
+  assert.equal(r.gun.round,2);
+  assert.equal(box.hp,1);
+  assert(r.fx.some(o=>o.wood && !o.broken && o.x===box.x && o.angle===0));
+  r.autoFire=true;tap();advance(1);
+  assert(held.aim?.box===box);
+  advance(120);
+  assert(!held.aim && !r.blocks.length && r.en[0].hp<1e5);
+  assert.equal(r.bombs,bombs);
+  assert(r.fx.some(o=>o.wood && o.broken && o.angle===0));
+  const slab={x:510,y:170,w:60,h:60,hp:1,max:3,breakable:true};
+  r.blocks.push(slab);
+  r.items=['mirror'];
+  r.shots=[];
+  mazeShoot({x:505,y:200},0,1,'main',hero.c);
+  assert(mazeAdvanceShot(r.shots[0],1/75));
+  assert(!r.blocks.length && r.shots[0].vx<0);
+  r.en=[];r.shots=[];r.gun={};r.drops=[];r.room.clear=true;r.stage='clear';
+  r.blocks.push({...box,hp:3});
+  const coins=r.coins,clears=r.clears;
+  r.rng=1; // The next crate drops coins.
+  held.KeyL=true;
+  for(let i=0;i<180&&r.blocks.length;i++)mazeStep(1/75);
+  delete held.KeyL;
+  assert.deepEqual([r.blocks.length,r.drops.length,r.bombs,r.coins,r.clears],[0,0,bombs,coins+2,clears]);
+  r.autoFire=false;
+  assert(mazeSave());mazeRestore();
+  assert(r.blocks===r.room.blocks && !r.blocks.length && !r.autoFire);
+  delete r.autoFire;
+  assert(mazeSave());mazeRestore();assert(r.autoFire);
+}
+fireCheck();
 for(let i=0;i<iterations;i++){
  seed=12963+i*457;
  hero=heroes[i%6];

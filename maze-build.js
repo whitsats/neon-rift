@@ -171,6 +171,7 @@ function mazeImpact(e, mult, c, main = false, skill = false) {
   if (mazeChip('near') && d < 115) mult *= 1.3;
   else if (mazeChip('far') && (d > 255 || mazeChip('near'))) mult *= 1.25;
   const dealt = mazeHit(e, s.atk * mult, critical ? '#ffeb7e' : c);
+  if (dealt && main && !e.dead) SFX.impact(critical);
   if (dealt && critical && main && mazeChip('crit') && mazeChip('keen')) {
     mazeBurst(e, 58, 0.7, '#ffdd83', e);
   }
@@ -185,7 +186,7 @@ function mazeBurst(pos, radius, mult, c, skip) {
   for (const b of [...r.blocks]) {
     const x = clamp(pos.x, b.x, b.x + b.w),
       y = clamp(pos.y, b.y, b.y + b.h);
-    if (Math.hypot(pos.x - x, pos.y - y) <= radius) mazeBreak(b, 1);
+    if (Math.hypot(pos.x - x, pos.y - y) <= radius) mazeBreak(b, 1, pos);
   }
 }
 
@@ -309,10 +310,12 @@ function mazeReturn(o) {
   if (mazeChip('pierce')) o.victims.length = 0;
 }
 function mazeAdvanceShot(o, dt) {
+  // A direct shot must reach the chosen point before homing/return can take over.
+  const direct = o.aimRange > o.age * o.speed;
   o.age += dt;
   if (o.age > 2.2) return false;
-  if (o.normal && mazeChip('recall') && !o.back && o.age >= 0.5) mazeReturn(o);
-  const guide = o.guide || (o.normal && mazeChip('seek') ? (o.type === 'fan' ? 9 : 3) : 0);
+  if (!direct && o.normal && mazeChip('recall') && !o.back && o.age >= 0.5) mazeReturn(o);
+  const guide = o.guide || (!direct && o.normal && mazeChip('seek') ? (o.type === 'fan' ? 9 : 3) : 0);
   if (o.back) {
     const a = mazeAngle(o, r);
     if (mazeDist(o, r) < dt * o.speed + 5) return false;
@@ -332,17 +335,18 @@ function mazeAdvanceShot(o, dt) {
     ny = o.y + dt * o.vy;
   const b = mazeWall(nx, ny, o.rad);
   if (b || nx < o.rad || nx > 640 - o.rad || ny < o.rad || ny > 400 - o.rad) {
+    // Check the contact face before the last hit removes this box from the room.
+    const hitX = o.bounces > 0 && (nx < o.rad || nx > 640 - o.rad || mazeWall(nx, o.y, o.rad));
+    if (b) mazeBreak(b, o.normal && mazeChip('pierce') ? 2 : 1, o, Math.atan2(o.vy, o.vx));
     if (o.bounces > 0) {
-      const hitX = nx < o.rad || nx > 640 - o.rad || mazeWall(nx, o.y, o.rad);
+      o.aimRange = 0;
       if (hitX) o.vx *= -1;
       else o.vy *= -1;
       o.bounces--;
       o.mult *= 1.25;
-      if (b) mazeBreak(b, mazeChip('pierce') ? 2 : 1);
       if (mazeChip('giant')) mazeBurst(o, 60, 0.9, '#ffd06d');
       return true;
     }
-    if (b) mazeBreak(b, o.normal && mazeChip('pierce') ? 2 : 1);
     if (o.normal && !o.back && mazeChip('recall')) {
       mazeReturn(o);
       return true;
@@ -539,7 +543,7 @@ function mazeCast() {
   return true;
 }
 
-function mazeAutoShot(e) {
+function mazeVolley(e, aimRange = 0) {
   const g = r.gun,
     stats = mazeStats();
   g.round = (g.round || 0) + 1;
@@ -553,10 +557,10 @@ function mazeAutoShot(e) {
   const twin = mazeChip('twin');
   const mult = (over ? 2 : 1) * (twin ? 0.57 : 1);
   const c = over ? '#ffdd80' : hero.c;
-  mazeShoot(r, a, mult, 'main', c, { offset: twin ? -5 : 0 });
-  if (twin) mazeShoot(r, a, mult, 'main', c, { offset: 5, second: true });
+  mazeShoot(r, a, mult, 'main', c, { offset: twin ? -5 : 0, aimRange });
+  if (twin) mazeShoot(r, a, mult, 'main', c, { offset: 5, second: true, aimRange });
   if (mazeChip('fan')) {
-    for (const sign of [-1, 1]) mazeShoot(r, a + 0.36 * sign, 0.28, 'fan', '#94edff');
+    for (const sign of [-1, 1]) mazeShoot(r, a + 0.36 * sign, 0.28, 'fan', '#94edff', { aimRange });
   }
   if (mazeChip('ring') && g.round % 6 === 0) mazeStars(r, 10, 0.65);
   if (mazeChip('lance') && g.round % 7 === 0) mazeSnipe(a);
@@ -596,14 +600,7 @@ function mazeFire(dt) {
     }
   }
   mazeCompanions(dt);
-  if (g.attack > 0) g.attack -= dt;
-  if (!(g.attack > 0)) {
-    const target = mazeAim(r, [], true);
-    if (target) mazeAutoShot(target);
-  }
-  // Iterate backwards so that shards added on hit stay in the queue for
-  // next tick. Array.filter would silently discard those new projectiles.
-  for (let i = r.shots.length - 1; i >= 0; i--) if (!mazeAdvanceShot(r.shots[i], dt)) r.shots.splice(i, 1);
+  mazeMainFire(dt, true);
   for (const e of r.en) {
     if (e.dead || !(e.scorch > 0)) continue;
     e.scorch -= dt;
@@ -613,6 +610,35 @@ function mazeFire(dt) {
       mazeImpact(e, 0.225, '#ff904c');
     }
   }
+}
+
+function mazeMainFire(dt, fighting) {
+  const g = r.gun;
+  if (g.attack > 0) g.attack -= dt;
+  const aim = held.aim, requested = aim || held.KeyL || held.fireQueued;
+  // One pending tap survives the current cooldown. It never stacks into a burst.
+  if (!(g.attack > 0) && (requested || (fighting && r.autoFire !== false))) {
+    let target = aim && (aim.enemy && !aim.enemy.dead ? aim.enemy : aim);
+    if (!target && fighting) target = mazeAim(r, [], true);
+    let direct = !!aim && target === aim;
+    if (!target && requested) {
+      target = r.blocks.filter(b => b.breakable && b.hp > 0)
+        .map(b => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 }))
+        .sort((a, b) => mazeDist(r, a) - mazeDist(r, b))[0] || { x: r.x + r.dir * 640, y: r.y };
+      direct = true;
+    }
+    if (target) {
+      mazeVolley(target, direct ? mazeDist(r, target) : 0);
+      delete held.fireQueued;
+      if (aim) {
+        aim.pending = false;
+        if (!aim.down && !(aim.box && r.autoFire !== false)) delete held.aim;
+      }
+    }
+  }
+  // Iterate backwards so that shards added on hit stay in the queue for
+  // next tick. Array.filter would silently discard those new projectiles.
+  for (let i = r.shots.length - 1; i >= 0; i--) if (!mazeAdvanceShot(r.shots[i], dt)) r.shots.splice(i, 1);
 }
 
 // Called in world space, before red enemy projectiles so that effects

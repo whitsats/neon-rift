@@ -300,15 +300,34 @@ function mazeMove(e, dx, dy) {
   if (!mazeWall(x, e.y, rad)) e.x = x;
   if (!mazeWall(e.x, y, rad)) e.y = y;
 }
-function mazeBreak(b, amount = 1) {
+function mazeBreak(b, amount = 1, from = r, angle) {
   if (!b?.breakable || b.hp <= 0) return;
   b.hp -= amount;
-  if (b.hp <= 0) {
-    const x = b.x + b.w / 2,
-      y = b.y + b.h / 2;
+  b.hitAt = r.time;
+  const x = b.x + b.w / 2, y = b.y + b.h / 2;
+  const broken = b.hp <= 0, life = broken ? 0.44 : 0.21;
+  r.fx.push({
+    wood: true, broken, life, max: life,
+    x: broken ? x : clamp(from.x, b.x, b.x + b.w),
+    y: broken ? y : clamp(from.y, b.y, b.y + b.h),
+    w: b.w, h: b.h, angle: angle ?? Math.atan2(y - from.y, x - from.x),
+  });
+  SFX.wood(broken);
+  if (broken) {
     r.blocks.splice(r.blocks.indexOf(b), 1);
-    mazePulse(x, y, '#9aafec', 38);
-    if (mazeRand() < 0.16) r.drops.push({ x, y, kind: mazePick(['coin', 'coin', 'heart']) });
+    if (held.aim?.box === b) {
+      if (held.aim.down) held.aim.box = null;
+      else delete held.aim;
+    }
+    if (held.hoverBox === b) delete held.hoverBox;
+    mazePulse(x, y, '#ffce86', 38);
+    if (mazeRand() < 0.16) {
+      const drop = { x, y, kind: mazePick(['coin', 'coin', 'heart']) };
+      if (r.stage === 'clear') {
+        mazePickup(drop);
+        if (drop.kind === 'coin') mazePop('金币 +2', x, y, '#ffdf8c');
+      } else r.drops.push(drop);
+    }
   }
 }
 function mazeStart(seed) {
@@ -348,6 +367,7 @@ function mazeStart(seed) {
     roll: 0,
     stance: 0,
     auto: true,
+    autoFire: true,
     autoCast: true,
     revive: 0,
     rerolls: 2,
@@ -785,6 +805,10 @@ function mazeStep(dt) {
   if (r.walk) mazeMove(r, x * amount, y * amount);
   trackFooting(dt, r.x - oldX, r.y - oldY);
   if (!fighting) {
+    // Keep the player's volleys alive after combat, without restarting pets,
+    // combat timers, waves, or room rewards.
+    if (held.aim || held.KeyL || held.fireQueued || r.shots.length || r.gun.attack > 0)
+      mazeMainFire(dt, false);
     if (r.route.length) {
       if (active) {
         r.route = [];
@@ -869,6 +893,7 @@ function mazeStep(dt) {
   if (r.hp <= 0) return mazeEnd(false);
   r.en = r.en.filter((e) => !e.dead);
   if (r.target?.dead) r.target = null;
+  if (held.aim?.enemy?.dead && !held.aim.down) delete held.aim;
   r.drops = r.drops.filter((d) => {
     if (mazeDistance(r, d) > 31) return true;
     mazePickup(d);
@@ -904,6 +929,7 @@ function mazeRestore() {
   closeAll();
   hero = heroes[s.h];
   r = s.run;
+  r.autoFire ??= true;
   r.route ??= [];
   r.target = r.en[r.target] || null;
   r.room = r.rooms[r.room];

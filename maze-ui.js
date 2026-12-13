@@ -238,7 +238,9 @@ function mazeHUD() {
     }
     el.classList.toggle('on', !!on);
   };
-  set('mAutobtn', auto, r.auto);
+  set('mAutobtn', auto + '<kbd>C</kbd>', r.auto);
+  set('mFirebtn', (r.autoFire === false ? '手动射击' : '自动射击') + '<kbd>R</kbd>', r.autoFire !== false);
+  $('mFirebtn').setAttribute('aria-pressed', r.autoFire !== false);
   set('mCastbtn', r.autoCast ? '自动技能' : '手动技能', r.autoCast);
   const crew = r.crew;
   const pct = Math.floor(crew.charge);
@@ -270,7 +272,9 @@ function mazeHUD() {
           ? '援军即将到达'
           : !r.en.length
             ? '避开剩余预警'
-            : '剩余 ' + r.en.length + ' 只　·　点击敌人集火　·　方向键接管') +
+            : '剩余 ' + r.en.length + ' 只　·　' +
+              (r.autoFire === false ? '点按射击，按住或 L 连射' :
+                r.blocks.length ? '点敌人集火，点木箱拆除' : '点敌人集火，按住拖动扫射')) +
         '</span>';
   } else if (r.queue.length || r.choices) {
     flow = '<span class="mHint">清场奖励</span>';
@@ -372,8 +376,7 @@ function mazePause() {
       row(btn('back', '继续远征', '', 'primary'), btn('mHow', '操作说明'), btn('mBook', '本局芯片')) +
       row(
         btn('mFilm', '剧情动画 · ' + (meta.skipScenes ? '关' : '开')),
-        btn('mMusic', '配乐 · ' + (meta.music === false ? '关' : '开')),
-        btn('mSound', A.muted ? '开启声音' : '静音'),
+        btn('audioSettings', '声音设置'),
       ) +
       row(btn('mSave', '保存回城'), btn('mRetire', '结束本局')),
   );
@@ -383,7 +386,8 @@ function mazeHelp() {
     'mHow',
     '裂隙远征 · 玩法',
     '<p><b class="cy">目标</b>　12 区，4 个阶段。每区打倒精英拿通行印，击败首领进入下一区。每 3 区会增加一种威胁，过完 12 区可保留构筑继续下一轮。</p>' +
-      '<p><b class="cy">战斗</b>　默认自动走位、瞄准、普攻、闪避与施法。点敌人集火，点空地取消。WASD、方向键或左下摇杆接管走位，松开约 1.4 秒后接回。空格 / K 闪避，J 技能，Q 消耗脉冲清弹、震碎掩体并造成伤害。手动精准闪避缩短技能冷却。</p>' +
+      '<p><b class="cy">射击</b>　点击战场发射一轮，按住拖动可连续扫射。点敌人集火，点空地解除集火。默认自动射击，点木箱会一直打到碎。按 R 或点下方射击按钮切换手动，松手即停。按住 L 可辅助瞄准连射。清场后也能打木箱，掉落自动拾取。</p>' +
+      '<p><b class="cy">走位与技能</b>　WASD、方向键或左下摇杆接管走位，松开约 1.4 秒后自动走位。C 切换走位模式，空格 / K 闪避，J 技能，Q 消耗脉冲清弹、震碎掩体并造成伤害。手动精准闪避缩短技能冷却。</p>' +
       '<p><b class="cy">战术</b>　' +
       mazeStances.map((n, i) => n + ' · ' + mazeTactics[i]).join('。') +
       '。战斗中可随时切换。</p>' +
@@ -562,6 +566,7 @@ function mazeAction(k, v) {
       mazeSupply();
       break;
     case 'mOrder':
+      delete held.aim;
       mazeMissionOrder();
       break;
     case 'mDash': {
@@ -598,15 +603,6 @@ function mazeAction(k, v) {
         goHome();
         toast('远征已保存');
       } else toast('浏览器无法写入存档');
-      break;
-    case 'mMusic':
-      meta.music = meta.music === false;
-      save();
-      mazePause();
-      break;
-    case 'mSound':
-      action('mute');
-      mazePause();
       break;
     case 'mFilm':
       meta.skipScenes = !meta.skipScenes;
@@ -682,26 +678,42 @@ function mazeKeyDown(e) {
     held[e.code] = true;
   }
 }
-function mazePointer(e) {
-  const view = mazeView(),
-    pt = { x: (e.clientX - view.x) / view.s, y: (e.clientY - view.y) / view.s };
-  if (r.stage === 'fight') {
+function mazePointer(e, drag = false) {
+  const view = mazeView();
+  const pt = { x: (e.clientX - view.x) / view.s, y: (e.clientY - view.y) / view.s };
+  const wall = mazeWall(pt.x, pt.y);
+  const box = wall?.breakable && wall.hp > 0 ? wall : null;
+  if (!drag) {
+    if (r.stage !== 'fight') {
+      if (r.queue.length || r.choices) return;
+      // Door labels extend past the edge of the playfield.
+      const d = !box && r.doors.find(
+        (o) => mazeDistance(o, pt) < 62 || (Math.abs(o.labelX - pt.x) < 55 && Math.abs(o.labelY - pt.y) < 20),
+      );
+      if (d) return d.locked ? toast(mazeLock(r.rooms[d.id])) : mazeTravel(d.id);
+      if (!box && r.drops.some((o) => o.label && mazeDistance(o, pt) < 66)) return mazeInteract();
+    }
+    if (pt.x < 0 || pt.y < 0 || pt.x > 640 || pt.y > 400) return;
+    if (r.stage === 'clear' && r.route.length) mazeRouteToggle();
+    cvs.setPointerCapture(e.pointerId);
+    delete held.hoverBox;
+    held.aim = { id: e.pointerId, down: true, pending: true };
+  }
+  const padding = e.pointerType === 'touch' ? 16 : 6;
+  const enemy = !box && r.en.filter(o => !o.dead && mazeDistance(o, pt) < o.rad + padding)
+    .sort((a, b) => mazeDistance(a, pt) - mazeDistance(b, pt))[0];
+  Object.assign(held.aim, {
+    x: box ? box.x + box.w / 2 : clamp(pt.x, 0, 640),
+    y: box ? box.y + box.h / 2 : clamp(pt.y, 0, 400),
+    box, enemy,
+  });
+  if (!box && r.stage === 'fight') {
     if (r.mission?.order) {
       r.mission.order = false;
       r.pilot = {};
     }
-    r.target =
-      r.en
-        .filter((o) => mazeDistance(o, pt) < o.rad + 23)
-        .sort((a, b) => mazeDistance(a, pt) - mazeDistance(b, pt))[0] || null;
-    return;
+    r.target = enemy || null;
   }
-  if (r.queue.length) return;
-  const d = r.doors.find(
-    (o) => mazeDistance(o, pt) < 62 || (Math.abs(o.labelX - pt.x) < 55 && Math.abs(o.labelY - pt.y) < 20),
-  );
-  if (d) return d.locked ? toast(mazeLock(r.rooms[d.id])) : mazeTravel(d.id);
-  if (r.drops.some((o) => o.label && mazeDistance(o, pt) < 66)) mazeInteract();
 }
 function mazeResetStick() {
   stick = { x: 0, y: 0 };

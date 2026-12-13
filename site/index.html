@@ -612,6 +612,43 @@ dialog .close {
 dialog.wide {
   width: min(860px, 95vw);
 }
+dialog:has(.audioMix) { width: min(500px, 94vw); }
+.audioMix { display: grid; gap: 14px; }
+.mixStatus {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 15px;
+  color: #96fff4;
+  background: #101d3c;
+  border: 1px solid #33657d;
+  border-radius: 6px;
+}
+.mixStatus svg { width: 28px; height: 28px; }
+.mixStatus small { display: block; color: #b8c7e9; margin-top: 3px; }
+.volumeRow {
+  display: grid;
+  grid-template-columns: auto minmax(70px, 1fr) 4ch;
+  gap: 14px;
+  align-items: center;
+}
+.volumeRow input {
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  accent-color: #66ebd5;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.volumeRow output { text-align: right; color: var(--cy); font: bold 16px Consolas, monospace; }
+.mixActions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
+.mixActions button { flex: auto; white-space: nowrap; }
+.sound[data-state=mute], #arena .sound[data-state=mute] { color: #ffb09c; border-color: #bc716f; }
+@media(max-width: 460px) {
+  .audioMix { gap: 10px; font-size: 14px; }
+  .volumeRow { gap: 9px; }
+  .mixActions button { padding: 9px 7px; font-size: 13px; }
+}
 dialog p {
   line-height: 1.75;
   margin: 9px 0;
@@ -1687,6 +1724,7 @@ button.moviePrompt:active:not(:disabled) {
     height: clamp(68px, 10.2vh, 99px);
   }
 }
+#arena.inRift #game { cursor: crosshair; }
 #rift {
   position: fixed;
   inset: 0;
@@ -1799,6 +1837,7 @@ button.moviePrompt:active:not(:disabled) {
 #mTools #mSpeed {
   width: 54px;
 }
+#arena #rift #mTools .ico { padding: 4px; }
 #mBottom {
   bottom: 10px;
   min-height: 104px;
@@ -2678,6 +2717,12 @@ details.mPair summary {
   #arena #rift #mCrewBtn { padding: 1px; }
   #mCrewBtn .monster { width: 21px; }
   #arena #rift #mActs button { font-size: 12px; padding-inline: 2px; white-space: nowrap; }
+  #arena #rift #mPilot button {
+    font-size: clamp(11px, 3.2vw, 13px);
+    padding-inline: 2px;
+    white-space: nowrap;
+    flex: 1;
+  }
   #mFlow:has(.rStage) { flex-wrap: nowrap; gap: 5px; }
   .rStage { font-size: 11px; white-space: normal; max-width: 55px; }
   #mFlow:has(.rStage) .mBossBar { width: auto; flex: 1; }
@@ -2702,8 +2747,19 @@ details.mPair summary {
 }
 @media (max-height: 520px) and (orientation: landscape) {
   #arena #rift #mCrewBtn { padding: 1px; }
+  #arena #rift #mPilot button { font-size: 11px; flex: auto; }
   #mTools { gap: 3px; }
   #mCmd .bar { gap: 2px; }
+}
+@media (max-width: 500px) {
+  #arena #rift #mTools button { width: 7.4vw; min-width: 24px; }
+  #mTop { padding-inline: 7px; gap: 5px; }
+  #mHero > div:last-child { width: 42vw; }
+  #mHero .line { gap: 2px; }
+}
+@media (max-width: 355px) {
+  #mTools .sound { display: none; }
+  #mHero > div:last-child { width: 47vw; }
 }
 </style></head>
 <body>
@@ -2714,7 +2770,7 @@ details.mPair summary {
       <button data-do="story" class="watch">OP 片头</button>
       <button data-do="outro" class="watch">ED 片尾</button>
       <button data-do="help" aria-label="玩法说明" class="ico" data-i="help"></button>
-      <button class="ico sound" data-do="mute" aria-label="音效"></button>
+      <button class="ico sound" data-do="audioSettings" aria-label="声音设置"></button>
     </div>
   </header>
   <section id="splash">
@@ -2747,6 +2803,7 @@ details.mPair summary {
         <button data-do="mMap" aria-label="路线图"><i data-i="map"></i><span>地图 M</span></button>
         <button data-do="mBook" id="mBookButton" aria-label="芯片与联动"><i data-i="book"></i><span>芯片</span></button>
         <button data-do="speed" id="mSpeed">1×</button>
+        <button data-do="audioSettings" class="ico sound" aria-label="声音设置"></button>
         <button data-do="pause" class="ico" data-i="pause" aria-label="暂停"></button>
       </div>
     </div>
@@ -2757,6 +2814,7 @@ details.mPair summary {
         <div id="mStick"><i></i></div>
         <div class="bar" id="mPilot">
           <button data-do="mAuto" id="mAutobtn"></button>
+          <button data-do="fireAuto" id="mFirebtn" title="R 切换射击模式，按住战场或 L 连射"></button>
           <button data-do="mCastAuto" id="mCastbtn"></button>
         </div>
         <div class="bar" id="mMode"></div>
@@ -2772,10 +2830,10 @@ details.mPair summary {
   <div id="hud">
     <div id="character" class="tile"></div>
     <div id="level" class="tile"></div>
-    <div id="right"><div class="bar"><button data-do="speed" id="speed"></button><button data-do="mute" class="ico sound" aria-label="音效"></button><button class="ico" data-do="pause" data-i="pause" aria-label="暂停"></button></div><button data-do="auto" class="auto"></button><button data-do="farm" id="farm"></button></div>
+    <div id="right"><div class="bar"><button data-do="speed" id="speed"></button><button data-do="audioSettings" class="ico sound" aria-label="声音设置"></button><button class="ico" data-do="pause" data-i="pause" aria-label="暂停"></button></div><button data-do="auto" class="auto"></button><button data-do="farm" id="farm"></button></div>
     <div id="quiz" hidden></div><div id="goal"></div>
     <div id="danger"></div>
-    <div id="gameBtns"><button data-do="build"><i data-i="book"></i>词条</button><button data-do="bag" id="bagBtn"><i data-i="bag"></i>装备</button></div>
+    <div id="gameBtns"><button data-do="build"><i data-i="book"></i>词条</button><button data-do="bag" id="bagBtn"><i data-i="bag"></i>装备</button><button data-do="fireAuto" id="fireAuto" title="R 切换射击模式，按住战场或 L 连射"></button></div>
     <div id="controls"><div><button data-key="left" aria-label="向左">◀<kbd>A</kbd></button><button data-key="right" aria-label="向右">▶<kbd>D</kbd></button></div>
     <div><button data-key="dash">闪避<kbd>K</kbd></button><button data-key="skill">技能<kbd>J</kbd></button><button data-key="jump">跳跃<kbd>空格</kbd></button></div></div>
   </div>
@@ -2787,29 +2845,45 @@ details.mPair summary {
 "use strict";
 const movies={"op":"movies/op.mp4","ed":"movies/ed.mp4","boss0":"movies/boss0.mp4","boss1":"movies/boss1.mp4","boss2":"movies/boss2.mp4","boss3":"movies/boss3.mp4","boss4":"movies/boss4.mp4","boss5":"movies/boss5.mp4","elite0":"movies/elite0.mp4","elite1":"movies/elite1.mp4","elite2":"movies/elite2.mp4","elite3":"movies/elite3.mp4","elite4":"movies/elite4.mp4","elite5":"movies/elite5.mp4","meet0":"movies/meet0.mp4","meet1":"movies/meet1.mp4","meet2":"movies/meet2.mp4","meet3":"movies/meet3.mp4","meet4":"movies/meet4.mp4","meet5":"movies/meet5.mp4","meet6":"movies/meet6.mp4","meet7":"movies/meet7.mp4","meet8":"movies/meet8.mp4","meet9":"movies/meet9.mp4","meet10":"movies/meet10.mp4","meet11":"movies/meet11.mp4","meet12":"movies/meet12.mp4","meet13":"movies/meet13.mp4","meet14":"movies/meet14.mp4"};
 const assets={"art0":"assets/art0.webp","art1":"assets/art1.webp","monsters":"assets/monsters.webp","more":"assets/more.webp","night":"assets/night.webp","persons":"assets/persons.webp","worlds":"assets/worlds.webp"};
-const A = { ctx: null, master: null, muted: false, noise: null };
-function ac() {
-  if (!A.ctx) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    A.ctx = new AC();
-    A.master = A.ctx.createGain();
-    A.master.gain.value = 0.36;
-    A.master.connect(A.ctx.destination);
-    const len = Math.floor(A.ctx.sampleRate * 0.9);
-    const nb = A.ctx.createBuffer(1, len, A.ctx.sampleRate);
-    const d = nb.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    A.noise = nb;
-  }
-  if (A.ctx.state === 'suspended') A.ctx.resume();
-  return A.ctx;
+const soundtrack={"boss":"assets/audio/boss.mp3","district":"assets/audio/district.mp3","eclipse":"assets/audio/eclipse.mp3","lobby":"assets/audio/lobby.mp3","orbit":"assets/audio/orbit.mp3","signal":"assets/audio/signal.mp3"};
+const A = { ctx: null, master: null, muted: false, noise: null, level: 80, lastHit: -1 };
+function effectVolume() {
+  return A.muted || document.hidden ? 0 : 3.6 * A.level / 100;
 }
-function unlockAudio() {
-  const c = ac();
-  if (c && A.ctx.state === 'suspended') A.ctx.resume();
-  const t = document.getElementById('toast');
-  if (t) t.classList.add('hide');
+// Create / resume only on user input. A suspended tab must not queue combat
+// sounds to play all at once when the player returns.
+function unlockEffects() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC || A.muted || !A.level) return;
+  try {
+    if (!A.ctx || A.ctx.state === 'closed') {
+      const c = A.ctx = new AC();
+      const master = A.master = c.createGain();
+      master.gain.value = effectVolume();
+      const limiter = c.createDynamicsCompressor();
+      limiter.threshold.value = -10;
+      limiter.knee.value = 8;
+      limiter.ratio.value = 10;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.16;
+      master.connect(limiter);
+      limiter.connect(c.destination);
+      A.lastHit = -1;
+      A.noise = c.createBuffer(1, Math.floor(c.sampleRate * 0.9), c.sampleRate);
+      const d = A.noise.getChannelData(0);
+      let seed = 2513;
+      for (let i = 0; i < d.length; i++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        d[i] = seed / 2147483648 - 1;
+      }
+    }
+    if (A.ctx.state !== 'running') A.ctx.resume().catch(() => {});
+  } catch {
+    A.ctx = A.master = null;
+  }
+}
+function ac() {
+  return A.ctx?.state === 'running' && A.level && !document.hidden ? A.ctx : null;
 }
 function beep(freq, dur, type, vol, slideTo, delay) {
   if (A.muted) return;
@@ -2823,6 +2897,7 @@ function beep(freq, dur, type, vol, slideTo, delay) {
   if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
   gn.gain.setValueAtTime(0.0001, t0);
   gn.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol || 0.06), t0 + 0.006);
+  gn.gain.exponentialRampToValueAtTime(Math.max(0.0002, (vol || 0.06) * 0.56), t0 + dur * 0.36);
   gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   o.connect(gn);
   gn.connect(A.master);
@@ -2844,6 +2919,7 @@ function noiseSfx(dur, vol, f0, f1, q) {
   const gn = c.createGain();
   gn.gain.setValueAtTime(0.0001, t0);
   gn.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol || 0.07), t0 + 0.008);
+  gn.gain.exponentialRampToValueAtTime(Math.max(0.0002, (vol || 0.07) * 0.44), t0 + dur * 0.3);
   gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   src.connect(flt);
   flt.connect(gn);
@@ -2852,6 +2928,10 @@ function noiseSfx(dur, vol, f0, f1, q) {
   src.stop(t0 + dur + 0.03);
 }
 const SFX = {
+  select() {
+    beep(588, 0.068, 'triangle', 0.064, 784);
+    beep(880, 0.086, 'sine', 0.046, 1175, 0.037);
+  },
   jump() {
     const f = rand(300, 350);
     beep(f, 0.08, 'square', 0.04, f * 1.7);
@@ -2862,11 +2942,24 @@ const SFX = {
     noiseSfx(0.09, 0.04, 700, 260, 0.8);
   },
   shoot() {
-    beep(840, 0.045, 'square', 0.02, 1200);
+    beep(820, 0.086, 'triangle', 0.067, 330);
+    beep(1240, 0.063, 'sine', 0.027, 680, 0.009);
+    noiseSfx(0.049, 0.035, 3100, 840, 1.3);
+  },
+  wood(broken) {
+    beep(broken ? 178 : 310, broken ? 0.12 : 0.065, 'triangle', 0.052, broken ? 68 : 174);
+    noiseSfx(broken ? 0.19 : 0.055, broken ? 0.09 : 0.048, 2300, broken ? 240 : 930, 0.8);
   },
   hit() {
     noiseSfx(0.05, 0.045, 1500, 700, 1.4);
     beep(220, 0.045, 'square', 0.022, 150);
+  },
+  impact(critical) {
+    const c = ac();
+    if (!c || A.muted || c.currentTime - A.lastHit < 0.058) return;
+    A.lastHit = c.currentTime;
+    if (critical) this.crit();
+    else this.hit();
   },
   crit() {
     beep(1000, 0.1, 'square', 0.045, 1750);
@@ -3476,6 +3569,164 @@ const endings = [
   ['全员干杯', '你带着三份以上的悬赏记录和搭档回到地面。六个人开了一间深夜食堂，一碗米饭，永久免费。'],
   ['人类接管', '最高难度下，你让塔交还最后的决定权。屏幕上只剩一条提示。请人类输入自己的答案。'],
 ];
+
+// Music uses its own media element so a suspended effects context doesn't
+// silence the bgm. The offline build supplies data URLs and the site uses MP3s.
+const trackTitles = {
+  lobby: '启程前夜', district: '霓虹脉冲', signal: '追光信号',
+  orbit: '失重航线', eclipse: '月蚀倒计时', boss: '破限时刻',
+};
+const fieldTracks = ['district', 'signal', 'orbit', 'eclipse'];
+const bgm = {
+  player: null, id: '', positions: {}, activated: false, blocked: false, pending: false,
+  level: clamp(meta.bgmVolume ?? (meta.music === false ? 0 : 60), 0, 100),
+};
+A.level = clamp(meta.sfxVolume ?? 80, 0, 100);
+
+function currentTrack() {
+  if (!r || r.ended || (r.maze && r.choices?.reason === '起始芯片')) return 'lobby';
+  if (r.stage === 'fight' && (r.maze
+    ? r.room.ring?.live || r.room.kind === 'elite' || r.room.kind === 'boss'
+    : r.n && r.n % 5 === 0)) return 'boss';
+  const act = r.maze ? Math.floor((r.sector - 1) / 3) : Math.floor(Math.max(0, r.n - 1) / 15);
+  return fieldTracks[act % fieldTracks.length];
+}
+
+function music(retry = false) {
+  let p = bgm.player;
+  if (!bgm.activated || A.muted || !bgm.level || scene || document.hidden) {
+    if (p && !p.paused) p.pause();
+    return;
+  }
+  if (!p) {
+    p = bgm.player = new Audio();
+    p.loop = true;
+    p.onplaying = () => { bgm.blocked = false; soundStatus(); };
+    p.onerror = () => { bgm.blocked = true; soundStatus(); };
+    p.onloadedmetadata = () => {
+      const at = bgm.positions[bgm.id];
+      if (at > 0 && at < p.duration) p.currentTime = at;
+    };
+  }
+  const id = currentTrack();
+  if (bgm.id !== id || (retry && p.error)) {
+    if (bgm.id && p.currentTime > 0) bgm.positions[bgm.id] = p.currentTime;
+    bgm.id = id;
+    bgm.blocked = bgm.pending = false;
+    p.src = soundtrack[id];
+  }
+  const volume = bgm.level / 100 * (modal && modal !== 'audio' && r ? 0.42 : 0.74);
+  if (Math.abs(p.volume - volume) > 0.001) p.volume = volume;
+  if (p.paused && !bgm.pending && (retry || !bgm.blocked)) {
+    bgm.pending = true;
+    p.play().catch(error => {
+      if (bgm.id === id && error.name !== 'AbortError') bgm.blocked = true;
+    }).finally(() => {
+      if (bgm.id === id) bgm.pending = false;
+      soundStatus();
+    });
+  }
+}
+
+function unlockAudio() {
+  if (scene || document.hidden) return;
+  bgm.activated = true;
+  unlockEffects();
+  music(true);
+}
+
+function soundIcons() {
+  const muted = A.muted || (!bgm.level && !A.level);
+  document.querySelectorAll('.sound').forEach(el => {
+    const state = muted ? 'mute' : 'sound';
+    if (el.dataset.state === state) return;
+    el.dataset.state = state;
+    el.innerHTML = icon(state);
+    el.title = muted ? '声音设置 · 当前静音' : '声音设置 · 音效和背景音乐';
+    el.setAttribute('aria-label', el.title);
+  });
+}
+
+function soundStatus() {
+  if (modal !== 'audio') return;
+  const status = $('audioStatus');
+  if (!status) return;
+  const p = bgm.player;
+  status.textContent = A.muted ? '当前已静音' : !bgm.level ? '背景音乐已关闭'
+    : p?.error ? '音乐加载失败，点下方重试' : bgm.blocked ? '点击重试播放'
+    : p && !p.paused && p.readyState >= 2 ? '正在播放 · ' + trackTitles[bgm.id] : '音乐准备中';
+  $('fxStatus').textContent = A.muted || !A.level ? '音效已关闭'
+    : A.ctx?.state === 'running' ? '音效已开启' : '点击试听以启动音效';
+  $('audioRetry').hidden = A.muted || !bgm.level || !(bgm.blocked || p?.error);
+  const silent = A.muted || (!A.level && !bgm.level);
+  $('masterSwitch').textContent = silent ? '开启声音' : '全部静音';
+  $('masterSwitch').classList.toggle('primary', silent);
+  for (const [id, level] of [['effectLevel', A.level], ['musicLevel', bgm.level]]) {
+    $(id).value = level;
+    $(id + 'Value').textContent = level + '%';
+  }
+}
+
+function audioSettings() {
+  if (modal === 'mPause' || modal === 'pause') stack.push(pause);
+  const slider = (id, label) => '<label class="volumeRow" for="' + id + '"><b>' + label +
+    '</b><input id="' + id + '" type="range" min="0" max="100" step="1" aria-label="' + label +
+    '"><output id="' + id + 'Value" for="' + id + '"></output></label>';
+  show('audio', '声音设置',
+    '<div class="audioMix"><div class="mixStatus">' + icon('sound') +
+    '<div><b id="audioStatus"></b><small id="fxStatus"></small></div></div>' +
+    slider('musicLevel', '背景音乐') + slider('effectLevel', '游戏音效') +
+    '<div class="mixActions"><button id="masterSwitch" data-do="mute"></button>' +
+    '<button id="audioRetry" data-do="retryAudio" hidden>重试播放</button>' +
+    '<button data-do="sampleAudio">试听音效</button>' +
+    '<button class="primary" data-do="back">完成</button></div></div>');
+  for (const id of ['musicLevel', 'effectLevel']) {
+    const input = $(id);
+    input.oninput = () => {
+      const volume = input.valueAsNumber;
+      if (id === 'musicLevel') bgm.level = volume;
+      else A.level = volume;
+      if (volume > 0) A.muted = false;
+      applySound();
+    };
+    if (id === 'effectLevel') input.onchange = sampleEffect;
+  }
+  music(true);
+  soundStatus();
+}
+
+function applySound() {
+  meta.muted = A.muted;
+  meta.music = bgm.level > 0;
+  meta.bgmVolume = bgm.level;
+  meta.sfxVolume = A.level;
+  save();
+  unlockAudio();
+  if (A.master) A.master.gain.setTargetAtTime(effectVolume(), A.ctx.currentTime, 0.012);
+  soundIcons();
+  soundStatus();
+}
+
+function sampleEffect() {
+  if (A.muted || !A.level) return;
+  unlockEffects();
+  const play = () => { soundStatus(); SFX.select(); };
+  if (!A.ctx || A.ctx.state === 'running') play();
+  else A.ctx.resume().then(play).catch(soundStatus);
+}
+
+// Mouse, touch-release and keyboard activation differ across browsers.
+function startSound(e) {
+  if (!e.isTrusted || e.repeat || scene || A.muted || document.hidden) return;
+  if (!bgm.activated || (A.level && A.ctx?.state !== 'running') ||
+      (bgm.level && (!bgm.player || bgm.player.paused))) unlockAudio();
+}
+for (const type of ['pointerdown','pointerup','keydown','click']) document.addEventListener(type, startSound, true);
+document.addEventListener('visibilitychange', () => {
+  if (A.master) A.master.gain.setTargetAtTime(effectVolume(), A.ctx.currentTime, 0.01);
+  if (document.hidden) music();
+  else if (bgm.activated) unlockAudio();
+});
 
 // Timing is sampled on the simulation clock. Drawing never advances the walk,
 // attack or recovery, even if a frame is rendered twice or a save is resumed.
@@ -4762,6 +5013,7 @@ function start() {
     hits: 0,
     cd: 1,
     atk: 0,
+    autoFire: true,
     inv: 0,
     roll: 0,
     rollTime: 0,
@@ -5412,7 +5664,12 @@ function combat(dt, pilot) {
     blast(r.charge.m, true);
     r.charge = null;
   }
-  if (e && r.atk <= 0) {
+  if (e && r.atk <= 0 && (r.autoFire !== false || held.KeyL || held.fireQueued || held.aim)) {
+    delete held.fireQueued;
+    if (held.aim) {
+      held.aim.pending = false;
+      if (!held.aim.down) delete held.aim;
+    }
     let sp =
       r.s.spd *
       (r.en.some((o) => !o.dead && o.t === '限流') ? 0.7 : 1) *
@@ -5903,7 +6160,7 @@ function loop(now) {
     }
   }
   if (scene) tickScene(now);
-  else if (r && !modal && !r.ended) music(now);
+  music();
   if (modal === 'codex') gallery.tick(dt);
   requestAnimationFrame(loop);
 }
@@ -6081,6 +6338,7 @@ function mazeImpact(e, mult, c, main = false, skill = false) {
   if (mazeChip('near') && d < 115) mult *= 1.3;
   else if (mazeChip('far') && (d > 255 || mazeChip('near'))) mult *= 1.25;
   const dealt = mazeHit(e, s.atk * mult, critical ? '#ffeb7e' : c);
+  if (dealt && main && !e.dead) SFX.impact(critical);
   if (dealt && critical && main && mazeChip('crit') && mazeChip('keen')) {
     mazeBurst(e, 58, 0.7, '#ffdd83', e);
   }
@@ -6095,7 +6353,7 @@ function mazeBurst(pos, radius, mult, c, skip) {
   for (const b of [...r.blocks]) {
     const x = clamp(pos.x, b.x, b.x + b.w),
       y = clamp(pos.y, b.y, b.y + b.h);
-    if (Math.hypot(pos.x - x, pos.y - y) <= radius) mazeBreak(b, 1);
+    if (Math.hypot(pos.x - x, pos.y - y) <= radius) mazeBreak(b, 1, pos);
   }
 }
 
@@ -6219,10 +6477,12 @@ function mazeReturn(o) {
   if (mazeChip('pierce')) o.victims.length = 0;
 }
 function mazeAdvanceShot(o, dt) {
+  // A direct shot must reach the chosen point before homing/return can take over.
+  const direct = o.aimRange > o.age * o.speed;
   o.age += dt;
   if (o.age > 2.2) return false;
-  if (o.normal && mazeChip('recall') && !o.back && o.age >= 0.5) mazeReturn(o);
-  const guide = o.guide || (o.normal && mazeChip('seek') ? (o.type === 'fan' ? 9 : 3) : 0);
+  if (!direct && o.normal && mazeChip('recall') && !o.back && o.age >= 0.5) mazeReturn(o);
+  const guide = o.guide || (!direct && o.normal && mazeChip('seek') ? (o.type === 'fan' ? 9 : 3) : 0);
   if (o.back) {
     const a = mazeAngle(o, r);
     if (mazeDist(o, r) < dt * o.speed + 5) return false;
@@ -6242,17 +6502,18 @@ function mazeAdvanceShot(o, dt) {
     ny = o.y + dt * o.vy;
   const b = mazeWall(nx, ny, o.rad);
   if (b || nx < o.rad || nx > 640 - o.rad || ny < o.rad || ny > 400 - o.rad) {
+    // Check the contact face before the last hit removes this box from the room.
+    const hitX = o.bounces > 0 && (nx < o.rad || nx > 640 - o.rad || mazeWall(nx, o.y, o.rad));
+    if (b) mazeBreak(b, o.normal && mazeChip('pierce') ? 2 : 1, o, Math.atan2(o.vy, o.vx));
     if (o.bounces > 0) {
-      const hitX = nx < o.rad || nx > 640 - o.rad || mazeWall(nx, o.y, o.rad);
+      o.aimRange = 0;
       if (hitX) o.vx *= -1;
       else o.vy *= -1;
       o.bounces--;
       o.mult *= 1.25;
-      if (b) mazeBreak(b, mazeChip('pierce') ? 2 : 1);
       if (mazeChip('giant')) mazeBurst(o, 60, 0.9, '#ffd06d');
       return true;
     }
-    if (b) mazeBreak(b, o.normal && mazeChip('pierce') ? 2 : 1);
     if (o.normal && !o.back && mazeChip('recall')) {
       mazeReturn(o);
       return true;
@@ -6449,7 +6710,7 @@ function mazeCast() {
   return true;
 }
 
-function mazeAutoShot(e) {
+function mazeVolley(e, aimRange = 0) {
   const g = r.gun,
     stats = mazeStats();
   g.round = (g.round || 0) + 1;
@@ -6463,10 +6724,10 @@ function mazeAutoShot(e) {
   const twin = mazeChip('twin');
   const mult = (over ? 2 : 1) * (twin ? 0.57 : 1);
   const c = over ? '#ffdd80' : hero.c;
-  mazeShoot(r, a, mult, 'main', c, { offset: twin ? -5 : 0 });
-  if (twin) mazeShoot(r, a, mult, 'main', c, { offset: 5, second: true });
+  mazeShoot(r, a, mult, 'main', c, { offset: twin ? -5 : 0, aimRange });
+  if (twin) mazeShoot(r, a, mult, 'main', c, { offset: 5, second: true, aimRange });
   if (mazeChip('fan')) {
-    for (const sign of [-1, 1]) mazeShoot(r, a + 0.36 * sign, 0.28, 'fan', '#94edff');
+    for (const sign of [-1, 1]) mazeShoot(r, a + 0.36 * sign, 0.28, 'fan', '#94edff', { aimRange });
   }
   if (mazeChip('ring') && g.round % 6 === 0) mazeStars(r, 10, 0.65);
   if (mazeChip('lance') && g.round % 7 === 0) mazeSnipe(a);
@@ -6506,14 +6767,7 @@ function mazeFire(dt) {
     }
   }
   mazeCompanions(dt);
-  if (g.attack > 0) g.attack -= dt;
-  if (!(g.attack > 0)) {
-    const target = mazeAim(r, [], true);
-    if (target) mazeAutoShot(target);
-  }
-  // Iterate backwards so that shards added on hit stay in the queue for
-  // next tick. Array.filter would silently discard those new projectiles.
-  for (let i = r.shots.length - 1; i >= 0; i--) if (!mazeAdvanceShot(r.shots[i], dt)) r.shots.splice(i, 1);
+  mazeMainFire(dt, true);
   for (const e of r.en) {
     if (e.dead || !(e.scorch > 0)) continue;
     e.scorch -= dt;
@@ -6523,6 +6777,35 @@ function mazeFire(dt) {
       mazeImpact(e, 0.225, '#ff904c');
     }
   }
+}
+
+function mazeMainFire(dt, fighting) {
+  const g = r.gun;
+  if (g.attack > 0) g.attack -= dt;
+  const aim = held.aim, requested = aim || held.KeyL || held.fireQueued;
+  // One pending tap survives the current cooldown. It never stacks into a burst.
+  if (!(g.attack > 0) && (requested || (fighting && r.autoFire !== false))) {
+    let target = aim && (aim.enemy && !aim.enemy.dead ? aim.enemy : aim);
+    if (!target && fighting) target = mazeAim(r, [], true);
+    let direct = !!aim && target === aim;
+    if (!target && requested) {
+      target = r.blocks.filter(b => b.breakable && b.hp > 0)
+        .map(b => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 }))
+        .sort((a, b) => mazeDist(r, a) - mazeDist(r, b))[0] || { x: r.x + r.dir * 640, y: r.y };
+      direct = true;
+    }
+    if (target) {
+      mazeVolley(target, direct ? mazeDist(r, target) : 0);
+      delete held.fireQueued;
+      if (aim) {
+        aim.pending = false;
+        if (!aim.down && !(aim.box && r.autoFire !== false)) delete held.aim;
+      }
+    }
+  }
+  // Iterate backwards so that shards added on hit stay in the queue for
+  // next tick. Array.filter would silently discard those new projectiles.
+  for (let i = r.shots.length - 1; i >= 0; i--) if (!mazeAdvanceShot(r.shots[i], dt)) r.shots.splice(i, 1);
 }
 
 // Called in world space, before red enemy projectiles so that effects
@@ -8723,9 +9006,28 @@ const mazeDraw = (() => {
           rect(a + 1, z + 1, 5, 5, '#dc9363');
           rect(a + 2, z + 2, 3, 3, '#77505d');
         }
-      // Light segments mirror the remaining hits needed to crack the wall.
+      if (b.hp < b.max) {
+        const cx = x + w / 2, cy = y + h * 0.44;
+        for (const side of b.hp === 1 ? [-1, 1] : [-1]) {
+          const ax = cx + side * w * 0.2, ay = cy + side * h * 0.17;
+          stroke(ctx, cx, cy, ax, ay, ink, 3);
+          stroke(ctx, ax, ay, ax - side * 5, ay + side * 2, ink, 3);
+          stroke(ctx, ax - side * 5, ay + side * 2, cx + side * w * 0.27, cy + side * h * 0.38, ink, 2);
+        }
+        if (r.time - b.hitAt < 0.1) plate(ctx, x, y - 3, w, h + 3, '#fff1ad80');
+      }
+      const locked = held.aim?.box === b;
+      if (locked || (held.hoverBox === b && !held.aim)) {
+        const c = locked ? '#fff084' : '#8cfff2';
+        for (const i of [-1, 1]) for (const j of [-1, 1]) {
+          const a = x + w / 2 + i * (w / 2 + 4), z = y + h / 2 + j * (h / 2 + 5);
+          stroke(ctx, a, z, a - i * 10, z, c, 2.5);
+          stroke(ctx, a, z, a, z - j * 10, c, 2.5);
+        }
+        if (!locked) label(r.autoFire === false ? '按住拆箱' : '点击拆箱', x + w / 2, y - 19, c, 12, true);
+      }
       for (let j = 0; j < b.max; j++)
-        rect(x + w / 2 - b.max * 4 + j * 8 + 1, y + h - 5, 6, 2, j < b.hp ? highlight : '#321c30');
+        rect(x + w / 2 - b.max * 5 + j * 10 + 1, y + h - 6, 8, 3, j < b.hp ? highlight : '#321c30');
     } else {
       for (let j = 11; j < w - 10; j += 5) {
         rect(x + j, y + 6, 3, h - 22, shade);
@@ -8736,6 +9038,24 @@ const mazeDraw = (() => {
         rect(a + 1, y + h - 10, 5, 2, highlight);
       }
       rect(x + 8, y + h - 4, w - 16, 2, metal + 'b0');
+    }
+  }
+  function reticle() {
+    const aim = held.aim;
+    if (!aim) return;
+    const { x, y } = aim.enemy && !aim.enemy.dead ? aim.enemy : aim;
+    const c = aim.box ? '#fff084' : '#8cfff2';
+    ctx.save();
+    ctx.setLineDash([4, 6]);
+    ctx.lineDashOffset = -r.time * 44;
+    stroke(ctx, r.x, r.y, x, y, c + '92', 1.4);
+    ctx.restore();
+    if (aim.enemy && !aim.enemy.dead) return;
+    ring(ctx, x, y, 9, ink, 3.5);
+    ring(ctx, x, y, 9, c, 1.6);
+    for (const d of [1, -1]) {
+      stroke(ctx, x + d * 5, y, x + d * 14, y, c, 2);
+      stroke(ctx, x, y + d * 5, x, y + d * 14, c, 2);
     }
   }
   function drop(d) {
@@ -8986,6 +9306,29 @@ const mazeDraw = (() => {
       circle(x, y, rad * 0.5, '#fff', true);
     }
   }
+  function splinters(o) {
+    const t = 1 - o.life / o.max, count = o.broken ? 11 : 4;
+    // One transient event per impact. Never draw randomness from the run's seed.
+    const travel = (1 - (1 - t) ** 2) * (o.broken ? 42 : 15);
+    const kick = o.broken ? 0.58 : -0.5;
+    for (let i = 0; i < count; i++) {
+      const a = o.angle + i * 2.4, dx = Math.cos(a), dy = Math.sin(a);
+      const dist = travel * (0.55 + (i * 7 % 5) * 0.12);
+      const x = o.x + (o.broken ? dx * o.w * 0.29 : 0) + dx * dist + Math.cos(o.angle) * kick * travel;
+      const y = o.y + (o.broken ? dy * o.h * 0.29 : 0) + dy * dist + Math.sin(o.angle) * kick * travel;
+      const z = 4 * t * (1 - t) * (o.broken ? 11 + i % 4 * 4 : 7);
+      const w = o.broken ? 5 + (i % 4) * 2 : 4;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (1 - t) * 3);
+      rect(x - 2, y, 5, 2, '#130d2877');
+      ctx.translate(x, y - z);
+      ctx.rotate(a + (i % 2 ? 1 : -1) * t * 6);
+      rect(-w / 2 - 1, -2, w + 2, 5, ink);
+      rect(-w / 2, -1, w, 3, i % 2 ? '#b56944' : '#dd9150');
+      rect(-w / 2, -1, w, 1, '#ffe399');
+      ctx.restore();
+    }
+  }
   function effect(o) {
     const f = clamp(o.life / o.max, 0, 1);
     ctx.globalAlpha = Math.min(1, f * 2);
@@ -9118,11 +9461,13 @@ const mazeDraw = (() => {
     for (const d of r.doors) gate(d);
     missionZone();
     for (const b of r.blocks) block(b, p);
+    for (const o of r.fx) if (o.wood) splinters(o);
     for (const d of r.drops) drop(d);
     ctx.save();
     clipFloor();
     mazeDrawFrame();
     for (const o of r.haz) telegraph(o);
+    reticle();
     ctx.restore();
     for (const o of r.fx) if (o.fallen) creatures.defeat(o,o.y);
     for (const e of r.en) if (!e.dead) enemy(e);
@@ -9133,7 +9478,7 @@ const mazeDraw = (() => {
     ctx.restore();
     ctx.save();
     clipFloor();
-    for (const o of r.fx) if (!o.fallen) effect(o);
+    for (const o of r.fx) if (!o.fallen && !o.wood) effect(o);
     for (const o of r.missiles) shotSprite(o, true);
     ctx.restore();
     if (r.hit > 0) {
@@ -9448,15 +9793,34 @@ function mazeMove(e, dx, dy) {
   if (!mazeWall(x, e.y, rad)) e.x = x;
   if (!mazeWall(e.x, y, rad)) e.y = y;
 }
-function mazeBreak(b, amount = 1) {
+function mazeBreak(b, amount = 1, from = r, angle) {
   if (!b?.breakable || b.hp <= 0) return;
   b.hp -= amount;
-  if (b.hp <= 0) {
-    const x = b.x + b.w / 2,
-      y = b.y + b.h / 2;
+  b.hitAt = r.time;
+  const x = b.x + b.w / 2, y = b.y + b.h / 2;
+  const broken = b.hp <= 0, life = broken ? 0.44 : 0.21;
+  r.fx.push({
+    wood: true, broken, life, max: life,
+    x: broken ? x : clamp(from.x, b.x, b.x + b.w),
+    y: broken ? y : clamp(from.y, b.y, b.y + b.h),
+    w: b.w, h: b.h, angle: angle ?? Math.atan2(y - from.y, x - from.x),
+  });
+  SFX.wood(broken);
+  if (broken) {
     r.blocks.splice(r.blocks.indexOf(b), 1);
-    mazePulse(x, y, '#9aafec', 38);
-    if (mazeRand() < 0.16) r.drops.push({ x, y, kind: mazePick(['coin', 'coin', 'heart']) });
+    if (held.aim?.box === b) {
+      if (held.aim.down) held.aim.box = null;
+      else delete held.aim;
+    }
+    if (held.hoverBox === b) delete held.hoverBox;
+    mazePulse(x, y, '#ffce86', 38);
+    if (mazeRand() < 0.16) {
+      const drop = { x, y, kind: mazePick(['coin', 'coin', 'heart']) };
+      if (r.stage === 'clear') {
+        mazePickup(drop);
+        if (drop.kind === 'coin') mazePop('金币 +2', x, y, '#ffdf8c');
+      } else r.drops.push(drop);
+    }
   }
 }
 function mazeStart(seed) {
@@ -9496,6 +9860,7 @@ function mazeStart(seed) {
     roll: 0,
     stance: 0,
     auto: true,
+    autoFire: true,
     autoCast: true,
     revive: 0,
     rerolls: 2,
@@ -9933,6 +10298,10 @@ function mazeStep(dt) {
   if (r.walk) mazeMove(r, x * amount, y * amount);
   trackFooting(dt, r.x - oldX, r.y - oldY);
   if (!fighting) {
+    // Keep the player's volleys alive after combat, without restarting pets,
+    // combat timers, waves, or room rewards.
+    if (held.aim || held.KeyL || held.fireQueued || r.shots.length || r.gun.attack > 0)
+      mazeMainFire(dt, false);
     if (r.route.length) {
       if (active) {
         r.route = [];
@@ -10017,6 +10386,7 @@ function mazeStep(dt) {
   if (r.hp <= 0) return mazeEnd(false);
   r.en = r.en.filter((e) => !e.dead);
   if (r.target?.dead) r.target = null;
+  if (held.aim?.enemy?.dead && !held.aim.down) delete held.aim;
   r.drops = r.drops.filter((d) => {
     if (mazeDistance(r, d) > 31) return true;
     mazePickup(d);
@@ -10052,6 +10422,7 @@ function mazeRestore() {
   closeAll();
   hero = heroes[s.h];
   r = s.run;
+  r.autoFire ??= true;
   r.route ??= [];
   r.target = r.en[r.target] || null;
   r.room = r.rooms[r.room];
@@ -10243,7 +10614,7 @@ function mazeOfferUI() {
     'mOffer',
     first ? '裂隙远征 · 选择起始芯片' : reason === '升级' ? '等级提升  Lv.' + r.level : reason,
     (first
-      ? '<p class="mIntro"><b class="cy">默认半自动</b>　点门选路，按 G 赶路。移动键或摇杆接管走位，任务战按 T 下指令，完成任务能削弱首领。<br><b class="gold">第一战后收编怪物</b>　B 调整小队。★ 擂台三连胜可招募首领。打赢精英后，V 免费选装核心。</p>'
+      ? '<p class="mIntro"><b class="cy">默认半自动</b>　点木箱拆除，按住战场拖动扫射。R 切换手动射击，移动键或摇杆接管走位。<br>点门选路，G 赶路。任务战按 T 下指令，完成任务能削弱首领。<br><b class="gold">首战后收编怪物</b>　B 调整小队，擂台三连胜可招募首领。击败精英后按 V 免费选装核心。</p>'
       : '<p>' +
         (r.items.length === r.slots && ids.some((id) => mazeItems[id])
           ? '芯片槽已满，新芯片进入备用库，可在清场后换装。'
@@ -11247,7 +11618,9 @@ function mazeHUD() {
     }
     el.classList.toggle('on', !!on);
   };
-  set('mAutobtn', auto, r.auto);
+  set('mAutobtn', auto + '<kbd>C</kbd>', r.auto);
+  set('mFirebtn', (r.autoFire === false ? '手动射击' : '自动射击') + '<kbd>R</kbd>', r.autoFire !== false);
+  $('mFirebtn').setAttribute('aria-pressed', r.autoFire !== false);
   set('mCastbtn', r.autoCast ? '自动技能' : '手动技能', r.autoCast);
   const crew = r.crew;
   const pct = Math.floor(crew.charge);
@@ -11279,7 +11652,9 @@ function mazeHUD() {
           ? '援军即将到达'
           : !r.en.length
             ? '避开剩余预警'
-            : '剩余 ' + r.en.length + ' 只　·　点击敌人集火　·　方向键接管') +
+            : '剩余 ' + r.en.length + ' 只　·　' +
+              (r.autoFire === false ? '点按射击，按住或 L 连射' :
+                r.blocks.length ? '点敌人集火，点木箱拆除' : '点敌人集火，按住拖动扫射')) +
         '</span>';
   } else if (r.queue.length || r.choices) {
     flow = '<span class="mHint">清场奖励</span>';
@@ -11381,8 +11756,7 @@ function mazePause() {
       row(btn('back', '继续远征', '', 'primary'), btn('mHow', '操作说明'), btn('mBook', '本局芯片')) +
       row(
         btn('mFilm', '剧情动画 · ' + (meta.skipScenes ? '关' : '开')),
-        btn('mMusic', '配乐 · ' + (meta.music === false ? '关' : '开')),
-        btn('mSound', A.muted ? '开启声音' : '静音'),
+        btn('audioSettings', '声音设置'),
       ) +
       row(btn('mSave', '保存回城'), btn('mRetire', '结束本局')),
   );
@@ -11392,7 +11766,8 @@ function mazeHelp() {
     'mHow',
     '裂隙远征 · 玩法',
     '<p><b class="cy">目标</b>　12 区，4 个阶段。每区打倒精英拿通行印，击败首领进入下一区。每 3 区会增加一种威胁，过完 12 区可保留构筑继续下一轮。</p>' +
-      '<p><b class="cy">战斗</b>　默认自动走位、瞄准、普攻、闪避与施法。点敌人集火，点空地取消。WASD、方向键或左下摇杆接管走位，松开约 1.4 秒后接回。空格 / K 闪避，J 技能，Q 消耗脉冲清弹、震碎掩体并造成伤害。手动精准闪避缩短技能冷却。</p>' +
+      '<p><b class="cy">射击</b>　点击战场发射一轮，按住拖动可连续扫射。点敌人集火，点空地解除集火。默认自动射击，点木箱会一直打到碎。按 R 或点下方射击按钮切换手动，松手即停。按住 L 可辅助瞄准连射。清场后也能打木箱，掉落自动拾取。</p>' +
+      '<p><b class="cy">走位与技能</b>　WASD、方向键或左下摇杆接管走位，松开约 1.4 秒后自动走位。C 切换走位模式，空格 / K 闪避，J 技能，Q 消耗脉冲清弹、震碎掩体并造成伤害。手动精准闪避缩短技能冷却。</p>' +
       '<p><b class="cy">战术</b>　' +
       mazeStances.map((n, i) => n + ' · ' + mazeTactics[i]).join('。') +
       '。战斗中可随时切换。</p>' +
@@ -11571,6 +11946,7 @@ function mazeAction(k, v) {
       mazeSupply();
       break;
     case 'mOrder':
+      delete held.aim;
       mazeMissionOrder();
       break;
     case 'mDash': {
@@ -11607,15 +11983,6 @@ function mazeAction(k, v) {
         goHome();
         toast('远征已保存');
       } else toast('浏览器无法写入存档');
-      break;
-    case 'mMusic':
-      meta.music = meta.music === false;
-      save();
-      mazePause();
-      break;
-    case 'mSound':
-      action('mute');
-      mazePause();
       break;
     case 'mFilm':
       meta.skipScenes = !meta.skipScenes;
@@ -11691,26 +12058,42 @@ function mazeKeyDown(e) {
     held[e.code] = true;
   }
 }
-function mazePointer(e) {
-  const view = mazeView(),
-    pt = { x: (e.clientX - view.x) / view.s, y: (e.clientY - view.y) / view.s };
-  if (r.stage === 'fight') {
+function mazePointer(e, drag = false) {
+  const view = mazeView();
+  const pt = { x: (e.clientX - view.x) / view.s, y: (e.clientY - view.y) / view.s };
+  const wall = mazeWall(pt.x, pt.y);
+  const box = wall?.breakable && wall.hp > 0 ? wall : null;
+  if (!drag) {
+    if (r.stage !== 'fight') {
+      if (r.queue.length || r.choices) return;
+      // Door labels extend past the edge of the playfield.
+      const d = !box && r.doors.find(
+        (o) => mazeDistance(o, pt) < 62 || (Math.abs(o.labelX - pt.x) < 55 && Math.abs(o.labelY - pt.y) < 20),
+      );
+      if (d) return d.locked ? toast(mazeLock(r.rooms[d.id])) : mazeTravel(d.id);
+      if (!box && r.drops.some((o) => o.label && mazeDistance(o, pt) < 66)) return mazeInteract();
+    }
+    if (pt.x < 0 || pt.y < 0 || pt.x > 640 || pt.y > 400) return;
+    if (r.stage === 'clear' && r.route.length) mazeRouteToggle();
+    cvs.setPointerCapture(e.pointerId);
+    delete held.hoverBox;
+    held.aim = { id: e.pointerId, down: true, pending: true };
+  }
+  const padding = e.pointerType === 'touch' ? 16 : 6;
+  const enemy = !box && r.en.filter(o => !o.dead && mazeDistance(o, pt) < o.rad + padding)
+    .sort((a, b) => mazeDistance(a, pt) - mazeDistance(b, pt))[0];
+  Object.assign(held.aim, {
+    x: box ? box.x + box.w / 2 : clamp(pt.x, 0, 640),
+    y: box ? box.y + box.h / 2 : clamp(pt.y, 0, 400),
+    box, enemy,
+  });
+  if (!box && r.stage === 'fight') {
     if (r.mission?.order) {
       r.mission.order = false;
       r.pilot = {};
     }
-    r.target =
-      r.en
-        .filter((o) => mazeDistance(o, pt) < o.rad + 23)
-        .sort((a, b) => mazeDistance(a, pt) - mazeDistance(b, pt))[0] || null;
-    return;
+    r.target = enemy || null;
   }
-  if (r.queue.length) return;
-  const d = r.doors.find(
-    (o) => mazeDistance(o, pt) < 62 || (Math.abs(o.labelX - pt.x) < 55 && Math.abs(o.labelY - pt.y) < 20),
-  );
-  if (d) return d.locked ? toast(mazeLock(r.rooms[d.id])) : mazeTravel(d.id);
-  if (r.drops.some((o) => o.label && mazeDistance(o, pt) < 66)) mazeInteract();
 }
 function mazeResetStick() {
   stick = { x: 0, y: 0 };
@@ -12090,16 +12473,17 @@ function renderHome() {
   switches();
 }
 function switches() {
-  document.querySelectorAll('.sound').forEach((e) => {
-    e.innerHTML = icon(A.muted ? 'mute' : 'sound');
-    e.title = A.muted ? '开启音效' : '关闭音效';
-  });
+  soundIcons();
   document.querySelectorAll('.auto').forEach((e) => {
     e.classList.toggle('on', meta.pilot);
     e.textContent = r && r.manual > 0 && meta.pilot ? '接管 ' + Math.ceil(r.manual) + 's' : '自动战斗';
   });
   $('farm').textContent = meta.farm ? '连刷中' : '自动连刷';
   $('farm').classList.toggle('on', meta.farm);
+  const autoFire = r?.autoFire !== false;
+  $('fireAuto').textContent = autoFire ? '自动射击' : '手动射击';
+  $('fireAuto').classList.toggle('on', autoFire);
+  $('fireAuto').setAttribute('aria-pressed', autoFire);
   $('speed').textContent = speed + '×';
 }
 function btn(action, label, v = '', cls = '', disabled = false) {
@@ -12828,7 +13212,7 @@ function help() {
   show(
     'help',
     '爬塔手册',
-    '<p><b>目标</b>　每层清敌后向上跳跃。每 5 层迎战精英或首领，第 60 层挑战 AGI。通关后可继续无尽挑战。</p><p><b>战斗</b>　移动拾取战场上的彩色水晶，可获得经验、金币或治疗。普攻自动瞄准，点击怪物可集火。A / D 或方向键移动，空格起跳，战斗中跳跃可躲冲锋。J 释放技能，K 或 Shift 闪避。红区落雷需走开或闪避。手动精准闪避能反击并减少 2 秒冷却。首领半血时用 1 / 2 答题破盾。</p><p><b>接管</b>　自动模式按下任意动作键即可接管 3 秒，也能直接关闭自动战斗。Esc 暂停。自动连刷会代选词条、换装并自动重开。</p><p><b>成长</b>　击杀、连击、无伤清层、精准闪避都给经验。悬赏、无伤通过精英试炼、岔路事件还能赢取额外词条。同系累计 2 / 4 层激活联动。</p><p><b>资源</b>　金币用于本局重抽和事件。算力与装备跨局保留。路上可邀请一位搭档。</p><p>本作是虚构 AI 梗冒险，角色和剧情均为游戏设定。</p>',
+    '<p><b>目标</b>　每层清敌后向上跳跃。每 5 层迎战精英或首领，第 60 层挑战 AGI。通关后可继续无尽挑战。</p><p><b>战斗</b>　移动拾取战场上的彩色水晶，可获得经验、金币或治疗。按 R 或点射击按钮切换自动与手动。点击怪物集火，点按战场发射一轮，按住战场或 L 连射。经典模式会自动瞄准敌人。A / D 或方向键移动，空格起跳，战斗中跳跃可躲冲锋。J 释放技能，K 或 Shift 闪避。红区落雷需走开或闪避。手动精准闪避能反击并减少 2 秒冷却。首领半血时用 1 / 2 答题破盾。</p><p><b>接管</b>　自动模式按下任意动作键即可接管 3 秒，也能直接关闭自动战斗。Esc 暂停。自动连刷会代选词条、换装并自动重开。</p><p><b>成长</b>　击杀、连击、无伤清层、精准闪避都给经验。悬赏、无伤通过精英试炼、岔路事件还能赢取额外词条。同系累计 2 / 4 层激活联动。</p><p><b>资源</b>　金币用于本局重抽和事件。算力与装备跨局保留。路上可邀请一位搭档。</p><p>本作是虚构 AI 梗冒险，角色和剧情均为游戏设定。</p>',
   );
 }
 function pause() {
@@ -12848,7 +13232,7 @@ function pause() {
       row(btn('resume', '继续爬塔', '', 'primary'), btn('help', '操作说明'), btn('build', '本局词条')) +
       row(
         btn('skipScenes', '出场与相遇动画 · ' + (meta.skipScenes ? '关' : '开')),
-        btn('music', '配乐 · ' + (meta.music === false ? '关' : '开')),
+        btn('audioSettings', '声音设置'),
         btn('saveHome', '保存回城'),
         btn('retire', '结束本局'),
       ),
@@ -12964,16 +13348,9 @@ function cinema(type, done, id = 0) {
   if (!dlg.open) dlg.showModal();
   dlg.querySelector('button')?.blur();
 
-  let lastMuted = video.muted = A.muted || meta.music === false;
-  video.onvolumechange = () => {
-    if (scene !== s || video.muted === lastMuted) return;
-    lastMuted = video.muted;
-    if (A.muted !== lastMuted) {
-      meta.muted = A.muted = lastMuted;
-      save();
-      switches();
-    }
-  };
+  // A video's own mute control only applies to that cinematic.
+  music();
+  video.muted = A.muted;
   video.onended = () => finishScene(s);
   video.onplaying = () => {
     s.prompt.hidden = true;
@@ -12983,7 +13360,7 @@ function cinema(type, done, id = 0) {
   video.onerror = () => filmError(s);
 
   const src = typeof movies !== 'undefined' && movies[key];
-  if (!src) return filmError(s);
+  if (!data) return filmError(s);
   video.src = src;
   playFilm(s);
 }
@@ -13047,13 +13424,39 @@ function goHome() {
 }
 function action(k, v) {
   if (k.startsWith('showcase')) return gallery.action(k,v);
+  if (k === 'fireAuto' && r && !r.ended && !modal) {
+    r.autoFire = r.autoFire === false;
+    delete held.aim;
+    delete held.fireQueued;
+    if (r.maze) mazeHUD();
+    else {
+      if (!r.autoFire && meta.farm) {
+        meta.farm = false;
+        save();
+      }
+      switches();
+    }
+    toast(r.autoFire ? (r.maze ? '自动射击 · 点木箱持续拆除' : '自动射击 · 点敌人集火') :
+      '手动射击 · 点按发射，按住战场或 L 连射');
+    return;
+  }
   if(mazeAction(k,v))return;
+  if (k === 'audioSettings') return audioSettings();
+  if (k === 'retryAudio') return unlockAudio();
+  if (k === 'sampleAudio') {
+    if (!A.level) A.level = 80;
+    A.muted = false;
+    applySound();
+    return sampleEffect();
+  }
   if (k === 'mute') {
-    A.muted = !A.muted;
-    meta.muted = A.muted;
-    save();
-    switches();
-    if (!A.muted) SFX.coin();
+    A.muted = !(A.muted || (!A.level && !bgm.level));
+    if (!A.muted && !A.level && !bgm.level) {
+      A.level = 80;
+      bgm.level = 60;
+    }
+    applySound();
+    if (!A.muted) sampleEffect();
     return;
   }
   if (k === 'skipScene') return finishScene(scene);
@@ -13063,6 +13466,7 @@ function action(k, v) {
     meta.farm = !meta.farm;
     if (meta.farm) {
       meta.pilot = true;
+      if (r) r.autoFire = true;
       clearCheckpoint();
     } else if (r && !r.ended && !modal) checkpoint();
     pending = null;
@@ -13144,11 +13548,6 @@ function action(k, v) {
         goHome();
         toast('进度已保存 · 可随时继续上局');
       } else toast('浏览器无法写入进度');
-      break;
-    case 'music':
-      meta.music = meta.music === false;
-      save();
-      pause();
       break;
     case 'bag':
       bag();
@@ -13346,6 +13745,18 @@ window.addEventListener('keydown', (e) => {
     }
     return;
   }
+  if (r && !r.ended && !modal && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    if (e.code === 'KeyR') {
+      e.preventDefault();
+      return action('fireAuto');
+    }
+    if (e.code === 'KeyL' && (r.stage === 'fight' || (r.maze && !r.queue.length))) {
+      e.preventDefault();
+      if (r.maze && r.stage === 'clear' && r.route.length) mazeRouteToggle();
+      held.KeyL = held.fireQueued = true;
+      return;
+    }
+  }
   if (r?.maze) return mazeKeyDown(e);
   if (modal === 'choice' && ['1', '2', '3'].includes(e.key) && r.options[e.key - 1]) {
     action('take', e.key - 1);
@@ -13367,30 +13778,52 @@ window.addEventListener('keydown', (e) => {
   }
 });
 window.addEventListener('keyup', (e) => {
-  if (r?.maze){delete held[e.code];return;}
+  if (r?.maze || e.code === 'KeyL') { delete held[e.code]; return; }
   if (keyMap[e.code]) hold(keyMap[e.code], false);
 });
 document.addEventListener('pointerdown', (e) => {
-  if (!A.muted && (!A.ctx || A.ctx.state === 'suspended')) unlockAudio();
   let b = e.target.closest('[data-key]');
   if (b) {
     b.setPointerCapture(e.pointerId);
     hold(b.dataset.key, true);
   }
-  if (e.target === cvs && r && !modal) {
+  if (e.target === cvs && r && !r.ended && !modal && e.button === 0 && !held.aim?.down) {
     if(r.maze)return mazePointer(e);
+    if (r.stage !== 'fight') return;
+    cvs.setPointerCapture(e.pointerId);
+    held.aim = { id: e.pointerId, down: true, pending: true };
     let x = (e.clientX - W / 2) / scale,
       y = (base - e.clientY) / scale + r.cam;
     let en = r.en.find((o) => Math.hypot(x - o.x, y - o.y - 18) < 35);
     if (en) r.target = en;
   }
 });
+cvs.addEventListener('pointermove', e => {
+  if (!r?.maze || modal || r.ended) return;
+  if (held.aim?.down && held.aim.id === e.pointerId) mazePointer(e, true);
+  else if (e.pointerType === 'mouse') {
+    const v = mazeView();
+    held.hoverBox = mazeWall((e.clientX - v.x) / v.s, (e.clientY - v.y) / v.s);
+  }
+});
+cvs.addEventListener('pointerleave', () => { delete held.hoverBox; });
+function releaseAim(e) {
+  const aim = held.aim;
+  if (!aim?.down || aim.id !== e.pointerId) return;
+  aim.down = false;
+  // A tap can finish before the first frame or while the previous shot is cooling down.
+  if (e.type !== 'pointerup' || (!aim.pending && !(aim.box && r?.autoFire !== false))) delete held.aim;
+}
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) cvs.addEventListener(type, releaseAim);
 document.addEventListener('lostpointercapture', (e) => {
   if (e.target.dataset.key) hold(e.target.dataset.key, false);
 });
 document.addEventListener('click', (e) => {
   let b = e.target.closest('[data-do]');
-  if (b && !b.disabled) action(b.dataset.do, Number(b.dataset.v));
+  if (b && !b.disabled) {
+    if (['start', 'continue', 'pick', 'diff', 'mMode', 'back', 'mStance'].includes(b.dataset.do)) SFX.select();
+    action(b.dataset.do, Number(b.dataset.v));
+  }
 });
 dlg.addEventListener('cancel', (e) => e.preventDefault());
 window.addEventListener('blur', () => {
@@ -13471,23 +13904,6 @@ function answer(i) {
   }
   quizUI();
 }
-let beatTime = 0,
-  beatN = 0;
-function music(now) {
-  if (A.muted || now < beatTime || !A.ctx || meta.music === false) return;
-  const danger = r.maze ? ['elite','boss','trial'].includes(r.room.kind) && r.stage === 'fight' : r.n && r.n % 5 === 0 && r.stage === 'fight',
-    melody = danger
-      ? [0, 7, 12, 15, 13, 7, 10, 7, 0, 7, 13, 15, 19, 13, 12, 7]
-      : [0, 7, 12, 14, 15, 10, 7, 3, 5, 12, 15, 19, 17, 14, 10, 7],
-    base = [50, 48, 45, 47, 52, 43][r.maze ? order[(r.sector-1)%6] : area(r.n)],
-    note = (n) => 440 * 2 ** ((n - 69) / 12);
-  if (beatN % 4 === 0) beep(note(base - 12 + [0, -4, -5, -2][(beatN / 4) % 4]), 0.66, 'sine', 0.045);
-  if (beatN % 2 === 0 || danger) beep(note(base + melody[beatN % 16]), 0.18, 'triangle', 0.024);
-  if (beatN % 4 === 2) noiseSfx(0.05, 0.009, 4000, 1400, 1);
-  beatN++;
-  beatTime = now + (danger ? 148 : 215);
-}
-
 function clearCheckpoint() {
   try {
     localStorage.removeItem('neonSession2');

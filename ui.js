@@ -117,16 +117,17 @@ function renderHome() {
   switches();
 }
 function switches() {
-  document.querySelectorAll('.sound').forEach((e) => {
-    e.innerHTML = icon(A.muted ? 'mute' : 'sound');
-    e.title = A.muted ? '开启音效' : '关闭音效';
-  });
+  soundIcons();
   document.querySelectorAll('.auto').forEach((e) => {
     e.classList.toggle('on', meta.pilot);
     e.textContent = r && r.manual > 0 && meta.pilot ? '接管 ' + Math.ceil(r.manual) + 's' : '自动战斗';
   });
   $('farm').textContent = meta.farm ? '连刷中' : '自动连刷';
   $('farm').classList.toggle('on', meta.farm);
+  const autoFire = r?.autoFire !== false;
+  $('fireAuto').textContent = autoFire ? '自动射击' : '手动射击';
+  $('fireAuto').classList.toggle('on', autoFire);
+  $('fireAuto').setAttribute('aria-pressed', autoFire);
   $('speed').textContent = speed + '×';
 }
 function btn(action, label, v = '', cls = '', disabled = false) {
@@ -855,7 +856,7 @@ function help() {
   show(
     'help',
     '爬塔手册',
-    '<p><b>目标</b>　每层清敌后向上跳跃。每 5 层迎战精英或首领，第 60 层挑战 AGI。通关后可继续无尽挑战。</p><p><b>战斗</b>　移动拾取战场上的彩色水晶，可获得经验、金币或治疗。普攻自动瞄准，点击怪物可集火。A / D 或方向键移动，空格起跳，战斗中跳跃可躲冲锋。J 释放技能，K 或 Shift 闪避。红区落雷需走开或闪避。手动精准闪避能反击并减少 2 秒冷却。首领半血时用 1 / 2 答题破盾。</p><p><b>接管</b>　自动模式按下任意动作键即可接管 3 秒，也能直接关闭自动战斗。Esc 暂停。自动连刷会代选词条、换装并自动重开。</p><p><b>成长</b>　击杀、连击、无伤清层、精准闪避都给经验。悬赏、无伤通过精英试炼、岔路事件还能赢取额外词条。同系累计 2 / 4 层激活联动。</p><p><b>资源</b>　金币用于本局重抽和事件。算力与装备跨局保留。路上可邀请一位搭档。</p><p>本作是虚构 AI 梗冒险，角色和剧情均为游戏设定。</p>',
+    '<p><b>目标</b>　每层清敌后向上跳跃。每 5 层迎战精英或首领，第 60 层挑战 AGI。通关后可继续无尽挑战。</p><p><b>战斗</b>　移动拾取战场上的彩色水晶，可获得经验、金币或治疗。按 R 或点射击按钮切换自动与手动。点击怪物集火，点按战场发射一轮，按住战场或 L 连射。经典模式会自动瞄准敌人。A / D 或方向键移动，空格起跳，战斗中跳跃可躲冲锋。J 释放技能，K 或 Shift 闪避。红区落雷需走开或闪避。手动精准闪避能反击并减少 2 秒冷却。首领半血时用 1 / 2 答题破盾。</p><p><b>接管</b>　自动模式按下任意动作键即可接管 3 秒，也能直接关闭自动战斗。Esc 暂停。自动连刷会代选词条、换装并自动重开。</p><p><b>成长</b>　击杀、连击、无伤清层、精准闪避都给经验。悬赏、无伤通过精英试炼、岔路事件还能赢取额外词条。同系累计 2 / 4 层激活联动。</p><p><b>资源</b>　金币用于本局重抽和事件。算力与装备跨局保留。路上可邀请一位搭档。</p><p>本作是虚构 AI 梗冒险，角色和剧情均为游戏设定。</p>',
   );
 }
 function pause() {
@@ -875,7 +876,7 @@ function pause() {
       row(btn('resume', '继续爬塔', '', 'primary'), btn('help', '操作说明'), btn('build', '本局词条')) +
       row(
         btn('skipScenes', '出场与相遇动画 · ' + (meta.skipScenes ? '关' : '开')),
-        btn('music', '配乐 · ' + (meta.music === false ? '关' : '开')),
+        btn('audioSettings', '声音设置'),
         btn('saveHome', '保存回城'),
         btn('retire', '结束本局'),
       ),
@@ -991,16 +992,9 @@ function cinema(type, done, id = 0) {
   if (!dlg.open) dlg.showModal();
   dlg.querySelector('button')?.blur();
 
-  let lastMuted = video.muted = A.muted || meta.music === false;
-  video.onvolumechange = () => {
-    if (scene !== s || video.muted === lastMuted) return;
-    lastMuted = video.muted;
-    if (A.muted !== lastMuted) {
-      meta.muted = A.muted = lastMuted;
-      save();
-      switches();
-    }
-  };
+  // A video's own mute control only applies to that cinematic.
+  music();
+  video.muted = A.muted;
   video.onended = () => finishScene(s);
   video.onplaying = () => {
     s.prompt.hidden = true;
@@ -1010,7 +1004,7 @@ function cinema(type, done, id = 0) {
   video.onerror = () => filmError(s);
 
   const src = typeof movies !== 'undefined' && movies[key];
-  if (!src) return filmError(s);
+  if (!data) return filmError(s);
   video.src = src;
   playFilm(s);
 }
@@ -1074,13 +1068,39 @@ function goHome() {
 }
 function action(k, v) {
   if (k.startsWith('showcase')) return gallery.action(k,v);
+  if (k === 'fireAuto' && r && !r.ended && !modal) {
+    r.autoFire = r.autoFire === false;
+    delete held.aim;
+    delete held.fireQueued;
+    if (r.maze) mazeHUD();
+    else {
+      if (!r.autoFire && meta.farm) {
+        meta.farm = false;
+        save();
+      }
+      switches();
+    }
+    toast(r.autoFire ? (r.maze ? '自动射击 · 点木箱持续拆除' : '自动射击 · 点敌人集火') :
+      '手动射击 · 点按发射，按住战场或 L 连射');
+    return;
+  }
   if(mazeAction(k,v))return;
+  if (k === 'audioSettings') return audioSettings();
+  if (k === 'retryAudio') return unlockAudio();
+  if (k === 'sampleAudio') {
+    if (!A.level) A.level = 80;
+    A.muted = false;
+    applySound();
+    return sampleEffect();
+  }
   if (k === 'mute') {
-    A.muted = !A.muted;
-    meta.muted = A.muted;
-    save();
-    switches();
-    if (!A.muted) SFX.coin();
+    A.muted = !(A.muted || (!A.level && !bgm.level));
+    if (!A.muted && !A.level && !bgm.level) {
+      A.level = 80;
+      bgm.level = 60;
+    }
+    applySound();
+    if (!A.muted) sampleEffect();
     return;
   }
   if (k === 'skipScene') return finishScene(scene);
@@ -1090,6 +1110,7 @@ function action(k, v) {
     meta.farm = !meta.farm;
     if (meta.farm) {
       meta.pilot = true;
+      if (r) r.autoFire = true;
       clearCheckpoint();
     } else if (r && !r.ended && !modal) checkpoint();
     pending = null;
@@ -1171,11 +1192,6 @@ function action(k, v) {
         goHome();
         toast('进度已保存 · 可随时继续上局');
       } else toast('浏览器无法写入进度');
-      break;
-    case 'music':
-      meta.music = meta.music === false;
-      save();
-      pause();
       break;
     case 'bag':
       bag();
@@ -1373,6 +1389,18 @@ window.addEventListener('keydown', (e) => {
     }
     return;
   }
+  if (r && !r.ended && !modal && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    if (e.code === 'KeyR') {
+      e.preventDefault();
+      return action('fireAuto');
+    }
+    if (e.code === 'KeyL' && (r.stage === 'fight' || (r.maze && !r.queue.length))) {
+      e.preventDefault();
+      if (r.maze && r.stage === 'clear' && r.route.length) mazeRouteToggle();
+      held.KeyL = held.fireQueued = true;
+      return;
+    }
+  }
   if (r?.maze) return mazeKeyDown(e);
   if (modal === 'choice' && ['1', '2', '3'].includes(e.key) && r.options[e.key - 1]) {
     action('take', e.key - 1);
@@ -1394,30 +1422,52 @@ window.addEventListener('keydown', (e) => {
   }
 });
 window.addEventListener('keyup', (e) => {
-  if (r?.maze){delete held[e.code];return;}
+  if (r?.maze || e.code === 'KeyL') { delete held[e.code]; return; }
   if (keyMap[e.code]) hold(keyMap[e.code], false);
 });
 document.addEventListener('pointerdown', (e) => {
-  if (!A.muted && (!A.ctx || A.ctx.state === 'suspended')) unlockAudio();
   let b = e.target.closest('[data-key]');
   if (b) {
     b.setPointerCapture(e.pointerId);
     hold(b.dataset.key, true);
   }
-  if (e.target === cvs && r && !modal) {
+  if (e.target === cvs && r && !r.ended && !modal && e.button === 0 && !held.aim?.down) {
     if(r.maze)return mazePointer(e);
+    if (r.stage !== 'fight') return;
+    cvs.setPointerCapture(e.pointerId);
+    held.aim = { id: e.pointerId, down: true, pending: true };
     let x = (e.clientX - W / 2) / scale,
       y = (base - e.clientY) / scale + r.cam;
     let en = r.en.find((o) => Math.hypot(x - o.x, y - o.y - 18) < 35);
     if (en) r.target = en;
   }
 });
+cvs.addEventListener('pointermove', e => {
+  if (!r?.maze || modal || r.ended) return;
+  if (held.aim?.down && held.aim.id === e.pointerId) mazePointer(e, true);
+  else if (e.pointerType === 'mouse') {
+    const v = mazeView();
+    held.hoverBox = mazeWall((e.clientX - v.x) / v.s, (e.clientY - v.y) / v.s);
+  }
+});
+cvs.addEventListener('pointerleave', () => { delete held.hoverBox; });
+function releaseAim(e) {
+  const aim = held.aim;
+  if (!aim?.down || aim.id !== e.pointerId) return;
+  aim.down = false;
+  // A tap can finish before the first frame or while the previous shot is cooling down.
+  if (e.type !== 'pointerup' || (!aim.pending && !(aim.box && r?.autoFire !== false))) delete held.aim;
+}
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) cvs.addEventListener(type, releaseAim);
 document.addEventListener('lostpointercapture', (e) => {
   if (e.target.dataset.key) hold(e.target.dataset.key, false);
 });
 document.addEventListener('click', (e) => {
   let b = e.target.closest('[data-do]');
-  if (b && !b.disabled) action(b.dataset.do, Number(b.dataset.v));
+  if (b && !b.disabled) {
+    if (['start', 'continue', 'pick', 'diff', 'mMode', 'back', 'mStance'].includes(b.dataset.do)) SFX.select();
+    action(b.dataset.do, Number(b.dataset.v));
+  }
 });
 dlg.addEventListener('cancel', (e) => e.preventDefault());
 window.addEventListener('blur', () => {
@@ -1498,23 +1548,6 @@ function answer(i) {
   }
   quizUI();
 }
-let beatTime = 0,
-  beatN = 0;
-function music(now) {
-  if (A.muted || now < beatTime || !A.ctx || meta.music === false) return;
-  const danger = r.maze ? ['elite','boss','trial'].includes(r.room.kind) && r.stage === 'fight' : r.n && r.n % 5 === 0 && r.stage === 'fight',
-    melody = danger
-      ? [0, 7, 12, 15, 13, 7, 10, 7, 0, 7, 13, 15, 19, 13, 12, 7]
-      : [0, 7, 12, 14, 15, 10, 7, 3, 5, 12, 15, 19, 17, 14, 10, 7],
-    base = [50, 48, 45, 47, 52, 43][r.maze ? order[(r.sector-1)%6] : area(r.n)],
-    note = (n) => 440 * 2 ** ((n - 69) / 12);
-  if (beatN % 4 === 0) beep(note(base - 12 + [0, -4, -5, -2][(beatN / 4) % 4]), 0.66, 'sine', 0.045);
-  if (beatN % 2 === 0 || danger) beep(note(base + melody[beatN % 16]), 0.18, 'triangle', 0.024);
-  if (beatN % 4 === 2) noiseSfx(0.05, 0.009, 4000, 1400, 1);
-  beatN++;
-  beatTime = now + (danger ? 148 : 215);
-}
-
 function clearCheckpoint() {
   try {
     localStorage.removeItem('neonSession2');

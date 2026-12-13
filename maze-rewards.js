@@ -166,7 +166,7 @@ function mazeOfferUI() {
     'mOffer',
     first ? '裂隙远征 · 选择起始芯片' : reason === '升级' ? '等级提升  Lv.' + r.level : reason,
     (first
-      ? '<p class="mIntro"><b class="cy">默认半自动</b>　点门选路，按 G 赶路。移动键或摇杆接管走位，任务战按 T 下指令，完成任务能削弱首领。<br><b class="gold">第一战后收编怪物</b>　B 调整小队。★ 擂台三连胜可招募首领。打赢精英后，V 免费选装核心。</p>'
+      ? '<p class="mIntro"><b class="cy">默认半自动</b>　点木箱拆除，按住战场拖动扫射。R 切换手动射击，移动键或摇杆接管走位。<br>点门选路，G 赶路。任务战按 T 下指令，完成任务能削弱首领。<br><b class="gold">首战后收编怪物</b>　B 调整小队，擂台三连胜可招募首领。击败精英后按 V 免费选装核心。</p>'
       : '<p>' +
         (r.items.length === r.slots && ids.some((id) => mazeItems[id])
           ? '芯片槽已满，新芯片进入备用库，可在清场后换装。'

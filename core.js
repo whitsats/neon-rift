@@ -1,26 +1,41 @@
-const A = { ctx: null, master: null, muted: false, noise: null };
-function ac() {
-  if (!A.ctx) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    A.ctx = new AC();
-    A.master = A.ctx.createGain();
-    A.master.gain.value = 0.36;
-    A.master.connect(A.ctx.destination);
-    const len = Math.floor(A.ctx.sampleRate * 0.9);
-    const nb = A.ctx.createBuffer(1, len, A.ctx.sampleRate);
-    const d = nb.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    A.noise = nb;
-  }
-  if (A.ctx.state === 'suspended') A.ctx.resume();
-  return A.ctx;
+const A = { ctx: null, master: null, muted: false, noise: null, level: 80, lastHit: -1 };
+function effectVolume() {
+  return A.muted || document.hidden ? 0 : 3.6 * A.level / 100;
 }
-function unlockAudio() {
-  const c = ac();
-  if (c && A.ctx.state === 'suspended') A.ctx.resume();
-  const t = document.getElementById('toast');
-  if (t) t.classList.add('hide');
+// Create / resume only on user input. A suspended tab must not queue combat
+// sounds to play all at once when the player returns.
+function unlockEffects() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC || A.muted || !A.level) return;
+  try {
+    if (!A.ctx || A.ctx.state === 'closed') {
+      const c = A.ctx = new AC();
+      const master = A.master = c.createGain();
+      master.gain.value = effectVolume();
+      const limiter = c.createDynamicsCompressor();
+      limiter.threshold.value = -10;
+      limiter.knee.value = 8;
+      limiter.ratio.value = 10;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.16;
+      master.connect(limiter);
+      limiter.connect(c.destination);
+      A.lastHit = -1;
+      A.noise = c.createBuffer(1, Math.floor(c.sampleRate * 0.9), c.sampleRate);
+      const d = A.noise.getChannelData(0);
+      let seed = 2513;
+      for (let i = 0; i < d.length; i++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        d[i] = seed / 2147483648 - 1;
+      }
+    }
+    if (A.ctx.state !== 'running') A.ctx.resume().catch(() => {});
+  } catch {
+    A.ctx = A.master = null;
+  }
+}
+function ac() {
+  return A.ctx?.state === 'running' && A.level && !document.hidden ? A.ctx : null;
 }
 function beep(freq, dur, type, vol, slideTo, delay) {
   if (A.muted) return;
@@ -34,6 +49,7 @@ function beep(freq, dur, type, vol, slideTo, delay) {
   if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
   gn.gain.setValueAtTime(0.0001, t0);
   gn.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol || 0.06), t0 + 0.006);
+  gn.gain.exponentialRampToValueAtTime(Math.max(0.0002, (vol || 0.06) * 0.56), t0 + dur * 0.36);
   gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   o.connect(gn);
   gn.connect(A.master);
@@ -55,6 +71,7 @@ function noiseSfx(dur, vol, f0, f1, q) {
   const gn = c.createGain();
   gn.gain.setValueAtTime(0.0001, t0);
   gn.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol || 0.07), t0 + 0.008);
+  gn.gain.exponentialRampToValueAtTime(Math.max(0.0002, (vol || 0.07) * 0.44), t0 + dur * 0.3);
   gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   src.connect(flt);
   flt.connect(gn);
@@ -63,6 +80,10 @@ function noiseSfx(dur, vol, f0, f1, q) {
   src.stop(t0 + dur + 0.03);
 }
 const SFX = {
+  select() {
+    beep(588, 0.068, 'triangle', 0.064, 784);
+    beep(880, 0.086, 'sine', 0.046, 1175, 0.037);
+  },
   jump() {
     const f = rand(300, 350);
     beep(f, 0.08, 'square', 0.04, f * 1.7);
@@ -73,11 +94,24 @@ const SFX = {
     noiseSfx(0.09, 0.04, 700, 260, 0.8);
   },
   shoot() {
-    beep(840, 0.045, 'square', 0.02, 1200);
+    beep(820, 0.086, 'triangle', 0.067, 330);
+    beep(1240, 0.063, 'sine', 0.027, 680, 0.009);
+    noiseSfx(0.049, 0.035, 3100, 840, 1.3);
+  },
+  wood(broken) {
+    beep(broken ? 178 : 310, broken ? 0.12 : 0.065, 'triangle', 0.052, broken ? 68 : 174);
+    noiseSfx(broken ? 0.19 : 0.055, broken ? 0.09 : 0.048, 2300, broken ? 240 : 930, 0.8);
   },
   hit() {
     noiseSfx(0.05, 0.045, 1500, 700, 1.4);
     beep(220, 0.045, 'square', 0.022, 150);
+  },
+  impact(critical) {
+    const c = ac();
+    if (!c || A.muted || c.currentTime - A.lastHit < 0.058) return;
+    A.lastHit = c.currentTime;
+    if (critical) this.crit();
+    else this.hit();
   },
   crit() {
     beep(1000, 0.1, 'square', 0.045, 1750);

@@ -102,6 +102,7 @@ function start() {
     hits: 0,
     cd: 1,
     atk: 0,
+    autoFire: true,
     inv: 0,
     roll: 0,
     rollTime: 0,
@@ -752,7 +753,12 @@ function combat(dt, pilot) {
     blast(r.charge.m, true);
     r.charge = null;
   }
-  if (e && r.atk <= 0) {
+  if (e && r.atk <= 0 && (r.autoFire !== false || held.KeyL || held.fireQueued || held.aim)) {
+    delete held.fireQueued;
+    if (held.aim) {
+      held.aim.pending = false;
+      if (!held.aim.down) delete held.aim;
+    }
     let sp =
       r.s.spd *
       (r.en.some((o) => !o.dead && o.t === '限流') ? 0.7 : 1) *

@@ -538,9 +538,28 @@ const mazeDraw = (() => {
           rect(a + 1, z + 1, 5, 5, '#dc9363');
           rect(a + 2, z + 2, 3, 3, '#77505d');
         }
-      // Light segments mirror the remaining hits needed to crack the wall.
+      if (b.hp < b.max) {
+        const cx = x + w / 2, cy = y + h * 0.44;
+        for (const side of b.hp === 1 ? [-1, 1] : [-1]) {
+          const ax = cx + side * w * 0.2, ay = cy + side * h * 0.17;
+          stroke(ctx, cx, cy, ax, ay, ink, 3);
+          stroke(ctx, ax, ay, ax - side * 5, ay + side * 2, ink, 3);
+          stroke(ctx, ax - side * 5, ay + side * 2, cx + side * w * 0.27, cy + side * h * 0.38, ink, 2);
+        }
+        if (r.time - b.hitAt < 0.1) plate(ctx, x, y - 3, w, h + 3, '#fff1ad80');
+      }
+      const locked = held.aim?.box === b;
+      if (locked || (held.hoverBox === b && !held.aim)) {
+        const c = locked ? '#fff084' : '#8cfff2';
+        for (const i of [-1, 1]) for (const j of [-1, 1]) {
+          const a = x + w / 2 + i * (w / 2 + 4), z = y + h / 2 + j * (h / 2 + 5);
+          stroke(ctx, a, z, a - i * 10, z, c, 2.5);
+          stroke(ctx, a, z, a, z - j * 10, c, 2.5);
+        }
+        if (!locked) label(r.autoFire === false ? '按住拆箱' : '点击拆箱', x + w / 2, y - 19, c, 12, true);
+      }
       for (let j = 0; j < b.max; j++)
-        rect(x + w / 2 - b.max * 4 + j * 8 + 1, y + h - 5, 6, 2, j < b.hp ? highlight : '#321c30');
+        rect(x + w / 2 - b.max * 5 + j * 10 + 1, y + h - 6, 8, 3, j < b.hp ? highlight : '#321c30');
     } else {
       for (let j = 11; j < w - 10; j += 5) {
         rect(x + j, y + 6, 3, h - 22, shade);
@@ -551,6 +570,24 @@ const mazeDraw = (() => {
         rect(a + 1, y + h - 10, 5, 2, highlight);
       }
       rect(x + 8, y + h - 4, w - 16, 2, metal + 'b0');
+    }
+  }
+  function reticle() {
+    const aim = held.aim;
+    if (!aim) return;
+    const { x, y } = aim.enemy && !aim.enemy.dead ? aim.enemy : aim;
+    const c = aim.box ? '#fff084' : '#8cfff2';
+    ctx.save();
+    ctx.setLineDash([4, 6]);
+    ctx.lineDashOffset = -r.time * 44;
+    stroke(ctx, r.x, r.y, x, y, c + '92', 1.4);
+    ctx.restore();
+    if (aim.enemy && !aim.enemy.dead) return;
+    ring(ctx, x, y, 9, ink, 3.5);
+    ring(ctx, x, y, 9, c, 1.6);
+    for (const d of [1, -1]) {
+      stroke(ctx, x + d * 5, y, x + d * 14, y, c, 2);
+      stroke(ctx, x, y + d * 5, x, y + d * 14, c, 2);
     }
   }
   function drop(d) {
@@ -801,6 +838,29 @@ const mazeDraw = (() => {
       circle(x, y, rad * 0.5, '#fff', true);
     }
   }
+  function splinters(o) {
+    const t = 1 - o.life / o.max, count = o.broken ? 11 : 4;
+    // One transient event per impact. Never draw randomness from the run's seed.
+    const travel = (1 - (1 - t) ** 2) * (o.broken ? 42 : 15);
+    const kick = o.broken ? 0.58 : -0.5;
+    for (let i = 0; i < count; i++) {
+      const a = o.angle + i * 2.4, dx = Math.cos(a), dy = Math.sin(a);
+      const dist = travel * (0.55 + (i * 7 % 5) * 0.12);
+      const x = o.x + (o.broken ? dx * o.w * 0.29 : 0) + dx * dist + Math.cos(o.angle) * kick * travel;
+      const y = o.y + (o.broken ? dy * o.h * 0.29 : 0) + dy * dist + Math.sin(o.angle) * kick * travel;
+      const z = 4 * t * (1 - t) * (o.broken ? 11 + i % 4 * 4 : 7);
+      const w = o.broken ? 5 + (i % 4) * 2 : 4;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (1 - t) * 3);
+      rect(x - 2, y, 5, 2, '#130d2877');
+      ctx.translate(x, y - z);
+      ctx.rotate(a + (i % 2 ? 1 : -1) * t * 6);
+      rect(-w / 2 - 1, -2, w + 2, 5, ink);
+      rect(-w / 2, -1, w, 3, i % 2 ? '#b56944' : '#dd9150');
+      rect(-w / 2, -1, w, 1, '#ffe399');
+      ctx.restore();
+    }
+  }
   function effect(o) {
     const f = clamp(o.life / o.max, 0, 1);
     ctx.globalAlpha = Math.min(1, f * 2);
@@ -933,11 +993,13 @@ const mazeDraw = (() => {
     for (const d of r.doors) gate(d);
     missionZone();
     for (const b of r.blocks) block(b, p);
+    for (const o of r.fx) if (o.wood) splinters(o);
     for (const d of r.drops) drop(d);
     ctx.save();
     clipFloor();
     mazeDrawFrame();
     for (const o of r.haz) telegraph(o);
+    reticle();
     ctx.restore();
     for (const o of r.fx) if (o.fallen) creatures.defeat(o,o.y);
     for (const e of r.en) if (!e.dead) enemy(e);
@@ -948,7 +1010,7 @@ const mazeDraw = (() => {
     ctx.restore();
     ctx.save();
     clipFloor();
-    for (const o of r.fx) if (!o.fallen) effect(o);
+    for (const o of r.fx) if (!o.fallen && !o.wood) effect(o);
     for (const o of r.missiles) shotSprite(o, true);
     ctx.restore();
     if (r.hit > 0) {
