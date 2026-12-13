@@ -13360,7 +13360,7 @@ function cinema(type, done, id = 0) {
   video.onerror = () => filmError(s);
 
   const src = typeof movies !== 'undefined' && movies[key];
-  if (!data) return filmError(s);
+  if (!src) return filmError(s);
   video.src = src;
   playFilm(s);
 }
