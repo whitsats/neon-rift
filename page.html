@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0c26">
+<link rel="icon" href="data:,"><title>霓虹裂隙 · 最后一条提示词</title>
+<style>/*style*/</style></head>
+<body>
+<main id="home">
+  <header>
+    <div class="currency" id="wallet"></div>
+    <div class="bar">
+      <button data-do="story" class="watch">OP 片头</button>
+      <button data-do="outro" class="watch">ED 片尾</button>
+      <button data-do="help" aria-label="玩法说明" class="ico" data-i="help"></button>
+      <button class="ico sound" data-do="mute" aria-label="音效"></button>
+    </div>
+  </header>
+  <section id="splash">
+    <div class="stage">
+      <div id="title"><h1>霓虹裂隙</h1><div class="subtitle"><i></i> 最后一条提示词 <i></i></div></div>
+      <div id="art"></div>
+      <div class="speech" id="voice"></div>
+      <nav><button data-do="store"><i data-i="up"></i>永久强化</button><button data-do="bag"><i data-i="bag"></i>装备背包</button><button data-do="codex" data-v="-1"><i data-i="book"></i>图鉴档案</button></nav>
+    </div>
+    <div class="plate lobby"><div class="inner">
+      <div id="modeTabs"><button data-do="mMode" data-v="0"><i data-i="map"></i>裂隙远征</button><button data-do="mMode" data-v="1"><i data-i="up"></i>经典爬塔</button></div>
+      <div class="line"><h2><i data-i="cross"></i>选择角色</h2><button class="under" data-do="random"><i data-i="dice"></i>随机</button></div>
+      <div id="roster"></div>
+      <div id="detail"></div>
+      <div id="diff" class="line"></div>
+      <div class="line opts"><button data-do="zones" id="realm"></button><button data-do="auto" class="auto"></button></div>
+      <div id="riftInfo"><b>半自动</b>　12 区 · 怪物合击 · 霓虹擂台 · 无尽轮回</div>
+      <button data-do="continue" id="resumeRun" hidden></button><button class="primary" data-do="start" id="start"><i data-i="go"></i>开始爬塔<i data-i="go"></i></button>
+    </div></div>
+  </section>
+</main>
+<main id="arena" hidden>
+  <div id="scenery"></div><canvas id="game"></canvas>
+  <div id="rift" hidden>
+    <div id="mTop">
+      <div id="mHero"></div>
+      <div id="mRegion"></div>
+      <div class="bar" id="mTools">
+        <button data-do="mCrew" id="mCrewBtn" aria-label="怪物小队"></button>
+        <button data-do="mMap" aria-label="路线图"><i data-i="map"></i><span>地图 M</span></button>
+        <button data-do="mBook" id="mBookButton" aria-label="芯片与联动"><i data-i="book"></i><span>芯片</span></button>
+        <button data-do="speed" id="mSpeed">1×</button>
+        <button data-do="pause" class="ico" data-i="pause" aria-label="暂停"></button>
+      </div>
+    </div>
+    <div id="mBriefLine"></div><aside id="mRail"></aside>
+    <div id="mBottom">
+      <div id="mFlow"></div>
+      <div id="mCmd">
+        <div id="mStick"><i></i></div>
+        <div class="bar" id="mPilot">
+          <button data-do="mAuto" id="mAutobtn"></button>
+          <button data-do="mCastAuto" id="mCastbtn"></button>
+        </div>
+        <div class="bar" id="mMode"></div>
+        <div class="bar" id="mActs">
+          <button data-do="mCombo" id="mCombo"></button>
+          <button data-do="mBomb" id="mBomb"></button>
+          <button data-do="mDash" id="mDash"></button>
+          <button data-do="mSkill" id="mSkill"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="hud">
+    <div id="character" class="tile"></div>
+    <div id="level" class="tile"></div>
+    <div id="right"><div class="bar"><button data-do="speed" id="speed"></button><button data-do="mute" class="ico sound" aria-label="音效"></button><button class="ico" data-do="pause" data-i="pause" aria-label="暂停"></button></div><button data-do="auto" class="auto"></button><button data-do="farm" id="farm"></button></div>
+    <div id="quiz" hidden></div><div id="goal"></div>
+    <div id="danger"></div>
+    <div id="gameBtns"><button data-do="build"><i data-i="book"></i>词条</button><button data-do="bag" id="bagBtn"><i data-i="bag"></i>装备</button></div>
+    <div id="controls"><div><button data-key="left" aria-label="向左">◀<kbd>A</kbd></button><button data-key="right" aria-label="向右">▶<kbd>D</kbd></button></div>
+    <div><button data-key="dash">闪避<kbd>K</kbd></button><button data-key="skill">技能<kbd>J</kbd></button><button data-key="jump">跳跃<kbd>空格</kbd></button></div></div>
+  </div>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle"></dialog><div id="msg" role="status"></div>
