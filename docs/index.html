@@ -3,83 +3,725 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>霓虹裂隙 · 源码与玩法</title>
-<meta name="description" content="霓虹裂隙 · 浏览器可玩的像素肉鸽。源码在此仓库，在线玩点上面那个按钮。">
+<title>霓虹裂隙｜浏览器像素动作肉鸽</title>
+<meta name="description" content="《霓虹裂隙》浏览器即玩的像素动作肉鸽：六名大模型拟人主角、12 区裂隙远征与 60 层经典爬塔双模式、31 种可收编怪物、五大改造核心、6 首原创配乐与 29 段过场演出。">
 <style>
-:root{
-  --bg:#0b0a16;--bg2:#151226;--ink:#e9e6ff;--dim:#9a94c4;
-  --pink:#ff3d9a;--cyan:#39e6f0;--violet:#8b5cf6;
+:root {
+  --bg: #0b0a18;
+  --surface: #131227;
+  --surface-2: #191833;
+  --border: #2a2852;
+  --border-hi: #3f3d78;
+  --ink: #eceaff;
+  --muted: #a29ec8;
+  --dim: #736fa1;
+  --cyan: #3de8f0;
+  --pink: #ff4d94;
+  --gold: #f5c451;
+  --font-sans: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
 }
-*{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{
-  background:
-    radial-gradient(1200px 600px at 15% -10%,rgba(139,92,246,.35),transparent 60%),
-    radial-gradient(900px 500px at 90% 0%,rgba(255,61,154,.25),transparent 55%),
-    radial-gradient(800px 600px at 50% 120%,rgba(57,230,240,.18),transparent 60%),
-    linear-gradient(180deg,var(--bg),var(--bg2) 60%,#07060f);
-  color:var(--ink);
-  font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
-  display:grid;place-items:center;padding:32px 20px;min-height:100%;
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
 }
-.wrap{width:min(760px,100%);text-align:center}
-.kicker{
-  font-size:12px;letter-spacing:.32em;color:var(--cyan);
-  text-transform:uppercase;opacity:.9;margin-bottom:18px;
+
+a { color: inherit; text-decoration: none; }
+img { display: block; max-width: 100%; height: auto; }
+
+.container {
+  width: min(1040px, 100%);
+  margin: 0 auto;
+  padding: 0 22px;
 }
-h1{
-  margin:0 0 10px;font-size:clamp(40px,9vw,76px);line-height:1.02;
-  letter-spacing:.04em;
-  background:linear-gradient(100deg,#fff 10%,var(--cyan) 40%,var(--pink) 75%,#fff 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 0 24px rgba(255,61,154,.35));
+
+/* Topbar */
+.topbar {
+  border-bottom: 1px solid var(--border);
+  background: rgba(11, 10, 24, 0.92);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  backdrop-filter: blur(8px);
 }
-.sub{color:var(--dim);font-size:16px;line-height:1.7;margin:0 auto 30px;max-width:34em}
-.play{
-  display:inline-flex;align-items:center;gap:12px;
-  padding:16px 34px;border-radius:999px;text-decoration:none;color:#0b0a16;
-  font-size:18px;font-weight:700;letter-spacing:.05em;
-  background:linear-gradient(100deg,var(--cyan),var(--pink));
-  box-shadow:0 0 0 1px rgba(255,255,255,.18) inset,0 14px 40px rgba(255,61,154,.35);
-  transition:transform .16s ease,box-shadow .16s ease;
+.topbar-inner {
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
-.play:hover{transform:translateY(-2px);box-shadow:0 0 0 1px rgba(255,255,255,.28) inset,0 18px 48px rgba(57,230,240,.35)}
-.play span{font-size:20px}
-.url{margin-top:16px;font-size:13px;color:var(--dim);word-break:break-all}
-.grid{
-  display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
-  margin:38px 0 0;text-align:left;
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink);
 }
-.card{
-  padding:16px 18px;border-radius:14px;
-  background:rgba(255,255,255,.04);
-  border:1px solid rgba(255,255,255,.09);
+.brand-dot {
+  width: 9px;
+  height: 9px;
+  background: var(--cyan);
+  box-shadow: 0 0 10px var(--cyan);
 }
-.card b{display:block;font-size:13px;letter-spacing:.14em;color:var(--cyan);margin-bottom:6px}
-.card p{margin:0;font-size:14px;line-height:1.6;color:#cfc9f0}
-.foot{margin-top:36px;font-size:12px;color:#6f689c;line-height:1.8}
-a{color:var(--cyan)}
+.topnav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.topnav a:hover { color: var(--cyan); }
+.topnav-cta {
+  padding: 6px 14px;
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  font-weight: 600;
+  font-size: 13px;
+}
+.topnav-cta:hover {
+  background: var(--cyan);
+  color: var(--bg);
+}
+
+/* Hero */
+.hero {
+  padding: 56px 0 48px;
+  border-bottom: 1px solid var(--border);
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+  gap: 36px;
+  align-items: center;
+}
+.hero-kicker {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  margin-bottom: 10px;
+}
+.hero h1 {
+  margin: 0 0 14px;
+  font-size: clamp(32px, 5vw, 48px);
+  line-height: 1.12;
+  letter-spacing: 0.02em;
+}
+.hero-lead {
+  margin: 0 0 22px;
+  color: var(--muted);
+  font-size: 15.5px;
+  line-height: 1.75;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.btn-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 26px;
+  background: var(--cyan);
+  color: #090814;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  border: 1px solid var(--cyan);
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+.btn-play:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border: 1px solid var(--border-hi);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  background: var(--surface);
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.btn-outline:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.hero-note {
+  font-size: 13px;
+  color: var(--dim);
+  margin: 0;
+}
+.hero-note a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hero-note a:hover { color: var(--cyan); }
+
+.hero-frame {
+  border: 1px solid var(--border-hi);
+  background: var(--surface);
+  padding: 6px;
+  position: relative;
+}
+.hero-frame::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  width: 56px;
+  height: 2px;
+  background: var(--pink);
+}
+.hero-frame img {
+  width: 100%;
+  cursor: zoom-in;
+}
+.hero-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 6px 2px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--dim);
+}
+
+/* Spec strip */
+.spec-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--border);
+}
+.spec-cell {
+  padding: 18px 16px;
+  border-right: 1px solid var(--border);
+}
+.spec-cell:last-child { border-right: none; }
+.spec-val {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+.spec-lbl {
+  font-size: 12.5px;
+  color: var(--dim);
+}
+
+/* Sections */
+section.block {
+  padding: 52px 0;
+  border-bottom: 1px solid var(--border);
+}
+.sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.sec-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.sec-title::before {
+  content: "";
+  width: 4px;
+  height: 18px;
+  background: var(--cyan);
+}
+.sec-sub {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--dim);
+}
+
+/* Gallery */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.shot {
+  margin: 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition: border-color 0.15s ease;
+}
+.shot:hover { border-color: var(--border-hi); }
+.shot img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  cursor: zoom-in;
+  border-bottom: 1px solid var(--border);
+}
+.shot figcaption {
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.shot figcaption strong { color: var(--ink); font-weight: 600; }
+
+/* Two-column Mode panels */
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.panel {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 22px 24px;
+}
+.panel-tag {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--cyan);
+  letter-spacing: 0.08em;
+  margin-bottom: 6px;
+}
+.panel-tag.pink { color: var(--pink); }
+.panel h3 {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+.panel p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.panel ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.panel li { margin: 6px 0; }
+.panel li strong { color: var(--ink); }
+
+/* Tables */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  margin-bottom: 24px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 11px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+th {
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+td { color: var(--muted); }
+td strong { color: var(--ink); }
+tr:last-child td { border-bottom: none; }
+code, kbd {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  padding: 2px 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--cyan);
+}
+
+/* Info rows */
+.three-col {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.mini-box {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 18px 20px;
+}
+.mini-box h4 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--ink);
+}
+.mini-box p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+/* Build box */
+.code-pre {
+  margin: 12px 0 0;
+  padding: 14px 16px;
+  background: #090814;
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ink);
+  overflow-x: auto;
+}
+
+/* Footer */
+footer {
+  padding: 36px 0 48px;
+  color: var(--dim);
+  font-size: 13px;
+}
+.foot-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.foot-links a { color: var(--muted); }
+.foot-links a:hover { color: var(--cyan); }
+
+/* Lightbox */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(5, 5, 12, 0.88);
+  cursor: zoom-out;
+}
+.lightbox.open { display: flex; }
+.lightbox img {
+  max-width: 94vw;
+  max-height: 90vh;
+  border: 1px solid var(--border-hi);
+}
+
+@media (max-width: 860px) {
+  .hero-grid, .two-col, .three-col, .gallery { grid-template-columns: 1fr; }
+  .spec-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .spec-cell { border-bottom: 1px solid var(--border); }
+  .topnav a:not(.topnav-cta) { display: none; }
+}
 </style>
 </head>
 <body>
-<main class="wrap">
-  <div class="kicker">Neon Rift · Roguelike</div>
-  <h1>霓虹裂隙</h1>
-  <p class="sub">六座塔域，六十层。手动的子弹，自动的走位，塔顶伯爵在等你。<br>浏览器直接玩，键盘和鼠标都行。</p>
 
-  <a class="play" href="https://site-1tn7my.freebuff.site">▶ 开始游玩<span></span></a>
-  <div class="url">site-1tn7my.freebuff.site</div>
+<header class="topbar">
+  <div class="container topbar-inner">
+    <a class="brand" href="#top">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span>霓虹裂隙 · NEON RIFT</span>
+    </a>
+    <nav class="topnav" aria-label="页内导航">
+      <a href="#gallery">实机画面</a>
+      <a href="#modes">双模式</a>
+      <a href="#systems">核心系统</a>
+      <a href="#controls">操作</a>
+      <a href="#source">源码</a>
+      <a class="topnav-cta" href="https://site-1tn7my.freebuff.site" target="_blank" rel="noopener noreferrer">▶ 在线游玩</a>
+    </nav>
+  </div>
+</header>
 
-  <div class="grid">
-    <div class="card"><b>玩法</b><p>自动走位与技能，射击可切手动。点门选路，按 T 给小队下指令。</p></div>
-    <div class="card"><b>塔</b><p>每座塔四层，占点拆炮台、跳台俯冲，塔顶首领带甲。</p></div>
-    <div class="card"><b>源码</b><p>本仓库是源码与构建脚本，构建产物见 <code>site/</code>。</p></div>
+<main id="top">
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="hero-kicker">Browser Pixel Action Roguelike</div>
+        <h1>霓虹裂隙</h1>
+        <p class="hero-lead">
+          一款浏览器打开即玩的像素动作肉鸽：可选六名大模型拟人主角，在<strong>「裂隙远征」12 区迷宫</strong>与<strong>「经典爬塔」60 层直上 AGI</strong> 双模式中构筑芯片联动、改造核心、收编 31 种怪物并挑战霓虹擂台。
+        </p>
+        <div class="hero-actions">
+          <a class="btn-play" href="https://site-1tn7my.freebuff.site" target="_blank" rel="noopener noreferrer">
+            ▶ 立即在线游玩
+          </a>
+          <a class="btn-outline" href="https://github.com/whitsats/neon-rift" target="_blank" rel="noopener noreferrer">
+            GitHub 源码 ↗
+          </a>
+        </div>
+        <p class="hero-note">
+          直玩地址：<a href="https://site-1tn7my.freebuff.site" target="_blank" rel="noopener noreferrer">site-1tn7my.freebuff.site</a> · 键鼠与手机触屏均支持，双模式进度独立保存在本地浏览器。
+        </p>
+      </div>
+
+      <div class="hero-frame">
+        <img src="images/rift-preview.jpg" alt="霓虹裂隙 11/12 失落天庭首领战实机画面" data-zoom />
+        <div class="hero-caption">
+          <span>裂隙远征 · 11/12 失落天庭</span>
+          <span>点击查看大图</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="container">
+    <div class="spec-strip">
+      <div class="spec-cell">
+        <div class="spec-val">6 名主角</div>
+        <div class="spec-lbl">独立技能、专精与实时关节动作</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-val">12 区 + 60 层</div>
+        <div class="spec-lbl">裂隙远征与经典爬塔双模式</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-val">43 种收编</div>
+        <div class="spec-lbl">31 种怪物 + 12 位首领小队合击</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-val">6 曲 + 29 片</div>
+        <div class="spec-lbl">原创合成配乐与内嵌过场演出</div>
+      </div>
+    </div>
   </div>
 
-  <div class="foot">
-    源码仓库：<a href="https://github.com/whitsats/neon-rift">whitsats/neon-rift</a><br>
-    在线游玩：<a href="https://site-1tn7my.freebuff.site">site-1tn7my.freebuff.site</a>
-  </div>
+  <section class="block" id="gallery">
+    <div class="container">
+      <div class="sec-head">
+        <h2 class="sec-title">实机画面</h2>
+        <p class="sec-sub">点击任意截图放大查看</p>
+      </div>
+      <div class="gallery">
+        <figure class="shot">
+          <img src="images/rift-preview.jpg" alt="裂隙远征首领战：橙花学者对战注入之眼" loading="lazy" data-zoom />
+          <figcaption><strong>裂隙远征 · 首领战</strong><span>交叉激光预警与区域地图探索</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="images/ring-preview.jpg" alt="霓虹擂台冠军战：白龙娘对战投影服务器烧开了" loading="lazy" data-zoom />
+          <figcaption><strong>霓虹擂台 · 冠军战</strong><span>带收编小队连闯三场，夺冠招揽本区首领</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="images/crew-preview.jpg" alt="怪物小队编队与合击界面" loading="lazy" data-zoom />
+          <figcaption><strong>怪物小队 · 编队与合击</strong><span>自由换人、触发 10 种合击与 6 组隐藏彩蛋</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="images/forge-preview.jpg" alt="核心改造与芯片共鸣界面" loading="lazy" data-zoom />
+          <figcaption><strong>核心改造 · 芯片共鸣</strong><span>五大可升阶核心，支持拆解备用芯片抵扣费用</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="modes">
+    <div class="container">
+      <div class="sec-head">
+        <h2 class="sec-title">双核心模式</h2>
+        <p class="sec-sub">远征（neonRift1）与经典（neonSession2）各保留一局独立存档</p>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-tag">MODE 01 · DEFAULT</div>
+          <h3>裂隙远征（12 区随机迷宫）</h3>
+          <p>历经潜入（1–3）、追缉（4–6）、围城（7–9）、崩坏（10–12）四阶段，每区生成 18～33 间房，击败精英拿通行印后挑战首领，通关后可携小队与构筑继续多周目。</p>
+          <ul>
+            <li><strong>先拆首领防线</strong>：每区含截击、占点、双生三间任务房，按 <code>T</code> 可指挥优先处理目标，跳过将强化首领。</li>
+            <li><strong>40 枚芯片 × 20 组联动</strong>：搭档芯片同时装备触发联动，满槽收入芯片箱，清场可随时换装。</li>
+            <li><strong>自由托管开关</strong>：走位、射击、技能、小队合击各自独立切换自动或手动，支持 <code>G</code> 赶路与 <code>H</code> 寻补给。</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <div class="panel-tag pink">MODE 02 · CLASSIC</div>
+          <h3>经典爬塔（60 层直上 AGI + 无尽）</h3>
+          <p>60 层逐层突进终战 AGI，通关后可结算或进入无尽层数；支持标准、超频、噩梦三档难度与 4 种条件结局。</p>
+          <ul>
+            <li><strong>落点选路与印记</strong>：点上方路牌或 <code>Q</code> / <code>E</code> 选平路或险路，累积雷印、风印、泉印解锁 3 / 8 / 16 枚质变效果。</li>
+            <li><strong>星坠破甲</strong>：对准头顶金星起跳后按 <code>S</code> / <code>↓</code> 俯冲清弹破甲，每 3 次星坠召唤流星雨。</li>
+            <li><strong>跳台与守台</strong>：12 段连续跳台穿插摘月挑战，每十层迎战带 65% 减伤护甲的精英与首领。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="systems">
+    <div class="container">
+      <div class="sec-head">
+        <h2 class="sec-title">核心系统一览</h2>
+        <p class="sec-sub">击败首名精英即可装配核心，第 4 / 7 / 10 区开放升阶</p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>类型</th>
+              <th>核心名称</th>
+              <th>核心能力</th>
+              <th>三枚同类芯片共鸣</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>弹道</td><td><strong>折光阵</strong></td><td>每 7 轮普攻展开两翼追加追踪弹</td><td>追踪弹可贯穿敌群</td></tr>
+            <tr><td>反应</td><td><strong>引力井</strong></td><td>主弹命中牵引小怪并延时引爆</td><td>吞掉井心附近的敌弹</td></tr>
+            <tr><td>精准</td><td><strong>熔穿</strong></td><td>连续命中同一目标 5 轮释放光束</td><td>推迟目标下一次出招</td></tr>
+            <tr><td>机动</td><td><strong>雷轨</strong></td><td>缩短闪避冷却，闪避路径留下电弧</td><td>电弧放电时拦截敌弹</td></tr>
+            <tr><td>演算</td><td><strong>回声投影</strong></td><td>施法后留下会协同射击的投影</td><td>额外缩短技能冷却</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="three-col">
+        <div class="mini-box">
+          <h4>怪物小队与霓虹擂台</h4>
+          <p>击败的普通怪物自动入队（共 31 种队员 + 12 位首领），上场两只按类型触发 10 种合击与 6 组指定彩蛋。每区一座霓虹擂台连战三场，夺冠可将本区首领纳入小队并在后续新局提前邀请。</p>
+        </div>
+        <div class="mini-box">
+          <h4>原创配乐与 29 段影片</h4>
+          <p>内置《启程前夜》《霓虹脉冲》《追光信号》《失重航线》《月蚀倒计时》《破限时刻》6 首原创合成配乐，以及 OP、ED、6 首领、6 精英、15 支双人相遇短片，图鉴支持随时回看与慢放动作。</p>
+        </div>
+        <div class="mini-box">
+          <h4>六名大模型拟人主角</h4>
+          <p>以 ChatGPT、DeepSeek、Gemini、Claude、Qwen、Kimi 为灵感虚构的六名角色，各具独立技能节奏、双线专精分支与实时关节动画（步态、转身瞄准、残影闪避与施法姿势）。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="controls">
+    <div class="container">
+      <div class="sec-head">
+        <h2 class="sec-title">操作速查</h2>
+        <p class="sec-sub">PC 键鼠与移动端触屏（左手摇杆 + 右手射击）均已适配</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>按键 / 手势</th>
+              <th>说明</th>
+              <th>按键 / 手势</th>
+              <th>说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 方向键</td>
+              <td>移动与临时接管（<kbd>C</kbd> 切换自动走位）</td>
+              <td><kbd>R</kbd> / 左键拖动 / <kbd>L</kbd></td>
+              <td>切换手动射击、扫射集火与辅助连射</td>
+            </tr>
+            <tr>
+              <td><kbd>Space</kbd> / <kbd>K</kbd> / <kbd>Shift</kbd></td>
+              <td>闪避（精准闪避缩技能冷却）；爬塔中起跳升层</td>
+              <td><kbd>J</kbd> / <kbd>Q</kbd></td>
+              <td>施放角色技能 / 消耗脉冲清弹破掩体</td>
+            </tr>
+            <tr>
+              <td><kbd>M</kbd> / <kbd>G</kbd> / <kbd>H</kbd></td>
+              <td>打开区域地图 / 自动赶路 / 寻找未访问补给</td>
+              <td><kbd>B</kbd> / <kbd>F</kbd> / <kbd>T</kbd></td>
+              <td>怪物小队 / 发动合击 / 任务房目标指令</td>
+            </tr>
+            <tr>
+              <td><kbd>V</kbd> / <kbd>I</kbd> / <kbd>E</kbd></td>
+              <td>核心改造 / 芯片面板 / 房间交互</td>
+              <td><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> / <kbd>Esc</kbd></td>
+              <td>切换战术或三选一选卡 / 暂停与音量设置</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="source">
+    <div class="container">
+      <div class="sec-head">
+        <h2 class="sec-title">开源源码与本地构建</h2>
+        <p class="sec-sub">纯原生 JavaScript + Canvas，零第三方运行时依赖</p>
+      </div>
+      <p style="margin: 0 0 12px; color: var(--muted);">
+        源码托管在 <a href="https://github.com/whitsats/neon-rift" target="_blank" rel="noopener noreferrer" style="color: var(--cyan); text-decoration: underline; text-underline-offset: 3px;">github.com/whitsats/neon-rift</a>，包含完整游戏逻辑、素材图集、6 首配乐、29 段影片及 4 套无浏览器回归测试脚本，仅需 Node.js 即可重新打包运行：
+      </p>
+      <pre class="code-pre">git clone https://github.com/whitsats/neon-rift.git
+cd neon-rift
+node build.cjs          # 构建静态产物到 site/
+node check.cjs 0        # 运行地图、小队、擂台与核心回归检查
+node check-tower.cjs 0  # 运行经典爬塔流程检查</pre>
+    </div>
+  </section>
 </main>
+
+<footer>
+  <div class="container">
+    <div class="foot-row">
+      <div class="foot-links">
+        <a href="https://site-1tn7my.freebuff.site" target="_blank" rel="noopener noreferrer">▶ 在线游玩</a>
+        <a href="https://github.com/whitsats/neon-rift" target="_blank" rel="noopener noreferrer">GitHub 源码</a>
+        <a href="https://whitsats.github.io/" target="_blank" rel="noopener noreferrer">W'Blog 首页</a>
+        <a href="https://whitsats.github.io/projects/" target="_blank" rel="noopener noreferrer">全部项目</a>
+      </div>
+      <div>by whitsats</div>
+    </div>
+    <div>游戏中涉及的模型形象、名称与情节均为虚构趣味改编。</div>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-label="查看大图">
+  <img src="" alt="" id="lightbox-img" />
+</div>
+
+<script>
+(function () {
+  const lb = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lightbox-img');
+  if (!lb || !lbImg) return;
+  document.querySelectorAll('[data-zoom]').forEach(function (img) {
+    img.addEventListener('click', function () {
+      lbImg.src = img.getAttribute('src') || '';
+      lbImg.alt = img.getAttribute('alt') || '';
+      lb.classList.add('open');
+    });
+  });
+  lb.addEventListener('click', function () { lb.classList.remove('open'); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && lb.classList.contains('open')) lb.classList.remove('open');
+  });
+})();
+</script>
 </body>
 </html>
