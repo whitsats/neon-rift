@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>霓虹裂隙 · 源码与玩法</title>
+<meta name="description" content="霓虹裂隙 · 浏览器可玩的像素肉鸽。源码在此仓库，在线玩点上面那个按钮。">
+<style>
+:root{
+  --bg:#0b0a16;--bg2:#151226;--ink:#e9e6ff;--dim:#9a94c4;
+  --pink:#ff3d9a;--cyan:#39e6f0;--violet:#8b5cf6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:
+    radial-gradient(1200px 600px at 15% -10%,rgba(139,92,246,.35),transparent 60%),
+    radial-gradient(900px 500px at 90% 0%,rgba(255,61,154,.25),transparent 55%),
+    radial-gradient(800px 600px at 50% 120%,rgba(57,230,240,.18),transparent 60%),
+    linear-gradient(180deg,var(--bg),var(--bg2) 60%,#07060f);
+  color:var(--ink);
+  font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+  display:grid;place-items:center;padding:32px 20px;min-height:100%;
+}
+.wrap{width:min(760px,100%);text-align:center}
+.kicker{
+  font-size:12px;letter-spacing:.32em;color:var(--cyan);
+  text-transform:uppercase;opacity:.9;margin-bottom:18px;
+}
+h1{
+  margin:0 0 10px;font-size:clamp(40px,9vw,76px);line-height:1.02;
+  letter-spacing:.04em;
+  background:linear-gradient(100deg,#fff 10%,var(--cyan) 40%,var(--pink) 75%,#fff 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 24px rgba(255,61,154,.35));
+}
+.sub{color:var(--dim);font-size:16px;line-height:1.7;margin:0 auto 30px;max-width:34em}
+.play{
+  display:inline-flex;align-items:center;gap:12px;
+  padding:16px 34px;border-radius:999px;text-decoration:none;color:#0b0a16;
+  font-size:18px;font-weight:700;letter-spacing:.05em;
+  background:linear-gradient(100deg,var(--cyan),var(--pink));
+  box-shadow:0 0 0 1px rgba(255,255,255,.18) inset,0 14px 40px rgba(255,61,154,.35);
+  transition:transform .16s ease,box-shadow .16s ease;
+}
+.play:hover{transform:translateY(-2px);box-shadow:0 0 0 1px rgba(255,255,255,.28) inset,0 18px 48px rgba(57,230,240,.35)}
+.play span{font-size:20px}
+.url{margin-top:16px;font-size:13px;color:var(--dim);word-break:break-all}
+.grid{
+  display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  margin:38px 0 0;text-align:left;
+}
+.card{
+  padding:16px 18px;border-radius:14px;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.09);
+}
+.card b{display:block;font-size:13px;letter-spacing:.14em;color:var(--cyan);margin-bottom:6px}
+.card p{margin:0;font-size:14px;line-height:1.6;color:#cfc9f0}
+.foot{margin-top:36px;font-size:12px;color:#6f689c;line-height:1.8}
+a{color:var(--cyan)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="kicker">Neon Rift · Roguelike</div>
+  <h1>霓虹裂隙</h1>
+  <p class="sub">六座塔域，六十层。手动的子弹，自动的走位，塔顶伯爵在等你。<br>浏览器直接玩，键盘和鼠标都行。</p>
+
+  <a class="play" href="https://site-1tn7my.freebuff.site">▶ 开始游玩<span></span></a>
+  <div class="url">site-1tn7my.freebuff.site</div>
+
+  <div class="grid">
+    <div class="card"><b>玩法</b><p>自动走位与技能，射击可切手动。点门选路，按 T 给小队下指令。</p></div>
+    <div class="card"><b>塔</b><p>每座塔四层，占点拆炮台、跳台俯冲，塔顶首领带甲。</p></div>
+    <div class="card"><b>源码</b><p>本仓库是源码与构建脚本，构建产物见 <code>site/</code>。</p></div>
+  </div>
+
+  <div class="foot">
+    源码仓库：<a href="https://github.com/whitsats/neon-rift">whitsats/neon-rift</a><br>
+    在线游玩：<a href="https://site-1tn7my.freebuff.site">site-1tn7my.freebuff.site</a>
+  </div>
+</main>
+</body>
+</html>
