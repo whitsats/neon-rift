@@ -156,6 +156,7 @@ function updateHUD() {
   if(r?.maze)return mazeHUD();
   if (!r) return;
   quizUI();
+  towerHUD();
   let s = r.s,
     f = r.n,
     b = r.en.find((e) => (e.boss || e.cap) && !e.dead),
@@ -217,6 +218,7 @@ function updateHUD() {
         Math.ceil(b.hp) +
         ' / ' +
         Math.ceil(b.max) +
+        (b.plates ? '　甲 ×' + b.plates : '') +
         bar(b.hp, b.max, '#ff497e') +
         '</div>'
       : '') +
@@ -645,6 +647,7 @@ function buildView() {
       '%　技能冷却 ' +
       r.s.cd.toFixed(1) +
       ' 秒</p>' +
+      towerBook() +
       (r.pair >= 0 ? '<p class="gold">羁绊 · ' + duo[r.pair][0] + '　' + duo[r.pair][3] + '</p>' : '') +
       r.relics
         .map((i) => '<p><b class="gold">' + relics[i][0] + '</b>　' + relics[i][1] + '</p>')
@@ -856,6 +859,10 @@ function help() {
   show(
     'help',
     '爬塔手册',
+    '<p><b class="cy">选落点</b>　战斗时点上层路牌或按 Q / E 预选，清场后再按可立即升层。也可按住方向起跳。险路有震地、落雷、伏兵等挑战，过关拿两枚印记。点下方印记查看 3、8、16 枚的能力。</p>' +
+    '<p><b class="gold">星坠</b>　跳起碰金星，空中再按一次跳跃或按 S / ↓，俯冲清除附近敌弹并打碎护甲。每 3 次触发流星雨。没有星时也能下砸，距离和威力较小。空中接力可在未接星时二段跳。</p>' +
+    '<p><b class="cy">跳台</b>　每十层的第 3、8 层，用 A / D、Q / E 或点平台，跳向中央指定的星或月。倒计时结束会弹向所在侧，自动模式会帮忙。全对得一层盾，每一步都趁金条亮着跳对再得一次重抽。险跳踩错会受伤，至少答对一半才拿双印。第 4、9 层要守住多波敌人。</p>' +
+    '<p><b class="gold">精英与首领</b>　有甲时减伤 65%，用星坠一次击破，或多次命中消耗护甲。震地时跳起，落雷时走开。电网中站进绿色区域。禁空时留在地面，或在预警结束前用星坠破阵刷新技能。</p>' +
     '<p><b>目标</b>　每层清敌后向上跳跃。每 5 层迎战精英或首领，第 60 层挑战 AGI。通关后可继续无尽挑战。</p><p><b>战斗</b>　移动拾取战场上的彩色水晶，可获得经验、金币或治疗。按 R 或点射击按钮切换自动与手动。点击怪物集火，点按战场发射一轮，按住战场或 L 连射。经典模式会自动瞄准敌人。A / D 或方向键移动，空格起跳，战斗中跳跃可躲冲锋。J 释放技能，K 或 Shift 闪避。红区落雷需走开或闪避。手动精准闪避能反击并减少 2 秒冷却。首领半血时用 1 / 2 答题破盾。</p><p><b>接管</b>　自动模式按下任意动作键即可接管 3 秒，也能直接关闭自动战斗。Esc 暂停。自动连刷会代选词条、换装并自动重开。</p><p><b>成长</b>　击杀、连击、无伤清层、精准闪避都给经验。悬赏、无伤通过精英试炼、岔路事件还能赢取额外词条。同系累计 2 / 4 层激活联动。</p><p><b>资源</b>　金币用于本局重抽和事件。算力与装备跨局保留。路上可邀请一位搭档。</p><p>本作是虚构 AI 梗冒险，角色和剧情均为游戏设定。</p>',
   );
 }
@@ -922,7 +929,8 @@ function result() {
       r.perfect +
       '　悬赏 ' +
       r.quests +
-      '</p><p>本局算力 +' +
+      '</p><p>星坠 ' + r.tower.slams + '　破甲 ' + r.tower.breaks + '　险路 ' + r.tower.trials +
+      '　跳台全收集 ' + r.tower.perfect + ' / ' + r.tower.relays + '</p><p>本局算力 +' +
       (r.earned + r.paid) +
       '（含首领奖励 ' +
       r.paid +
@@ -1329,11 +1337,17 @@ function action(k, v) {
 }
 function operate(k) {
   if (!r || r.ended || modal) return;
+  if (r.stage === 'relay') {
+    if (k === 'left' || k === 'right') relayJump(k === 'left' ? -1 : 1);
+    return;
+  }
+  if (k === 'dive' && !r.air) return;
   r.manual = 3;
   r.playedManual = true;
   let d = Number(!!held.right) - Number(!!held.left);
   if (k === 'dash') dodge(d);
   if (k === 'jump') jump(d);
+  if (k === 'dive') towerDive();
   if (k === 'skill') {
     if (!target()) toast('遇敌后可释放技能');
     else cast();
@@ -1351,6 +1365,8 @@ const keyMap = {
   Space: 'jump',
   ArrowUp: 'jump',
   KeyW: 'jump',
+  KeyS: 'dive',
+  ArrowDown: 'dive',
 };
 function hold(k, yes) {
   held[k] = yes;
@@ -1402,6 +1418,10 @@ window.addEventListener('keydown', (e) => {
     }
   }
   if (r?.maze) return mazeKeyDown(e);
+  if (r && !modal && !e.ctrlKey && !e.metaKey && !e.altKey && ['KeyQ','KeyE'].includes(e.code)) {
+    e.preventDefault();
+    return towerPick(e.code === 'KeyQ' ? -1 : 1);
+  }
   if (modal === 'choice' && ['1', '2', '3'].includes(e.key) && r.options[e.key - 1]) {
     action('take', e.key - 1);
     return;
@@ -1433,6 +1453,8 @@ document.addEventListener('pointerdown', (e) => {
   }
   if (e.target === cvs && r && !r.ended && !modal && e.button === 0 && !held.aim?.down) {
     if(r.maze)return mazePointer(e);
+    const route = towerHit(e);
+    if (route) return towerPick(route);
     if (r.stage !== 'fight') return;
     cvs.setPointerCapture(e.pointerId);
     held.aim = { id: e.pointerId, down: true, pending: true };
@@ -1443,6 +1465,8 @@ document.addEventListener('pointerdown', (e) => {
   }
 });
 cvs.addEventListener('pointermove', e => {
+  if (r && !r.maze && !modal && !r.ended && e.pointerType === 'mouse')
+    cvs.classList.toggle('canPick', !!towerHit(e));
   if (!r?.maze || modal || r.ended) return;
   if (held.aim?.down && held.aim.id === e.pointerId) mazePointer(e, true);
   else if (e.pointerType === 'mouse') {
@@ -1574,6 +1598,11 @@ function restoreRun() {
   closeAll();
   hero = heroes[s.h];
   r = s.run;
+  if (!r.tower) {
+    r.tower = newTower();
+    towerPlan();
+    if (r.stage === 'fight') towerStar();
+  }
   meta.diff = s.diff;
   meta.zone = s.zone;
   meta.char = hero.id;

@@ -37,6 +37,7 @@ function derive() {
     sm: 1 + 0.35 * count('skill') + 0.25 * (t[3] >= 2),
     dash: 2.6 * 0.75 ** count('dash') * (link(11) ? 0.65 : 1),
   };
+  if (r?.tower && r.tower.seals[2] >= 3) s.max += 25;
   if (count('u13')) s.atk *= 1 + s.max / 1000;
   s.power = Math.round(s.atk * s.spd * 5 + s.crit * 2 + s.max * 0.55 + s.cap * 14);
   return s;
@@ -80,7 +81,8 @@ function start() {
     shield: 0,
     air: null,
     stage: 'clear',
-    delay: 0.7,
+    delay: meta.farm ? 0.7 : 4 * speed,
+    tower: newTower(),
     en: [],
     missiles: [],
     fx: [],
@@ -148,6 +150,7 @@ function start() {
     playedManual: false,
     paid: 0,
   };
+  towerPlan();
   recalc();
   r.hp = r.s.max;
   r.shield = hero.i === 3 ? 1 : 0;
@@ -181,6 +184,7 @@ function monster(id, x, mods = [], fake = false) {
     [1, 1.5, 2.05][tier] *
     (n === 1 ? 1.6 : n === 2 ? 1.3 : 1);
   hp *= boss ? 6.2 + n * 0.055 : fake ? 0.32 : mods.length ? 1.62 : 1;
+  hp *= towerHealth(n, boss);
   if (t === '护盾') hp *= 1.4;
   const e = {
     id,
@@ -216,6 +220,7 @@ function spawn() {
   r.target = null;
   r.focusN = 0;
   if (has(3)) heal(6);
+  if (towerEnter()) return;
   const side = r.x > f.x ? -1 : 1;
   if (n % 10 === 0) {
     const e = monster(bossAt(n), f.x + side * 72);
@@ -249,6 +254,7 @@ function spawn() {
     if (mid) pop('精英试炼 · ' + mods.join(' / '), e.x, e.y + 55, '#ffde83');
     if (r.bonus) r.bonus = 2;
   }
+  towerArmor();
   if (count('storm')) blast(1.5 * count('storm'));
 }
 function floor(n = r.n) {
@@ -328,7 +334,7 @@ function kill(e) {
   SFX.kill(r.combo);
   meta.seen[e.id] = (meta.seen[e.id] || 0) + 1;
   if (e.mods.length) r.mutants = (r.mutants || 0) + 1;
-  const xp = e.boss ? 32 : e.mods.length ? 20 : 10;
+  const xp = e.boss ? 32 : e.reinforcement ? 4 : e.mods.length ? 20 : 10;
   gainXp(xp + Math.min(6, r.combo - 1) + (r.s.t[4] >= 4 ? 3 : 0));
   money(e.boss ? 20 : e.mods.length ? 9 : 4);
   heal(r.s.life);
@@ -383,13 +389,18 @@ function strike(e, m, skill = false, raw = false) {
   if (e.guard > 0) return;
   if (e.boss && e.phase === 2 && r.question) d *= 0.36;
   if (e.boss || e.cap) {
-    d = Math.min(e.max * (e.boss ? 0.055 : 0.15), d);
+    d = Math.min(e.max * (e.boss ? 0.055 : 0.15) / (1 + Math.min(5, towerTier()) * 0.15), d);
+    if (e.plates > 0) {
+      d *= 0.35;
+      if (!raw && --e.plates === 0) towerShatter(e);
+    }
     if (e.boss && e.phase === 1 && e.hp - d <= e.max * 0.5) {
       e.hp = e.max * 0.5;
       e.guard = 1.05;
       e.cd = 0.1;
       r.freeze = 0;
       attack(e);
+      towerArmor();
       if (!meta.farm) {
         r.question = true;
         r.answerTime = 5;
@@ -662,15 +673,18 @@ function dodge(dir) {
   SFX.jump();
 }
 function jump(dir = 0) {
+  if (r.stage === 'relay') return relayJump(dir);
   if (r.air) {
-    if (!count('sky') || r.air.up || r.air.second) return;
+    if (r.air.up || r.air.dive || r.stage !== 'fight') return;
+    if (!count('sky') || r.air.second || r.tower.charged) return towerDive();
     r.air = { start: r.y, t: 0, end: r.n * 80, second: true, duration: 0.59, up: false };
     return;
   }
-  const up = r.stage === 'clear' && (!r.queue.length || r.delay <= 0.22);
-  if (r.queue.length) return;
+  const up = r.stage === 'clear';
+  if (up && r.queue.length) return;
   if (!up && r.stage !== 'fight') return;
   const f = floor(r.n + 1);
+  if (up) dir = towerLaunch(dir);
   r.air = {
     start: r.y,
     t: 0,
@@ -691,6 +705,7 @@ function resolveFloor() {
   r.charge = null;
   r.en = [];
   r.freeze = 0;
+  towerClear();
   if (r.hits === r.startHits) {
     r.clean = (r.clean || 0) + 1;
     gainXp(3);
@@ -733,7 +748,9 @@ function combat(dt, pilot) {
   if (r.question && (r.answerTime -= dt) <= 0) r.question = false;
   let e = target(),
     f = floor();
+  if (towerFight(dt, pilot, e)) return;
   if (!e && !r.haz.length) {
+    if (r.air?.dive) return;
     resolveFloor();
     return;
   }
@@ -771,6 +788,8 @@ function combat(dt, pilot) {
     r.pose = 0.135;
     r.dir = e.x > r.x ? 1 : -1;
     shot(e);
+    if (r.tower.seals[0] >= 8 && r.attacks % 6 === 0)
+      shot(e, 1.4, true, 0.09, false, towerSeals[0].color);
     SFX.shoot();
     if (r.clone > 0) shot(e, 1 + 0.4 * count('u20'), true, 0.09, true);
     if (r.s.t[1] >= 4) shot(e, 0.55, false, 0.11);
@@ -909,8 +928,8 @@ function step(dt) {
     pop(kind + '！');
   }
   const footX = r.x;
-  if (!r.air?.up) {
-    let d = r.rollTime > 0 ? r.rd : dir;
+  if (!r.air?.up && !r.air?.dive && r.stage !== 'relay') {
+    let d = r.rollTime > 0 ? r.rd : dir || (pilot ? towerSteer() : 0);
     if (d) {
       r.x += d * dt * (r.rollTime > 0 ? 267 : 174);
       r.dir = d;
@@ -918,11 +937,22 @@ function step(dt) {
     r.x = clamp(r.x, f.x - f.w / 2 + 10, f.x + f.w / 2 - 10);
   }
   trackFooting(dt, r.x - footX, 0);
-  if (r.air) {
+  if (r.stage === 'relay') {
+    relayStep(dt, pilot);
+  } else if (r.air) {
     let a = r.air,
       t = Math.min(1, (a.t += dt) / a.duration);
-    r.y = a.start + (a.end - a.start) * t + 4 * t * (1 - t) * (a.up ? 74 : 49);
-    if (a.up) r.x = a.from + (a.to - a.from) * t;
+    if (a.dive) {
+      r.y = a.start + (a.end - a.start) * t * t;
+      r.x = a.from + (a.to - a.from) * t;
+    } else {
+      r.y = a.start + (a.end - a.start) * t + 4 * t * (1 - t) * (a.up ? 64 : 49);
+      if (a.up) {
+        const next = floor(r.n+1);
+        if (r.tower.chosen) a.to = next.x + r.tower.chosen.side * next.w * 0.25;
+        r.x = a.from + (a.to - a.from) * t;
+      } else towerCatch();
+    }
     if (t >= 1) {
       r.air = null;
       SFX.land();
@@ -936,17 +966,18 @@ function step(dt) {
         setBackground();
         spawn();
         checkpoint();
-      }
+      } else towerLand(a);
     }
   } else if (r.stage === 'clear') {
     if (r.queue.length && r.delay < 0.46) {
       reward();
       return;
     }
-    if (pilot && r.delay <= 0) jump();
+    if (r.delay <= 0 && r.tower.wait > 0) r.tower.wait = Math.max(0, r.tower.wait - dt);
+    if (pilot && r.delay <= 0 && !r.tower.wait) jump();
   }
   if (r.stage === 'fight' && !modal) combat(dt, pilot);
-  r.cam +=
+  if (r.stage !== 'relay') r.cam +=
     ((r.air?.up ? r.air.end - 80 * (1 - r.air.t / r.air.duration) : r.n * 80) - r.cam) *
     Math.min(1, dt * 8);
   r.land = Math.max(0, (r.land || 0) - dt);

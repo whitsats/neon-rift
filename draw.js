@@ -112,13 +112,17 @@ function draw() {
     rect(-W / scale, -H / scale, (W * 2) / scale, (H * 2) / scale, '#ff265c');
     ctx.globalAlpha = 1;
   }
-  for (const f of r.floors) {
+  if (r.stage === 'relay') drawRelay();
+  else for (const f of r.floors) {
     let y = Y(f.y);
     if (y < -base / scale - 20 || y > (H * 0.35) / scale) continue;
     platform(f, y, f.n === r.n);
     if (f.n > r.n && f.n <= r.n + 3) {
+      if (f.n === r.n + 1 && r.tower.routes.length) continue;
       if (f.type === 'boss') mobPic(bossAt(f.n), f.x, y - 2, 38);
       else if (f.type === 'elite') txt('◆ 变异试炼 ◆', f.x, y - 9, '#ffdf73', 9);
+      else if (f.n % 5 === 3) towerGem(f.x, y - 15, 9, false);
+      else if (f.n % 5 === 4) txt('守台 · ' + (1+towerWaves(f.n)) + ' 波', f.x, y - 9, '#ffb994', 9);
       else {
         for (let i of [-1, 0, 1]) {
           let a = y - 11 - Math.sin(r.time * 3 + i) * 2;
@@ -132,6 +136,7 @@ function draw() {
   const fy = Y(r.n * 80),
     y = Y(r.y),
     x = r.x;
+  if (r.stage !== 'relay') drawTowerField(fy);
   if (r.spark) {
     let z = r.spark,
       xx = z.x,
@@ -155,6 +160,7 @@ function draw() {
       txt('⚠ 起跳', 0, fy - 12, '#fff094', 10);
     }
     if (e.fake) ctx.globalAlpha = 0.58;
+    if (e.plates) drawTowerArmor(e, ey, size);
     creatures.enemy(e,e.x,ey,size);
     ctx.globalAlpha = 1;
     if (e.guard > 0) {
@@ -178,6 +184,9 @@ function draw() {
       txt(mobs[e.id][2], clamp(e.x, -108, 108), ey - size - 30, '#fff', 7);
   }
   const a = r.air, actorSize = scale < 1.35 ? 48 : 40;
+  const gate = r.stage !== 'relay' && r.tower.routes.length ? floor(r.n+1) : null;
+  if (gate && a) drawTowerGates(gate, Y(gate.y));
+  drawTowerAir(x,y,fy);
   actors.trail(x,y,actorSize);
   if (r.clone > 0) {
     ctx.globalAlpha = 0.5;
@@ -266,8 +275,7 @@ function draw() {
     else circle(o.x, Y(o.y), Math.max(0.1, o.rad * (1 - o.life / 0.4)), o.c);
     ctx.globalAlpha = 1;
   }
-  if (r.stage === 'clear' && !a && (!meta.pilot || r.manual > 0) && !r.queue.length)
-    txt('▲  跳跃登上下一层', 0, fy - 60, '#80ffee', 9);
+  if (gate && !a) drawTowerGates(gate, Y(gate.y));
 }
 let prev = 0,
   uiTime = 0;

@@ -1655,3 +1655,100 @@ button.moviePrompt:active:not(:disabled) {
   .scButtons button { font-size:12px; }
   #scGrid button {padding:3px}
 }
+
+/* Keep tower instructions below the active platform, away from the two landings. */
+#arena:not(.inRift) #game.canPick { cursor:pointer; }
+#arena:not(.inRift):not([hidden]) ~ #msg { max-width:95vw; width:max-content; }
+#towerTip, #hud #towerSeals {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  border: 1px solid #575e91;
+  background: #090e2df0;
+  box-shadow: 0 3px 0 #0b0a24aa;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+#towerTip {
+  top: calc(66% + min(4.8vh, 4.6vw, 54px));
+  padding: 5px 13px 5px 5px;
+  gap: 11px;
+  color: #e4eaff;
+  font-weight: 700;
+}
+#towerTip b {
+  background: #154056;
+  padding: 3px 10px;
+  color: #86fff4;
+  border-radius: 3px;
+}
+#towerTip.warning { border-color:#ff9878; }
+#towerTip.warning b { background:#77244a; color:#fff2a8; }
+#hud #towerSeals {
+  bottom: calc(4vh + 9px);
+  padding: 11px 17px;
+  gap: 18px;
+}
+#towerSeals span { display:flex; align-items:center; gap:4px; }
+#towerSeals small { color:#c5cbee; margin-left:-3px; }
+#towerSeals svg { width: 15px; height: 15px; }
+#hud #towerSeals:hover { border-color: var(--cy); }
+#controls.relay > div:last-child { display:none; }
+#controls.relay > div:first-child { width:100%; justify-content:space-between; }
+#controls.relay button { min-width:min(26vw, 145px); border-color:#73dedc; }
+#controls [data-key].starReady {
+  border-color:#ffde72;
+  color:#fffdb2;
+  background:#53395a;
+  box-shadow:0 0 15px #ffbc5280;
+}
+@media (max-width: 1010px) {
+  #hud #towerSeals {
+    top: calc(66% + min(4.8vh, 4.6vw) + 45px);
+    bottom: auto;
+    padding: 6px 11px;
+    gap: 13px;
+  }
+  #towerTip { font-size:13px; gap:7px; padding:4px 9px 4px 4px; }
+  #towerTip b { padding:3px 6px; }
+}
+@media (max-width: 780px) {
+  #towerTip { font-size:clamp(10px, 3.12vw, 13px); }
+  #hud #towerSeals { top: calc(66% + min(4.8vh, 4.6vw) + 38px); }
+  #towerSeals svg { width:12px; height:12px; }
+}
+@media (max-height: 680px) and (max-width: 1010px) {
+  #hud #towerSeals { display: none; }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  #towerTip { font-size: 11px; padding: 2px 7px 2px 2px; }
+  #towerTip b { padding: 1px 5px; }
+  #hud #level {
+    top: 5px; left: 50%; transform: translateX(-50%);
+    padding: 2px 10px; white-space: nowrap;
+  }
+  #hud #level b { font-size: 16px; }
+  #hud #level div { display:inline; margin-left:6px; font-size:11px; }
+  #hud #danger { top: 39px; font-size:11px; min-width:218px; }
+  #danger .bossTag { padding:3px 7px; }
+  #danger .meter { height:5px; margin:3px 0 0; }
+  #hud #quiz { top:4px; left:50%; transform:translateX(-50%); }
+  #gameBtns { bottom: calc(4vh + 53px); gap:3px; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #hud #gameBtns { top: 36%; bottom: auto; flex-direction: column; }
+  #hud #gameBtns svg { display:none; }
+}
+@media (min-width:781px) and (min-height:571px) and (max-height:680px) {
+  #hud #danger { top:108px; font-size:13px; }
+  #danger .bossTag { padding:4px 7px; }
+}
+@media (max-width:780px) and (orientation: portrait) {
+  #arena:not(.inRift):not([hidden]) ~ #msg { top: 25%; }
+}
+@media (max-height:680px) and (orientation:portrait) {
+  #hud #danger { top:31%; }
+  #danger .bossTag { padding:3px 6px; }
+}

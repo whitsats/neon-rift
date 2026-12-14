@@ -1660,6 +1660,103 @@ button.moviePrompt:active:not(:disabled) {
   #scGrid button {padding:3px}
 }
 
+/* Keep tower instructions below the active platform, away from the two landings. */
+#arena:not(.inRift) #game.canPick { cursor:pointer; }
+#arena:not(.inRift):not([hidden]) ~ #msg { max-width:95vw; width:max-content; }
+#towerTip, #hud #towerSeals {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  border: 1px solid #575e91;
+  background: #090e2df0;
+  box-shadow: 0 3px 0 #0b0a24aa;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+#towerTip {
+  top: calc(66% + min(4.8vh, 4.6vw, 54px));
+  padding: 5px 13px 5px 5px;
+  gap: 11px;
+  color: #e4eaff;
+  font-weight: 700;
+}
+#towerTip b {
+  background: #154056;
+  padding: 3px 10px;
+  color: #86fff4;
+  border-radius: 3px;
+}
+#towerTip.warning { border-color:#ff9878; }
+#towerTip.warning b { background:#77244a; color:#fff2a8; }
+#hud #towerSeals {
+  bottom: calc(4vh + 9px);
+  padding: 11px 17px;
+  gap: 18px;
+}
+#towerSeals span { display:flex; align-items:center; gap:4px; }
+#towerSeals small { color:#c5cbee; margin-left:-3px; }
+#towerSeals svg { width: 15px; height: 15px; }
+#hud #towerSeals:hover { border-color: var(--cy); }
+#controls.relay > div:last-child { display:none; }
+#controls.relay > div:first-child { width:100%; justify-content:space-between; }
+#controls.relay button { min-width:min(26vw, 145px); border-color:#73dedc; }
+#controls [data-key].starReady {
+  border-color:#ffde72;
+  color:#fffdb2;
+  background:#53395a;
+  box-shadow:0 0 15px #ffbc5280;
+}
+@media (max-width: 1010px) {
+  #hud #towerSeals {
+    top: calc(66% + min(4.8vh, 4.6vw) + 45px);
+    bottom: auto;
+    padding: 6px 11px;
+    gap: 13px;
+  }
+  #towerTip { font-size:13px; gap:7px; padding:4px 9px 4px 4px; }
+  #towerTip b { padding:3px 6px; }
+}
+@media (max-width: 780px) {
+  #towerTip { font-size:clamp(10px, 3.12vw, 13px); }
+  #hud #towerSeals { top: calc(66% + min(4.8vh, 4.6vw) + 38px); }
+  #towerSeals svg { width:12px; height:12px; }
+}
+@media (max-height: 680px) and (max-width: 1010px) {
+  #hud #towerSeals { display: none; }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  #towerTip { font-size: 11px; padding: 2px 7px 2px 2px; }
+  #towerTip b { padding: 1px 5px; }
+  #hud #level {
+    top: 5px; left: 50%; transform: translateX(-50%);
+    padding: 2px 10px; white-space: nowrap;
+  }
+  #hud #level b { font-size: 16px; }
+  #hud #level div { display:inline; margin-left:6px; font-size:11px; }
+  #hud #danger { top: 39px; font-size:11px; min-width:218px; }
+  #danger .bossTag { padding:3px 7px; }
+  #danger .meter { height:5px; margin:3px 0 0; }
+  #hud #quiz { top:4px; left:50%; transform:translateX(-50%); }
+  #gameBtns { bottom: calc(4vh + 53px); gap:3px; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #hud #gameBtns { top: 36%; bottom: auto; flex-direction: column; }
+  #hud #gameBtns svg { display:none; }
+}
+@media (min-width:781px) and (min-height:571px) and (max-height:680px) {
+  #hud #danger { top:108px; font-size:13px; }
+  #danger .bossTag { padding:4px 7px; }
+}
+@media (max-width:780px) and (orientation: portrait) {
+  #arena:not(.inRift):not([hidden]) ~ #msg { top: 25%; }
+}
+@media (max-height:680px) and (orientation:portrait) {
+  #hud #danger { top:31%; }
+  #danger .bossTag { padding:3px 6px; }
+}
+
 #modeTabs {
   display: flex;
   gap: 7px;
@@ -2833,6 +2930,8 @@ details.mPair summary {
     <div id="right"><div class="bar"><button data-do="speed" id="speed"></button><button data-do="audioSettings" class="ico sound" aria-label="声音设置"></button><button class="ico" data-do="pause" data-i="pause" aria-label="暂停"></button></div><button data-do="auto" class="auto"></button><button data-do="farm" id="farm"></button></div>
     <div id="quiz" hidden></div><div id="goal"></div>
     <div id="danger"></div>
+    <div id="towerTip"></div>
+    <button id="towerSeals" data-do="build" aria-label="印记与词条" title="查看印记和词条"></button>
     <div id="gameBtns"><button data-do="build"><i data-i="book"></i>词条</button><button data-do="bag" id="bagBtn"><i data-i="bag"></i>装备</button><button data-do="fireAuto" id="fireAuto" title="R 切换射击模式，按住战场或 L 连射"></button></div>
     <div id="controls"><div><button data-key="left" aria-label="向左">◀<kbd>A</kbd></button><button data-key="right" aria-label="向右">▶<kbd>D</kbd></button></div>
     <div><button data-key="dash">闪避<kbd>K</kbd></button><button data-key="skill">技能<kbd>J</kbd></button><button data-key="jump">跳跃<kbd>空格</kbd></button></div></div>
@@ -4267,6 +4366,14 @@ const actors = (() => {
       tilt = Math.cos(u*Math.PI)*0.13;
       run = 0;
       sy = 1+0.043*Math.cos(u*tau);
+      if (air.dive) {
+        pose = 4;
+        left = air.to < air.from;
+        tilt = 0.38 - 0.31*u;
+        lift = -5 * (1-u);
+        sy = 0.93 + 0.19 * Math.sin(u*Math.PI);
+        pitch = 0.98;
+      }
     }
     if (r.land>0 || afterDash<0.14 && !air) {
       const squash = Math.max((r.land||0)/0.1,1-afterDash/0.14);
@@ -4948,6 +5055,7 @@ function derive() {
     sm: 1 + 0.35 * count('skill') + 0.25 * (t[3] >= 2),
     dash: 2.6 * 0.75 ** count('dash') * (link(11) ? 0.65 : 1),
   };
+  if (r?.tower && r.tower.seals[2] >= 3) s.max += 25;
   if (count('u13')) s.atk *= 1 + s.max / 1000;
   s.power = Math.round(s.atk * s.spd * 5 + s.crit * 2 + s.max * 0.55 + s.cap * 14);
   return s;
@@ -4991,7 +5099,8 @@ function start() {
     shield: 0,
     air: null,
     stage: 'clear',
-    delay: 0.7,
+    delay: meta.farm ? 0.7 : 4 * speed,
+    tower: newTower(),
     en: [],
     missiles: [],
     fx: [],
@@ -5059,6 +5168,7 @@ function start() {
     playedManual: false,
     paid: 0,
   };
+  towerPlan();
   recalc();
   r.hp = r.s.max;
   r.shield = hero.i === 3 ? 1 : 0;
@@ -5092,6 +5202,7 @@ function monster(id, x, mods = [], fake = false) {
     [1, 1.5, 2.05][tier] *
     (n === 1 ? 1.6 : n === 2 ? 1.3 : 1);
   hp *= boss ? 6.2 + n * 0.055 : fake ? 0.32 : mods.length ? 1.62 : 1;
+  hp *= towerHealth(n, boss);
   if (t === '护盾') hp *= 1.4;
   const e = {
     id,
@@ -5127,6 +5238,7 @@ function spawn() {
   r.target = null;
   r.focusN = 0;
   if (has(3)) heal(6);
+  if (towerEnter()) return;
   const side = r.x > f.x ? -1 : 1;
   if (n % 10 === 0) {
     const e = monster(bossAt(n), f.x + side * 72);
@@ -5160,6 +5272,7 @@ function spawn() {
     if (mid) pop('精英试炼 · ' + mods.join(' / '), e.x, e.y + 55, '#ffde83');
     if (r.bonus) r.bonus = 2;
   }
+  towerArmor();
   if (count('storm')) blast(1.5 * count('storm'));
 }
 function floor(n = r.n) {
@@ -5239,7 +5352,7 @@ function kill(e) {
   SFX.kill(r.combo);
   meta.seen[e.id] = (meta.seen[e.id] || 0) + 1;
   if (e.mods.length) r.mutants = (r.mutants || 0) + 1;
-  const xp = e.boss ? 32 : e.mods.length ? 20 : 10;
+  const xp = e.boss ? 32 : e.reinforcement ? 4 : e.mods.length ? 20 : 10;
   gainXp(xp + Math.min(6, r.combo - 1) + (r.s.t[4] >= 4 ? 3 : 0));
   money(e.boss ? 20 : e.mods.length ? 9 : 4);
   heal(r.s.life);
@@ -5294,13 +5407,18 @@ function strike(e, m, skill = false, raw = false) {
   if (e.guard > 0) return;
   if (e.boss && e.phase === 2 && r.question) d *= 0.36;
   if (e.boss || e.cap) {
-    d = Math.min(e.max * (e.boss ? 0.055 : 0.15), d);
+    d = Math.min(e.max * (e.boss ? 0.055 : 0.15) / (1 + Math.min(5, towerTier()) * 0.15), d);
+    if (e.plates > 0) {
+      d *= 0.35;
+      if (!raw && --e.plates === 0) towerShatter(e);
+    }
     if (e.boss && e.phase === 1 && e.hp - d <= e.max * 0.5) {
       e.hp = e.max * 0.5;
       e.guard = 1.05;
       e.cd = 0.1;
       r.freeze = 0;
       attack(e);
+      towerArmor();
       if (!meta.farm) {
         r.question = true;
         r.answerTime = 5;
@@ -5573,15 +5691,18 @@ function dodge(dir) {
   SFX.jump();
 }
 function jump(dir = 0) {
+  if (r.stage === 'relay') return relayJump(dir);
   if (r.air) {
-    if (!count('sky') || r.air.up || r.air.second) return;
+    if (r.air.up || r.air.dive || r.stage !== 'fight') return;
+    if (!count('sky') || r.air.second || r.tower.charged) return towerDive();
     r.air = { start: r.y, t: 0, end: r.n * 80, second: true, duration: 0.59, up: false };
     return;
   }
-  const up = r.stage === 'clear' && (!r.queue.length || r.delay <= 0.22);
-  if (r.queue.length) return;
+  const up = r.stage === 'clear';
+  if (up && r.queue.length) return;
   if (!up && r.stage !== 'fight') return;
   const f = floor(r.n + 1);
+  if (up) dir = towerLaunch(dir);
   r.air = {
     start: r.y,
     t: 0,
@@ -5602,6 +5723,7 @@ function resolveFloor() {
   r.charge = null;
   r.en = [];
   r.freeze = 0;
+  towerClear();
   if (r.hits === r.startHits) {
     r.clean = (r.clean || 0) + 1;
     gainXp(3);
@@ -5644,7 +5766,9 @@ function combat(dt, pilot) {
   if (r.question && (r.answerTime -= dt) <= 0) r.question = false;
   let e = target(),
     f = floor();
+  if (towerFight(dt, pilot, e)) return;
   if (!e && !r.haz.length) {
+    if (r.air?.dive) return;
     resolveFloor();
     return;
   }
@@ -5682,6 +5806,8 @@ function combat(dt, pilot) {
     r.pose = 0.135;
     r.dir = e.x > r.x ? 1 : -1;
     shot(e);
+    if (r.tower.seals[0] >= 8 && r.attacks % 6 === 0)
+      shot(e, 1.4, true, 0.09, false, towerSeals[0].color);
     SFX.shoot();
     if (r.clone > 0) shot(e, 1 + 0.4 * count('u20'), true, 0.09, true);
     if (r.s.t[1] >= 4) shot(e, 0.55, false, 0.11);
@@ -5820,8 +5946,8 @@ function step(dt) {
     pop(kind + '！');
   }
   const footX = r.x;
-  if (!r.air?.up) {
-    let d = r.rollTime > 0 ? r.rd : dir;
+  if (!r.air?.up && !r.air?.dive && r.stage !== 'relay') {
+    let d = r.rollTime > 0 ? r.rd : dir || (pilot ? towerSteer() : 0);
     if (d) {
       r.x += d * dt * (r.rollTime > 0 ? 267 : 174);
       r.dir = d;
@@ -5829,11 +5955,22 @@ function step(dt) {
     r.x = clamp(r.x, f.x - f.w / 2 + 10, f.x + f.w / 2 - 10);
   }
   trackFooting(dt, r.x - footX, 0);
-  if (r.air) {
+  if (r.stage === 'relay') {
+    relayStep(dt, pilot);
+  } else if (r.air) {
     let a = r.air,
       t = Math.min(1, (a.t += dt) / a.duration);
-    r.y = a.start + (a.end - a.start) * t + 4 * t * (1 - t) * (a.up ? 74 : 49);
-    if (a.up) r.x = a.from + (a.to - a.from) * t;
+    if (a.dive) {
+      r.y = a.start + (a.end - a.start) * t * t;
+      r.x = a.from + (a.to - a.from) * t;
+    } else {
+      r.y = a.start + (a.end - a.start) * t + 4 * t * (1 - t) * (a.up ? 64 : 49);
+      if (a.up) {
+        const next = floor(r.n+1);
+        if (r.tower.chosen) a.to = next.x + r.tower.chosen.side * next.w * 0.25;
+        r.x = a.from + (a.to - a.from) * t;
+      } else towerCatch();
+    }
     if (t >= 1) {
       r.air = null;
       SFX.land();
@@ -5847,22 +5984,417 @@ function step(dt) {
         setBackground();
         spawn();
         checkpoint();
-      }
+      } else towerLand(a);
     }
   } else if (r.stage === 'clear') {
     if (r.queue.length && r.delay < 0.46) {
       reward();
       return;
     }
-    if (pilot && r.delay <= 0) jump();
+    if (r.delay <= 0 && r.tower.wait > 0) r.tower.wait = Math.max(0, r.tower.wait - dt);
+    if (pilot && r.delay <= 0 && !r.tower.wait) jump();
   }
   if (r.stage === 'fight' && !modal) combat(dt, pilot);
-  r.cam +=
+  if (r.stage !== 'relay') r.cam +=
     ((r.air?.up ? r.air.end - 80 * (1 - r.air.t / r.air.duration) : r.n * 80) - r.cam) *
     Math.min(1, dt * 8);
   r.land = Math.max(0, (r.land || 0) - dt);
   r.fx = r.fx.filter((o) => (o.life -= dt) > 0);
   if (r.hp <= 0) finish(false);
+}
+
+// Classic tower. Route, airborne actions and springboard runs share one serializable state.
+const towerSeals = [
+  { name: '雷印', color: '#ffad66', icon: 'bolt', hint: '追击', perks: [
+    '星坠追加一道 220% 雷击', '每 6 次普攻追击一次，造成 140% 伤害', '星坠对每个敌人再落两道雷',
+  ] },
+  { name: '风印', color: '#8bdfff', icon: 'go', hint: '提速', perks: [
+    '星坠使技能冷却缩短 1.5 秒', '下一颗星提前 1 秒出现', '星坠后 1.8 秒内攻速提高 60%',
+  ] },
+  { name: '泉印', color: '#72ffbb', icon: 'heart', hint: '续航', perks: [
+    '增加 25 最大生命并恢复 25 点', '每场战斗首次星坠恢复 5% 生命', '每次流星雨补充一层护盾',
+  ] },
+];
+const sealLevels = [3, 8, 16];
+function newTower() {
+  return {
+    seals: [0, 0, 0], routes: [], side: 0, chosen: null, trial: '', star: null, charged: false,
+    slams: 0, stars: 0, relays: 0, perfect: 0, trials: 0, breaks: 0, relay: null,
+  };
+}
+function towerTier(n = r.n) {
+  return Math.floor((n - 1) / 10);
+}
+function towerHealth(n, boss) {
+  const tier = towerTier(n);
+  const climb = Math.min(tier, 5);
+  const base = boss ? 1.18 + climb * 0.33 : 1.66 + climb * 0.82;
+  const danger = r.tower.chosen?.risk ? 1.18 : 1;
+  return base * danger * (1 + Math.max(0, tier - 5) * 0.24);
+}
+function towerPlan() {
+  const t = r.tower, n = r.n + 1;
+  t.side = 0;
+  t.routes = [];
+  if (n % 5 === 0) return;
+  const relay = n % 5 === 3;
+  const tests = n <= 2 ? ['震地'] : n % 5 === 4 ? ['震地', '落雷'] : ['震地', '落雷', '伏兵'];
+  const risk = pick([-1, 1]);
+  const kinds = shuffle([0, 1, 2]);
+  // Guarantee progress toward a still locked perk in the final sectors.
+  if (kinds.slice(0,2).every(i => t.seals[i] >= 16)) kinds.reverse();
+  t.routes = [-1, 1].map((side, i) => ({
+    side, kind: kinds[i], risk: side === risk,
+    test: relay ? (side === risk ? '险跳' : '摘星') : side === risk ? pick(tests) : '平路',
+  }));
+}
+function towerPreferred() {
+  const t = r.tower;
+  if (!t.routes.length) return 0;
+  if (t.side) return t.side;
+  const safe = t.routes.find(o => !o.risk);
+  const bold = t.routes.find(o => o.risk);
+  return r.hp > r.s.max * 0.72 && r.n > 0 && t.seals[bold.kind] < 16 &&
+    (t.seals[safe.kind] >= 16 || (r.n + 1) % 3 === 0) ? bold.side : safe.side;
+}
+function towerPick(side) {
+  if (!r || r.maze || modal || r.ended || r.air?.up) return;
+  const t = r.tower;
+  if (r.stage === 'relay') return relayJump(side);
+  if (!t.routes.length) return;
+  t.side = side;
+  r.playedManual = true;
+  if (r.stage === 'clear' && !r.air && !r.queue.length) jump(side);
+  else SFX.select();
+}
+function towerLaunch(dir) {
+  const t = r.tower;
+  const side = dir || towerPreferred();
+  t.chosen = t.routes.find(o => o.side === side) || null;
+  t.routes = [];
+  return side;
+}
+function towerEnter() {
+  const t = r.tower;
+  towerPlan();
+  t.charged = false;
+  t.healed = false;
+  t.impact = null;
+  t.waves = 0;
+  t.field = null;
+  t.star = null;
+  t.summon = 0;
+  t.trial = t.chosen?.test || '';
+  if (r.n % 5 === 3) {
+    relayStart();
+    return true;
+  }
+  if (r.n % 5 === 0) t.trial = r.n % 10 === 0 ? '首领' : '精英';
+  t.waves = towerWaves(r.n, t.trial);
+  t.total = t.waves + 1;
+  t.arrival = null;
+  t.hazardAt = t.trial === '首领' ? 1.62 : t.trial === '精英' ? 1.55 : 0.42;
+  t.pattern = 0;
+  towerStar();
+  return false;
+}
+function towerClear() {
+  const t = r.tower, route = t.chosen;
+  t.star = t.field = null;
+  t.charged = false;
+  t.trial = '';
+  if (route) {
+    const id = route.kind, perk = towerSeals[id], prev = t.seals[id], gain = route.risk ? 2 : 1;
+    if (route.risk) t.trials++;
+    t.seals[id] += gain;
+    const rank = sealLevels.findIndex(v => prev < v && t.seals[id] >= v);
+    if (rank >= 0) {
+      if (id === 2 && rank === 0) { recalc(); heal(25); }
+      SFX.upgrade();
+      toast(perk.name + ' ' + sealLevels[rank] + ' · ' + perk.perks[rank]);
+    } else if (prev >= 16) {
+      money(3 * gain);
+    }
+    pop(perk.name + ' +' + gain, r.x, r.y + 40, perk.color, true);
+    t.chosen = null;
+  }
+  // A selection made in battle skips the extra planning window.
+  t.wait = !meta.farm && !t.side && t.routes.length ? 0.95 * speed : 0;
+}
+function towerArmor() {
+  const e = r.en.find(o => !o.dead && (o.boss || o.cap));
+  if (e) e.plates = (e.boss ? 10 : 6) + Math.min(6, towerTier()) + meta.diff;
+}
+function towerShatter(e) {
+  e.plates = 0;
+  r.tower.breaks++;
+  pulse(e.x, e.y + 23, '#ffcf76', 56);
+  pop('破甲', e.x, e.y + 61, '#ffe29b', true);
+  SFX.wood(true);
+}
+function towerStar() {
+  const t = r.tower, f = floor();
+  // The first star is directly overhead. Subsequent stars ask for lateral movement.
+  const offset = t.summon++ ? (r.x > f.x ? -1 : 1) * rand(39, 78) : 0;
+  t.star = { dx: clamp(r.x - f.x + offset, 19 - f.w/2, f.w/2 - 19), born: r.time };
+}
+function towerStarX() {
+  const s = r.tower.star;
+  return floor().x + s.dx + Math.sin((r.time - s.born) * 2.1) * 8;
+}
+function towerCatch() {
+  const t = r.tower;
+  if (!t.star || r.stage !== 'fight' || r.y - floor().y < 32 || Math.abs(r.x - towerStarX()) > 23) return;
+  t.star = null;
+  t.charged = true;
+  t.stars++;
+  pulse(r.x, r.y + 17, '#fff58d', 24);
+  beep(736, 0.1, 'sine', 0.065, 1472);
+  beep(1104, 0.17, 'triangle', 0.075, 1660, 0.065);
+}
+function towerDive() {
+  const a = r.air, f = floor(), e = target();
+  if (!a || a.up || a.dive || r.stage !== 'fight' || !e) return;
+  // Buffer a fast double tap so that the star is still collected on the way up.
+  if (r.y - f.y < 33 && a.t < a.duration / 2) { a.buffer = true; return; }
+  if (r.y - f.y < 10) return;
+  const reach = r.tower.charged ? 320 : 56;
+  const edge = e.x + (r.x > e.x ? 1 : -1) * (e.boss ? 36 : 27);
+  const to = clamp(clamp(edge, r.x - reach, r.x + reach), f.x-f.w/2+10, f.x+f.w/2-10);
+  r.air = { dive: true, t: 0, duration: 0.16 + Math.abs(to-r.x)/1600, from: r.x, to, start: r.y, end: f.y };
+  r.dir = Math.sign(to - r.x) || r.dir;
+  r.rollTime = 0;
+  if (r.tower.charged) r.inv = Math.max(r.inv, r.air.duration + 0.18);
+  noiseSfx(0.18, 0.062, 3500, 180, 0.95);
+}
+function towerLand(a) {
+  const t = r.tower, charged = t.charged;
+  if (r.stage !== 'fight' || (!charged && !a.dive)) return;
+  t.charged = false;
+  if (charged) t.starAt = r.fightTime + (t.seals[1] >= 8 ? 2.5 : 3.5);
+  const slam = charged && a.dive;
+  const radius = slam ? 102 : charged ? 67 : 42;
+  if (slam) t.slams++;
+  const rain = slam && t.slams % 3 === 0;
+  t.impact = { x: r.x, time: r.time, rad: radius, rain, charged, bolts: [] };
+  beep(slam ? 175 : 120, 0.23, 'triangle', 0.14, 45);
+  noiseSfx(0.17, 0.045, 1300, 140, 0.7);
+  if (slam) {
+    r.missiles = r.missiles.filter(o => !rain && Math.abs(o.x - r.x) > radius);
+    if (t.field?.kind === '禁空') {
+      t.field = null;
+      t.hazardAt = r.fightTime + 2;
+      r.cd = 0;
+      pop('破阵 · 技能就绪', r.x, r.y + 42, '#caafff', true);
+    }
+    if (t.seals[1] >= 3) r.cd = Math.max(0, r.cd - 1.5);
+    if (t.seals[1] >= 16) r.rapid = Math.max(r.rapid, 1.8);
+    if (t.seals[2] >= 8 && !t.healed) { t.healed = true; heal(r.s.max * 0.05); }
+    if (rain && t.seals[2] >= 16) shield();
+    if (rain) {
+      pop('流星雨', 0, floor().y + 62, '#ffdc74', true);
+      SFX.shield();
+    }
+  }
+  for (const e of [...r.en]) {
+    if (e.dead) continue;
+    const hit = Math.abs(e.x - r.x) <= radius;
+    if (hit && slam && e.plates && !(e.guard > 0)) towerShatter(e);
+    if (hit) strike(e, slam ? 3.25 : charged ? 1.5 : 0.78, true);
+    if (slam && t.seals[0] >= 16) {
+      t.impact.bolts.push(e.x);
+      for (let i = 0; i < 2; i++) shot(e, 1.3, true, 0.12 * i, false, '#ffae56');
+    }
+    if (rain) for (let i = 0; i < 4; i++) {
+      shot(e, 1.35, true, 0.09 * i, false, '#fff086');
+      const drop = r.shots.at(-1);
+      drop.x = e.x + (i%2 ? 1 : -1) * (16 + 10*i);
+      drop.y = e.y + 91;
+    }
+  }
+  if (slam && t.seals[0] >= 3 && target()) {
+    if (t.seals[0] < 16) t.impact.bolts.push(target().x);
+    shot(target(), 2.2, true, 0.04, false, '#ffae56');
+  }
+}
+function towerSteer() {
+  const t = r.tower;
+  if (r.stage !== 'fight' || r.rollTime > 0) return 0;
+  if (t.field?.kind === '电网' && t.field.max - t.field.left > 0.48 && Math.abs(t.field.x - r.x) > t.field.rad*0.36)
+    return Math.sign(t.field.x-r.x);
+  if (t.field?.kind === '落雷' && t.field.left < 0.75 && Math.abs(t.field.x - r.x) < t.field.rad + 7)
+    return t.field.x > floor().x ? -1 : 1;
+  return 0;
+}
+// Later sectors mix floor, overhead and horizontal threats. Give the longest
+// crossing on the widest platform enough warning even with dash on cooldown.
+const towerPatterns = [
+  ['震地','落雷'],
+  ['电网','落雷','震地'],
+  ['禁空','震地','落雷'],
+  ['电网','震地','禁空'],
+  ['落雷','禁空','电网','震地'],
+  ['电网','禁空','震地','落雷'],
+];
+function towerTelegraph() {
+  const t = r.tower, f = floor(), tier = towerTier();
+  const cycle = towerPatterns[tier%6];
+  const kind = ['首领','精英'].includes(t.trial) ? cycle[t.pattern++ % cycle.length] : t.trial;
+  const gap = kind === '电网';
+  const x = gap ? f.x + (r.x > f.x ? -1 : 1)*f.w*0.18 : r.x;
+  const rad = gap ? Math.max(26, 42-tier*3) : 36 + Math.min(15,tier*3);
+  const max = 1.24 - Math.min(0.33,tier*0.055 + meta.diff*0.04) +
+    (gap ? Math.max(0.34, Math.abs(r.x-x)/174 - 0.32) : 0);
+  t.field = { kind, x, rad, left:max, max };
+  beep(340, 0.08, 'square', 0.025, 230);
+}
+function towerField(dt, pilot, e) {
+  const t = r.tower, f = floor();
+  if (r.question || r.freeze > 0 || !['震地','落雷','精英','首领'].includes(t.trial)) return;
+  if (!t.field && r.fightTime >= t.hazardAt) towerTelegraph();
+  const w = t.field;
+  if (!w) return;
+  w.left -= dt;
+  if (pilot && w.kind === '震地' && w.left < 0.34 && w.left > 0.23 && !r.air && r.rollTime <= 0) jump();
+  if (w.left > 0) return;
+  const quake = w.kind === '震地';
+  const missed = quake ? r.y - f.y < 19 :
+    w.kind === '禁空' ? r.y - f.y >= 19 :
+    w.kind === '电网' ? Math.abs(r.x - w.x) > w.rad : Math.abs(r.x - w.x) < w.rad;
+  if (missed) hurt(null, damage(e) * 1.08);
+  else if (quake && r.air) { r.roll = 0; pop('越震 · 闪避就绪', r.x, r.y + 33, '#7affff'); }
+  pulse(quake ? f.x : w.x, f.y + 5, '#ff6895', 54);
+  t.field = null;
+  t.hazardAt = r.fightTime + (e.phase === 2 ? 1.25 : 2.1);
+}
+function towerWaves(n, trial) {
+  return n % 5 === 4 ? (n >= 24 ? 2 : 1) : trial === '伏兵' ? 1 : 0;
+}
+function towerFight(dt, pilot, e) {
+  const t = r.tower;
+  if (!e) {
+    if (!t.waves || r.haz.length || r.air?.dive) return false;
+    const f = floor(), dir = r.x > f.x ? -1 : 1;
+    if (!t.arrival) {
+      t.arrival = { x: f.x + dir * f.w * 0.29, left: 0.65, id: pick(allMobs) };
+      t.field = null;
+      r.missiles = [];
+      SFX.select();
+    }
+    if ((t.arrival.left -= dt) > 0) return true;
+    const ar = t.arrival;
+    t.arrival = null;
+    t.waves--;
+    const lead = monster(ar.id, ar.x);
+    lead.max *= 0.88;
+    lead.hp = lead.max;
+    lead.reinforcement = true;
+    if (r.n > 10) monster(pick(allMobs), 2 * f.x - ar.x, [], true);
+    t.hazardAt = r.fightTime + 0.15;
+    pop('第 ' + (t.total - t.waves) + ' 波', 0, f.y + 52, '#ffa98a', true);
+    SFX.jump();
+    return true;
+  }
+  if (!t.star && !t.charged && r.fightTime >= t.starAt) towerStar();
+  towerField(dt, pilot, e);
+  if (r.air?.buffer && r.y - floor().y >= 33) towerDive();
+  return false;
+}
+
+// Each springboard course belongs to a single numbered floor. The additional
+// platforms exist only during this run, including in a mid-jump checkpoint.
+function relayStart() {
+  const t = r.tower, f = floor(), risk = !!t.chosen?.risk;
+  r.stage = 'relay';
+  r.cam = f.y;
+  r.spark = null;
+  r.rollTime = 0;
+  f.type = 'plain';
+  const tier = Math.min(5, towerTier());
+  const count = 3 + Math.floor((tier + 1) / 2) + Number(risk);
+  const rows = [];
+  for (let i = 0; i < count; i++) {
+    let side = pick([-1, 1]);
+    if (i > 1 && rows[i-1].side === side && rows[i-2].side === side) side *= -1;
+    rows.push({
+      side, x: rand(70, 103), moon: tier >= 2 && (i + (r.n % 10 === 8 ? 0 : 1)) % 3 === 0,
+    });
+  }
+  const gap = (1.96 - 0.14 * tier - 0.10 * meta.diff - (risk ? 0.27 : 0)) * (meta.farm ? 0.48 : speed);
+  const max = gap + (meta.farm ? 0 : 0.88 * speed);
+  t.relay = { rows, risk, gap, max, left: max, at: 0, got: 0, fast: 0, queued: 0 };
+}
+function relayJump(side, auto = false) {
+  const b = r.tower.relay;
+  if (!b || !side) return;
+  if (r.air) {
+    if (r.air.t > r.air.duration*0.62 && b.at+1 < b.rows.length) b.queued = side;
+    return;
+  }
+  const row = b.rows[b.at];
+  const fast = !auto && b.left > b.max*0.48;
+  if (!auto) r.playedManual = true;
+  r.dir = side;
+  r.air = {
+    relay: true, t: 0, up: false, duration: 0.56, fast, side,
+    from: r.x, to: side * row.x, start: r.y, end: r.y + 80,
+  };
+  SFX.jump();
+}
+function relayStep(dt, pilot) {
+  const t = r.tower, b = t.relay, row = b.rows[b.at];
+  if (!r.air) {
+    b.left -= dt;
+    if (b.queued) { relayJump(b.queued); b.queued = 0; }
+    else if (pilot && b.left <= b.max * 0.24) relayJump(row.side, true);
+    else if (b.left <= 0) relayJump(Math.sign(r.x) || r.dir, true);
+    return;
+  }
+  const a = r.air, u = Math.min(1, (a.t += dt) / a.duration);
+  const ease = u*u*(3-2*u);
+  r.x = a.from + (a.to - a.from) * ease;
+  r.cam = a.start + 80 * ease;
+  r.y = a.start + 80 * u + 143 * u * (1-u);
+  if (u < 1) return;
+  r.air = null;
+  r.land = 0.1;
+  SFX.land();
+  row.hit = a.side === row.side;
+  row.landed = a.side;
+  if (row.hit) {
+    b.got++;
+    if (a.fast) b.fast++;
+    money(a.fast ? 4 : 2);
+    gainXp(3);
+    pop(a.fast ? '抢拍 +4' : '+2', r.x, r.y + 37, '#ffdf70');
+    pulse(r.x, r.y + 7, '#ffdd76', 28);
+    beep(440 * 2**(b.got/6), 0.15, 'triangle', 0.12, 880 * 2**(b.got/6));
+  } else {
+    pop(b.risk ? '踩空' : '错过', r.x, r.y + 39, '#ff9eaa');
+    if (b.risk) hurt(null, damage(null) * 0.65);
+    else SFX.comboBreak();
+  }
+  b.at++;
+  b.left = b.max = b.gap;
+  if (b.at < b.rows.length && r.hp > 0) return;
+  const shift = b.at * 80;
+  for (const o of r.fx) o.y -= shift;
+  r.y = r.cam = floor().y;
+  floor().x = clamp(r.x, -166 + floor().w/2, 166 - floor().w/2);
+  t.relay = null;
+  if (r.hp <= 0) { r.stage = 'clear'; return; }
+  t.relays++;
+  if (b.got === b.rows.length) {
+    t.perfect++;
+    shield();
+    if (b.fast === b.got) r.reroll++;
+    pop(b.fast === b.got ? '全抢拍 · 重抽 +1' : '全收集 · 护盾 +1', 0, r.y + 55, '#fff194', true);
+    SFX.upgrade();
+  } else if (b.risk && b.got < Math.ceil(b.rows.length/2) && t.chosen) {
+    t.chosen.risk = false;
+    toast('险跳收集不足一半，保留一枚印记');
+  }
+  resolveFloor();
 }
 
 const img = {};
@@ -5979,13 +6511,17 @@ function draw() {
     rect(-W / scale, -H / scale, (W * 2) / scale, (H * 2) / scale, '#ff265c');
     ctx.globalAlpha = 1;
   }
-  for (const f of r.floors) {
+  if (r.stage === 'relay') drawRelay();
+  else for (const f of r.floors) {
     let y = Y(f.y);
     if (y < -base / scale - 20 || y > (H * 0.35) / scale) continue;
     platform(f, y, f.n === r.n);
     if (f.n > r.n && f.n <= r.n + 3) {
+      if (f.n === r.n + 1 && r.tower.routes.length) continue;
       if (f.type === 'boss') mobPic(bossAt(f.n), f.x, y - 2, 38);
       else if (f.type === 'elite') txt('◆ 变异试炼 ◆', f.x, y - 9, '#ffdf73', 9);
+      else if (f.n % 5 === 3) towerGem(f.x, y - 15, 9, false);
+      else if (f.n % 5 === 4) txt('守台 · ' + (1+towerWaves(f.n)) + ' 波', f.x, y - 9, '#ffb994', 9);
       else {
         for (let i of [-1, 0, 1]) {
           let a = y - 11 - Math.sin(r.time * 3 + i) * 2;
@@ -5999,6 +6535,7 @@ function draw() {
   const fy = Y(r.n * 80),
     y = Y(r.y),
     x = r.x;
+  if (r.stage !== 'relay') drawTowerField(fy);
   if (r.spark) {
     let z = r.spark,
       xx = z.x,
@@ -6022,6 +6559,7 @@ function draw() {
       txt('⚠ 起跳', 0, fy - 12, '#fff094', 10);
     }
     if (e.fake) ctx.globalAlpha = 0.58;
+    if (e.plates) drawTowerArmor(e, ey, size);
     creatures.enemy(e,e.x,ey,size);
     ctx.globalAlpha = 1;
     if (e.guard > 0) {
@@ -6045,6 +6583,9 @@ function draw() {
       txt(mobs[e.id][2], clamp(e.x, -108, 108), ey - size - 30, '#fff', 7);
   }
   const a = r.air, actorSize = scale < 1.35 ? 48 : 40;
+  const gate = r.stage !== 'relay' && r.tower.routes.length ? floor(r.n+1) : null;
+  if (gate && a) drawTowerGates(gate, Y(gate.y));
+  drawTowerAir(x,y,fy);
   actors.trail(x,y,actorSize);
   if (r.clone > 0) {
     ctx.globalAlpha = 0.5;
@@ -6133,8 +6674,7 @@ function draw() {
     else circle(o.x, Y(o.y), Math.max(0.1, o.rad * (1 - o.life / 0.4)), o.c);
     ctx.globalAlpha = 1;
   }
-  if (r.stage === 'clear' && !a && (!meta.pilot || r.manual > 0) && !r.queue.length)
-    txt('▲  跳跃登上下一层', 0, fy - 60, '#80ffee', 9);
+  if (gate && !a) drawTowerGates(gate, Y(gate.y));
 }
 let prev = 0,
   uiTime = 0;
@@ -6163,6 +6703,363 @@ function loop(now) {
   music();
   if (modal === 'codex') gallery.tick(dt);
   requestAnimationFrame(loop);
+}
+
+// Canvas positions and pointer targets both use the current simulation camera.
+function towerHit(e) {
+  const x = (e.clientX - W / 2) / scale, y = (e.clientY - base) / scale;
+  const t = r.tower;
+  if (r.stage === 'relay') {
+    const b = t.relay, next = b.at + Number(!!r.air);
+    const row = b.rows[next];
+    if (!row || r.air && r.air.t < r.air.duration * 0.62) return 0;
+    const top = r.cam - r.n*80 - (next + 1)*80;
+    return Math.abs(Math.abs(x)-row.x) < 51 && y >= top-51 && y <= top+14 ? Math.sign(x) : 0;
+  }
+  if (r.question || !t.routes.length) return 0;
+  const f = floor(r.n+1), top = r.cam - f.y;
+  if (y < top-45 || y > top+7) return 0;
+  return t.routes.find(o=>Math.abs(x - f.x - o.side*f.w/4) < 51)?.side || 0;
+}
+function towerLine(points, color, width = 1) {
+  ctx.beginPath();
+  for (let i = 0; i < points.length; i += 2) ctx.lineTo(points[i], points[i+1]);
+  ctx.lineWidth = width;
+  ctx.strokeStyle = color;
+  ctx.stroke();
+}
+function towerPoly(points, color) {
+  ctx.beginPath();
+  for (let i = 0; i < points.length; i += 2) ctx.lineTo(points[i], points[i+1]);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+function towerGem(x, y, s, moon = false) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(s/10,s/10);
+  const col = moon ? '#ae9cff' : '#ffc644';
+  ctx.shadowBlur = 11;
+  ctx.shadowColor = col;
+  if (moon) {
+    ctx.rotate(-0.35);
+    ctx.beginPath();
+    ctx.arc(0,0,10,0.32,Math.PI * 1.40);
+    ctx.bezierCurveTo(-4,1,5,6,9.49,3.15);
+    ctx.closePath();
+    ctx.fillStyle = '#cfbcff';
+    ctx.fill();
+    rect(3,-6,2,6,'#fff');
+    rect(1,-4,6,2,'#fff');
+  } else {
+    ctx.rotate(Math.sin(3.7*r.time)*0.16);
+    for (const [rad,c] of [[11,'#bc571d'],[9.8,'#ffde5a']]) {
+      const p = [];
+      for (let i=0;i<10;i++) {
+        const a = i * Math.PI/5, d = i%2 ? rad*0.51 : rad;
+        p.push(Math.sin(a)*d,-Math.cos(a)*d);
+      }
+      towerPoly(p,c);
+    }
+    towerPoly([0,-6,2,0,0,4,-3,0],'#fffadd');
+  }
+  ctx.restore();
+}
+function towerPad(x, y, w, color, active) {
+  ctx.save();
+  const left = x - w/2;
+  ctx.shadowBlur = active ? 17 : 6;
+  ctx.shadowColor = color;
+  rect(left,y-2,w,3,color);
+  rect(left+2,y-3,w-4,1,'#fff');
+  ctx.shadowBlur = 0;
+  rect(left,y+1,w,6,'#111332');
+  for (let i = 0; i < 4; i++) rect(x - 12 + 7*i,y+2,4,2,color);
+  for (const edge of [left+1,left+w-5]) rect(edge,y+1,4,5,color);
+  ctx.restore();
+}
+function towerEmblem(kind, x, y, c) {
+  ctx.save();
+  ctx.translate(x,y);
+  if (kind === 0) towerPoly([-1,-7,7,-7,1,-1,5,-1,-5,8,-2,1,-6,1],c);
+  if (kind === 1) {
+    for (let j of [-5,1]) towerLine([j-2,4,j+2,0,j-2,-4],c,2.4);
+  }
+  if (kind === 2) {
+    rect(-2,-6,4,12,c);
+    rect(-6,-2,12,4,c);
+  }
+  ctx.restore();
+}
+function drawTowerGates(f, y) {
+  const t = r.tower, picked = towerPreferred(), bold = r.stage === 'clear';
+  if (r.question) return;
+  const small = scale < 1.35;
+  for (const o of t.routes) {
+    const x = f.x + o.side * f.w / 4;
+    const active = picked === o.side, seal = towerSeals[o.kind], c = seal.color;
+    const w = Math.min(101, f.w / 2 - 6), h = small ? 37 : 32;
+    const left = x - w/2, top = y - h - 4;
+    ctx.save();
+    if (!active) ctx.globalAlpha = 0.90;
+    if (active && bold) {
+      const u = (Math.sin(r.time*5)+1)/2;
+      const a = top - 5 - u * 3;
+      towerPoly([x-6,a-4,x+6,a-4,x,a+1],c);
+      for (let i=0;i<5;i++) {
+        const s = (r.time*0.74 + i*0.21)%1;
+        rect(x-32+i*17,top-2-13*s,1.6,1.6,c);
+      }
+    }
+    rect(left+3,top-1,w-6,h+1,active?c:'#646993');
+    rect(left,top+2,w,h-5,active?c:'#646993');
+    rect(left+1,top+3,w-2,h-7,'#10122f');
+    rect(left+4,top,w-8,h-1,'#111632');
+    if (active) rect(left+4,top,w-8,h-1,c+'19');
+    const head = top + (small?11:9);
+    rect(left+5,head-6,13,12,active?c:'#464c77');
+    ctx.fillStyle = active ? '#10132e' : '#f6f0ff';
+    ctx.font = 'bold ' + Math.max(9,10/scale)+'px Consolas,monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(o.side<0?'Q':'E',left+11.5,head+3.5);
+    towerEmblem(o.kind,x-20,head,c);
+    txt(seal.name + ' +' + (o.risk?2:1),x+12,head+3.5,c,9.6);
+    const sub = o.test + ' · ' + seal.hint;
+    txt(sub,x,top+h-5,o.risk?'#ffa99b':'#dbe2ff',7.4);
+    towerPad(x,y,w-10,c,active);
+    ctx.restore();
+  }
+  if (bold && !r.air && !r.queue.length && meta.pilot && r.manual <= 0) {
+    const yy = y+21;
+    const time = r.delay + (t.wait || 0);
+    const label = '自动起跳  ' + (time/speed).toFixed(1) + 's';
+    txt(label, f.x, yy+2, '#f2f6ff', 8.3);
+  }
+}
+function drawRelay() {
+  const b = r.tower.relay, y = r.cam - floor().y;
+  if (b.at <= 2) platform(floor(),y,b.at===0);
+  for (let i = Math.max(0,b.at-2); i<Math.min(b.rows.length,b.at+4);i++) {
+    const row=b.rows[i], top=y-(i+1)*80, now=i===b.at, past=i<b.at;
+    ctx.save();
+    ctx.globalAlpha = now ? 1 : past ? 0.46 : 0.72;
+    for (const sign of [-1,1]) {
+      const x = sign*row.x;
+      const c = now ? '#64f0ef' : '#9294df';
+      towerPad(x,top,78,c,now);
+      if (!past) {
+        const moon = sign === row.side ? row.moon : !row.moon;
+        towerGem(x,top-21+2*Math.sin(5*r.time+i),now?13:10,moon);
+        if (now) {
+          txt(sign===-1?'A':'D',x+sign*25,top-16,'#fff',9.5);
+          for(const d of [-1,1]) towerLine([x+d*34,top-4,x+d*34,top-22,x+d*29,top-26],c,1.3);
+        }
+      }
+    }
+    if (!past) {
+      rect(-27,top-33,54,31,'#0f1235f2');
+      txt(row.moon?'摘月':'摘星',0,top-19,row.moon?'#d7bcff':'#ffdf72',10);
+      txt((i+1)+' / '+b.rows.length,0,top-6,'#fff',7.3);
+      if (now && !r.air) {
+        rect(-44,top+8,88,4,'#050628');
+        rect(-44,top+8,88*b.left/b.max,4,b.left>b.max*0.48?'#ffe066':'#ff7e98');
+        rect(-2,top+7,1.4,6,'#fff');
+        if (b.fast===b.at && b.left > b.max*0.48)
+          txt('全抢拍 · 重抽 +1',0,top+24,'#ffdf7f',7.4);
+      }
+    }
+    ctx.restore();
+  }
+  for (let i=0;i<15;i++) {
+    const x = i%2 ? -143-i%5*6 : 143+i%5*6;
+    rect(x, ((r.cam*0.83 + i*39 + r.time*18) % 320)-220,1,10+i%5*3,'#7bfff663');
+  }
+}
+function drawTowerField(fy) {
+  const t = r.tower, f = floor(), w = t.field;
+  if (t.arrival) {
+    const a = t.arrival, u = 1-a.left/0.65;
+    ctx.save();
+    ctx.globalAlpha = u;
+    mobPic(a.id,a.x,fy-40*(1-u),32);
+    ctx.restore();
+    towerPad(a.x,fy,45,'#ff825f',true);
+  }
+  if (w && !r.question && (w.kind === '电网' || w.kind === '禁空')) {
+    const left = f.x - f.w/2, end = f.x + f.w/2;
+    const gap = w.kind === '电网';
+    const high = gap ? 0 : 19;
+    const c = gap ? '#ff527d' : '#bc75ff';
+    const p = 1 - w.left/w.max;
+    const ranges = gap ? [[left,w.x-w.rad],[w.x+w.rad,end]] : [[left,end]];
+    ctx.save();
+    for (const [a,b] of ranges) {
+      rect(a,fy-66,b-a,66-high,c+'44');
+      rect(a,fy-high-2,b-a,2,c);
+      rect(a,fy-high-2,(b-a)*p,1.5,'#ffefb0');
+      for(let x=a+5;x<b-5;x+=12) {
+        const y = fy-66 + ((r.time*22+x-left) % 31);
+        towerLine([x-2,y,x+2,y+4,x-2,y+9],c,1.1);
+      }
+    }
+    if (gap) {
+      rect(w.x-w.rad,fy-66,2*w.rad,66,'#35f4b13d');
+      towerPad(w.x,fy,2*w.rad,'#69ffce',true);
+      txt('▼ 安全',w.x,fy-55,'#88ffde',8.5);
+    } else txt('↓ 禁空 ↓',f.x,fy-53,'#ffe2ff',8.5);
+    ctx.restore();
+  } else if (w && !r.question) {
+    const quake = w.kind === '震地', p = 1 - w.left/w.max;
+    const x = quake ? f.x : w.x, width = quake ? f.w : 2*w.rad;
+    const h = quake ? 18 : 70, left = x-width/2;
+    ctx.save();
+    ctx.globalAlpha = 0.18 + 0.27*p;
+    rect(left,fy-h,width,h,'#ff275e');
+    ctx.globalAlpha = 1;
+    for (let j=8;j<width-4;j+=14) {
+      const q = left+j, v=fy-h+(quake?4:-3)+Math.sin(r.time*9)*1.6;
+      towerLine([q-4,v,q,v+(quake?-4:4),q+4,v],'#ffac99',1.5);
+    }
+    rect(left,fy-3,width,4,'#f83c65');
+    rect(left,fy-3,p*width,3,'#fff090');
+    ctx.restore();
+  }
+  if (t.star && r.stage === 'fight') {
+    const x = towerStarX(), y = fy - 54 + Math.sin(r.time * 4)*2;
+    ctx.save();
+    const v = 13 + Math.sin(r.time * 5);
+    ctx.translate(x,y);
+    ctx.rotate(r.time*1.9);
+    for (let i=0;i<4;i++) {
+      ctx.rotate(Math.PI/2);
+      towerLine([-3,-v,0,-v-1,3,-v],'#ffe791',1);
+    }
+    ctx.restore();
+    towerGem(x,y,10);
+  }
+  const impact = t.impact;
+  if (!impact || r.time-impact.time > 0.44) return;
+  const p = (r.time-impact.time) / 0.44, v = 1-(1-p)**3;
+  const c = impact.charged ? '#ffe174' : '#83e4ff';
+  ctx.save();
+  ctx.globalAlpha = 1-p;
+  ctx.translate(impact.x,fy);
+  for (const x of impact.bolts || []) {
+    const d=x-impact.x;
+    const line=[d+12,-83,d-5,-56,d+6,-57,d-12,-30,d-1,-31,d,-6];
+    towerLine(line,'#ff9a51',4.5);
+    towerLine(line,'#fffac0',1.7);
+  }
+  ctx.beginPath();
+  ctx.ellipse(0,-2,impact.rad*v,4+v*8,0,0,Math.PI*2);
+  ctx.lineWidth = 4-3*p;
+  ctx.strokeStyle = c;
+  ctx.stroke();
+  for (let i=0;i<14;i++) {
+    const side = i%2 ? 1 : -1, d = side * impact.rad*(0.24+0.11*(i%7))*v;
+    const yy = 5+(1+i%5)*28*p*(1-p);
+    towerPoly([0,0,d*0.92,-yy*0.62,d,-yy,d*0.55,0],i%3 ? c : '#fff');
+  }
+  if (impact.rain) {
+    for(let j=-5;j<=5;j++) {
+      const x = j*29-impact.x, y = -130 + (p*200 + j*j*23)%130;
+      towerLine([x+21,y-46,x,y],c,2);
+      towerGem(x,y,5);
+    }
+  }
+  ctx.restore();
+}
+function drawTowerAir(x, y, fy) {
+  const a = r.air;
+  if (r.tower.charged) {
+    ctx.save();
+    for(let i=0;i<3;i++) {
+      const k=r.time*11+i*2.094;
+      towerGem(x+Math.cos(k)*22,y-17+10*Math.sin(k),4.8);
+    }
+    ctx.restore();
+  }
+  if (!a?.dive) return;
+  ctx.save();
+  const col = r.tower.charged ? '#ffdb6a' : '#84dfff';
+  ctx.globalAlpha = 0.65;
+  for(const d of [-1,1]) {
+    towerPoly([a.from+d*6,fy-48,x+d*18,y-18,x,y+3],col);
+    towerLine([a.from+d*13,fy-54,x+d*13,y-5],'#fff',1.3);
+  }
+  ctx.restore();
+}
+function drawTowerArmor(e, y, size) {
+  const x=e.x, h=size*0.58;
+  ctx.save();
+  ctx.translate(x,y-h);
+  ctx.rotate(r.time*0.51);
+  for(let j=0;j<6;j++){
+    ctx.rotate(Math.PI/3);
+    towerLine([-h*0.49,-h*0.92,0,-h*1.02,h*0.49,-h*0.92],'#ffcb75',1.7);
+  }
+  ctx.restore();
+}
+function towerBook() {
+  const t = r.tower;
+  return '<h3>登塔印记</h3><p>平路 +1，险路 +2。达到 3、8、16 枚时依次生效，满级后再拿每枚换 3 基础金币。</p>' +
+    towerSeals.map((s,i)=>'<div class="entry"><div><b style="color:'+s.color+'">'+s.name+' × '+t.seals[i] +
+      '</b>' + s.perks.map((v,k)=>'<p class="'+(t.seals[i]>=sealLevels[k]?'cy':'')+'">'+sealLevels[k]+' 枚　'+v+'</p>').join('')+
+      '</div></div>').join('')+'<h3>本局流派</h3>';
+}
+function towerHint() {
+  const t = r.tower, w = t.field;
+  const lead = t.total > 1 ? '守台 '+ (t.total-t.waves) + '/' + t.total + '　' : '';
+  if (r.stage === 'relay') {
+    const b = t.relay;
+    const tag = b.risk ? '险跳 '+b.got+'/'+Math.ceil(b.rows.length/2) : '跳台 '+b.got+'/'+b.rows.length;
+    return [tag, 'A / D 或点跳台摘' + (b.rows[b.at].moon?'月':'星') + (b.risk ? '　达标双印' : '　全对加盾')];
+  }
+  if (r.air?.up) {
+    if (t.chosen) return [t.chosen.test, towerSeals[t.chosen.kind].name + (t.chosen.risk?' +2':' +1')];
+    return [(r.n+1)+' 层',(r.n+1)%10===0?'首领战':'精英试炼'];
+  }
+  if (r.stage === 'clear') {
+    if (r.queue.length) return ['清场','领取奖励'];
+    if (t.routes.length) return ['选择落点',r.n===0?'点上方路牌或按 Q / E　险路双倍印记':'Q / E 或点路牌起跳　空格走选中路线'];
+    return ['向上跳跃','空格进入' + ((r.n+1)%10 === 0?'首领战':'精英试炼')];
+  }
+  if (r.question) return ['答题破盾','按 1 / 2 或点击选项'];
+  if (w && !r.freeze) {
+    const hint = { 震地:'跳过地面红波，刷新闪避', 落雷:'走出红区或闪避',
+      禁空:'留在地面，或星坠破阵刷新技能', 电网:'跑进绿色安全区或闪避' };
+    return [w.kind+' '+w.left.toFixed(1)+'s', hint[w.kind]];
+  }
+  if (t.charged) return ['星坠就绪','再按跳跃或 ↓ 俯冲破甲'];
+  if (t.arrival) return ['援军接近','准备迎战第 '+(t.total-t.waves+1)+' 波'];
+  const armor = r.en.some(e=>!e.dead && e.plates);
+  const label = lead || (armor ? '击破护甲' : t.chosen?.risk ? '险路 · '+t.trial : '星坠 '+(t.slams%3)+'/3');
+  if (t.star) return [label,'跳起接星，再按跳跃下砸' + (armor?'破甲':'')];
+  return [label,'下一颗星 '+Math.max(0,t.starAt-r.fightTime).toFixed(1)+'s　每 3 次星坠触发流星雨'];
+}
+function towerHUD() {
+  const t = r.tower, b = t.relay;
+  const [tag, msg] = towerHint();
+  const tip = $('towerTip');
+  tip.classList.toggle('warning',!!t.field && !r.question && !r.freeze);
+  tip.innerHTML = '<b>'+tag+'</b><span>'+msg+'</span>';
+  const seals = $('towerSeals'), key = t.seals.join('-');
+  if (seals.dataset.state !== key) {
+    seals.dataset.state = key;
+    seals.innerHTML = towerSeals.map((s,i)=>{
+      const n=t.seals[i], next=sealLevels.find(v=>v>n);
+      return '<span style="color:'+s.color+'">'+icon(s.icon)+s.name+' '+n+'<small>'+(next?'/'+next:' ◆')+'</small></span>';
+    }).join('');
+  }
+  const controller = $('controls');
+  controller.classList.toggle('relay',!!b);
+  const jumpBtn = controller.querySelector('[data-key="jump"]');
+  jumpBtn.firstChild.nodeValue = r.air && !r.air.up ? (r.air.dive?'星坠':count('sky')&&!r.air.second&&!t.charged?'二段跳':'下砸') :
+    r.stage==='clear'?'升层':'跳跃';
+  jumpBtn.classList.toggle('starReady', !!t.charged);
+  controller.querySelector('[data-key="left"]').firstChild.nodeValue = b ? '◀ 左跳' : '◀';
+  controller.querySelector('[data-key="right"]').firstChild.nodeValue = b ? '右跳 ▶' : '▶';
 }
 
 // The maze's chips are unique per run. Everything in r.gun is room-local and
@@ -12512,6 +13409,7 @@ function updateHUD() {
   if(r?.maze)return mazeHUD();
   if (!r) return;
   quizUI();
+  towerHUD();
   let s = r.s,
     f = r.n,
     b = r.en.find((e) => (e.boss || e.cap) && !e.dead),
@@ -12573,6 +13471,7 @@ function updateHUD() {
         Math.ceil(b.hp) +
         ' / ' +
         Math.ceil(b.max) +
+        (b.plates ? '　甲 ×' + b.plates : '') +
         bar(b.hp, b.max, '#ff497e') +
         '</div>'
       : '') +
@@ -13001,6 +13900,7 @@ function buildView() {
       '%　技能冷却 ' +
       r.s.cd.toFixed(1) +
       ' 秒</p>' +
+      towerBook() +
       (r.pair >= 0 ? '<p class="gold">羁绊 · ' + duo[r.pair][0] + '　' + duo[r.pair][3] + '</p>' : '') +
       r.relics
         .map((i) => '<p><b class="gold">' + relics[i][0] + '</b>　' + relics[i][1] + '</p>')
@@ -13212,6 +14112,10 @@ function help() {
   show(
     'help',
     '爬塔手册',
+    '<p><b class="cy">选落点</b>　战斗时点上层路牌或按 Q / E 预选，清场后再按可立即升层。也可按住方向起跳。险路有震地、落雷、伏兵等挑战，过关拿两枚印记。点下方印记查看 3、8、16 枚的能力。</p>' +
+    '<p><b class="gold">星坠</b>　跳起碰金星，空中再按一次跳跃或按 S / ↓，俯冲清除附近敌弹并打碎护甲。每 3 次触发流星雨。没有星时也能下砸，距离和威力较小。空中接力可在未接星时二段跳。</p>' +
+    '<p><b class="cy">跳台</b>　每十层的第 3、8 层，用 A / D、Q / E 或点平台，跳向中央指定的星或月。倒计时结束会弹向所在侧，自动模式会帮忙。全对得一层盾，每一步都趁金条亮着跳对再得一次重抽。险跳踩错会受伤，至少答对一半才拿双印。第 4、9 层要守住多波敌人。</p>' +
+    '<p><b class="gold">精英与首领</b>　有甲时减伤 65%，用星坠一次击破，或多次命中消耗护甲。震地时跳起，落雷时走开。电网中站进绿色区域。禁空时留在地面，或在预警结束前用星坠破阵刷新技能。</p>' +
     '<p><b>目标</b>　每层清敌后向上跳跃。每 5 层迎战精英或首领，第 60 层挑战 AGI。通关后可继续无尽挑战。</p><p><b>战斗</b>　移动拾取战场上的彩色水晶，可获得经验、金币或治疗。按 R 或点射击按钮切换自动与手动。点击怪物集火，点按战场发射一轮，按住战场或 L 连射。经典模式会自动瞄准敌人。A / D 或方向键移动，空格起跳，战斗中跳跃可躲冲锋。J 释放技能，K 或 Shift 闪避。红区落雷需走开或闪避。手动精准闪避能反击并减少 2 秒冷却。首领半血时用 1 / 2 答题破盾。</p><p><b>接管</b>　自动模式按下任意动作键即可接管 3 秒，也能直接关闭自动战斗。Esc 暂停。自动连刷会代选词条、换装并自动重开。</p><p><b>成长</b>　击杀、连击、无伤清层、精准闪避都给经验。悬赏、无伤通过精英试炼、岔路事件还能赢取额外词条。同系累计 2 / 4 层激活联动。</p><p><b>资源</b>　金币用于本局重抽和事件。算力与装备跨局保留。路上可邀请一位搭档。</p><p>本作是虚构 AI 梗冒险，角色和剧情均为游戏设定。</p>',
   );
 }
@@ -13278,7 +14182,8 @@ function result() {
       r.perfect +
       '　悬赏 ' +
       r.quests +
-      '</p><p>本局算力 +' +
+      '</p><p>星坠 ' + r.tower.slams + '　破甲 ' + r.tower.breaks + '　险路 ' + r.tower.trials +
+      '　跳台全收集 ' + r.tower.perfect + ' / ' + r.tower.relays + '</p><p>本局算力 +' +
       (r.earned + r.paid) +
       '（含首领奖励 ' +
       r.paid +
@@ -13685,11 +14590,17 @@ function action(k, v) {
 }
 function operate(k) {
   if (!r || r.ended || modal) return;
+  if (r.stage === 'relay') {
+    if (k === 'left' || k === 'right') relayJump(k === 'left' ? -1 : 1);
+    return;
+  }
+  if (k === 'dive' && !r.air) return;
   r.manual = 3;
   r.playedManual = true;
   let d = Number(!!held.right) - Number(!!held.left);
   if (k === 'dash') dodge(d);
   if (k === 'jump') jump(d);
+  if (k === 'dive') towerDive();
   if (k === 'skill') {
     if (!target()) toast('遇敌后可释放技能');
     else cast();
@@ -13707,6 +14618,8 @@ const keyMap = {
   Space: 'jump',
   ArrowUp: 'jump',
   KeyW: 'jump',
+  KeyS: 'dive',
+  ArrowDown: 'dive',
 };
 function hold(k, yes) {
   held[k] = yes;
@@ -13758,6 +14671,10 @@ window.addEventListener('keydown', (e) => {
     }
   }
   if (r?.maze) return mazeKeyDown(e);
+  if (r && !modal && !e.ctrlKey && !e.metaKey && !e.altKey && ['KeyQ','KeyE'].includes(e.code)) {
+    e.preventDefault();
+    return towerPick(e.code === 'KeyQ' ? -1 : 1);
+  }
   if (modal === 'choice' && ['1', '2', '3'].includes(e.key) && r.options[e.key - 1]) {
     action('take', e.key - 1);
     return;
@@ -13789,6 +14706,8 @@ document.addEventListener('pointerdown', (e) => {
   }
   if (e.target === cvs && r && !r.ended && !modal && e.button === 0 && !held.aim?.down) {
     if(r.maze)return mazePointer(e);
+    const route = towerHit(e);
+    if (route) return towerPick(route);
     if (r.stage !== 'fight') return;
     cvs.setPointerCapture(e.pointerId);
     held.aim = { id: e.pointerId, down: true, pending: true };
@@ -13799,6 +14718,8 @@ document.addEventListener('pointerdown', (e) => {
   }
 });
 cvs.addEventListener('pointermove', e => {
+  if (r && !r.maze && !modal && !r.ended && e.pointerType === 'mouse')
+    cvs.classList.toggle('canPick', !!towerHit(e));
   if (!r?.maze || modal || r.ended) return;
   if (held.aim?.down && held.aim.id === e.pointerId) mazePointer(e, true);
   else if (e.pointerType === 'mouse') {
@@ -13930,6 +14851,11 @@ function restoreRun() {
   closeAll();
   hero = heroes[s.h];
   r = s.run;
+  if (!r.tower) {
+    r.tower = newTower();
+    towerPlan();
+    if (r.stage === 'fight') towerStar();
+  }
   meta.diff = s.diff;
   meta.zone = s.zone;
   meta.char = hero.id;

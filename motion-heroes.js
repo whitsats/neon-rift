@@ -384,6 +384,14 @@ const actors = (() => {
       tilt = Math.cos(u*Math.PI)*0.13;
       run = 0;
       sy = 1+0.043*Math.cos(u*tau);
+      if (air.dive) {
+        pose = 4;
+        left = air.to < air.from;
+        tilt = 0.38 - 0.31*u;
+        lift = -5 * (1-u);
+        sy = 0.93 + 0.19 * Math.sin(u*Math.PI);
+        pitch = 0.98;
+      }
     }
     if (r.land>0 || afterDash<0.14 && !air) {
       const squash = Math.max((r.land||0)/0.1,1-afterDash/0.14);
