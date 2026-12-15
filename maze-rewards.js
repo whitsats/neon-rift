@@ -294,7 +294,7 @@ function mazeBook(all = false) {
     '%　冷却 ' +
     s.cd.toFixed(1) +
     ' 秒　' +
-    (r.pet >= 0 ? '搭档 ' + heroes[r.pet].nick : '独行') +
+    (r.pet >= 0 ? '搭档 ' + heroes[r.pet].name : '独行') +
     (r.revive ? '　可复活一次' : '') +
     '</p><p>' +
     (mazeSpecialText() || '到达第 4 区时，选择角色专精。') +
@@ -302,7 +302,7 @@ function mazeBook(all = false) {
   show(
     'mBook',
     '芯片与联动',
-    head + mazeForgeLinks() +
+    head + mazePatchSummary() + mazeForgeLinks() +
       row(
         btn('mTab', '我的芯片 · ' + r.items.length, 0, all ? '' : 'active'),
         btn('mTab', '全部联动 · ' + mazeSynergies.length, 1, all ? 'active' : ''),
@@ -459,10 +459,8 @@ function mazeEvent() {
       story +
       '</p>' +
       (id === 3
-        ? '<div class="entry"><span class="mini" style="background-position:0 ' +
-          o.guest * 20 +
-          '%"></span>' +
-          heroes[o.guest].nick +
+        ? '<div class="entry"><span class="mini" style="' + heroFace(o.guest) + '"></span>' +
+          heroes[o.guest].name + ' · ' + heroes[o.guest].nick +
           '　「' +
           heroes[o.guest].quote +
           '」' +
@@ -535,10 +533,11 @@ function mazeInteract() {
 }
 function mazeBrief() {
   const choosing = r.special < 0 && r.sector === 4;
+  const offer = mazePatchOffers[r.sector];
   const choices =
     '<section class="mPair"><b class="gold">' +
     hero.nick +
-    ' · 选择专精</b><p>本局二选一。第 7、10 区自动进阶，不占用芯片槽。</p>' +
+    ' · 选择专精</b><p>本局二选一。第 7、10、13 区自动进阶，不占用芯片槽。</p>' +
     (choosing
       ? mazeSpecials[hero.i]
           .map(([name, describe], i) =>
@@ -571,7 +570,9 @@ function mazeBrief() {
       ' · ' +
       mazeActs[mazeAct()][0] +
       '</b>　' +
-      mazeActs[mazeAct()][1] +
+      (archiveRules[r.sector - 13] || mazeActs[mazeAct()][1]) +
+      (r.sector === 13 ? ' 第六指交出了最后一条线索，失踪的草稿就藏在海底。' : '') +
+      (r.sector > 12 ? '</p><p class="gold">本区精英 · ' + mazePatches[offer][0] + ' 亲自看守通行印' : '') +
       '</p><p>本区 ' +
       r.rooms.length +
       ' 个房间　敌人生命倍率 ×' +
@@ -584,7 +585,9 @@ function mazeBrief() {
       (choosing
         ? choices
         : (r.special >= 0 ? '<p>' + mazeSpecialText() + '</p>' : '') +
-          row(btn('back', '出发', '', 'primary'))),
+          (offer ? mazePatchLine(offer, false) : '') +
+          row(btn('back', offer ? '原样出发' : '出发', '', 'primary'),
+            offer ? btn('mPatch', '接受补丁', '', 'gold') : '')),
     !choosing,
   );
 }
@@ -643,20 +646,20 @@ function mazeVictory() {
   const victory = () =>
     show(
       'mWon',
-      '黑日熄灭 · 第 ' + (r.cycle + 1) + ' 轮完成',
+      '信件送达 · 第 ' + (r.cycle + 1) + ' 轮完成',
       '<p class="gold">本轮悬赏徽章 ' +
         r.roundMedals +
-        ' / 12　' +
-        (r.roundMedals === 12 ? '全契约达成 · 黑日猎人' : r.roundMedals >= 6 ? '精英猎人' : '裂隙行者') +
-        '</p><p class="cy">本轮擂台冠军 ' + r.crew.crowns + ' / 12</p><p>' +
-        (r.crew.crowns === 12
-          ? '十二位首领把奖杯摆成一圈。第六根手指悄悄按下了「再来一局」，这次它选了你的队伍。'
-          : '第六根手指松开了改写键。城市重新连上网络。') +
+        ' / ' + mazeZones.length + '　' +
+        (r.roundMedals === mazeZones.length ? '全契约达成 · 终稿猎人' : r.roundMedals >= 6 ? '精英猎人' : '裂隙行者') +
+        '</p><p class="cy">本轮擂台冠军 ' + r.crew.crowns + ' / ' + mazeZones.length + '</p><p>' +
+        (r.crew.crowns === mazeZones.length
+          ? '十五位首领用奖杯摆出一只信封。裁决者在你写的终稿上盖了一个从未用过的章。「准予修改」。'
+          : '你搬开裁决者的印章。整座城市被删掉的草稿像雪片一样飞回各自的发件箱。') +
         (r.pet >= 0
           ? heroes[r.pet].nick + '给你发来第一条消息。「下次还一起走吗？」'
           : '你给自己发了一封邮件。「这一次，答案由我来写。」') +
         '</p>' +
-        '<p>继续远征会保留当前芯片、等级和搭档，生成新的 12 区地图。敌人继续成长，进攻更快，伤害更高。</p>' +
+        '<p>继续远征会保留当前芯片、等级和搭档，生成新的 15 区地图。敌人继续成长，进攻更快，伤害更高。</p>' +
         row(btn('mSettle', '结算回城'), btn('mCycle', '继续下一轮', '', 'primary')),
       false,
     );

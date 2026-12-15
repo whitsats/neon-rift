@@ -32,7 +32,7 @@ function mazeCrewUI(slot = 0, intro = false, filter = -1) {
   };
   const bench = c.owned.filter((id) => !c.team.includes(id));
   const filters = [[-1, '全部'], ...mazeFamilies.map(([label], i) => [i, label]), [4, '★ 首领']];
-  const visible = (id, f) => f === -1 || (f === 4 ? id >= mobs.length : mazeGuest(id).family === f);
+  const visible = (id, f) => f === -1 || (f === 4 ? id >= mazeCrownBase : mazeGuest(id).family === f);
   if (!bench.some((id) => visible(id, filter))) filter = -1;
   const bar = bench.length > 6 ? '<div class="tFilter">' + filters.map(([f, label]) =>
     btn('mTeamFilter', label, f, f === filter ? 'active' : '', !bench.some((id) => visible(id, f))),
@@ -51,8 +51,8 @@ function mazeCrewUI(slot = 0, intro = false, filter = -1) {
         '</em>' : '') + '</span>', id, 'tUnit', !can);
   };
   const invites = c.invited == null && c.team.length && can
-    ? Object.keys(meta.riftCrowns || {}).map((n) => mobs.length + Number(n) - 1)
-        .filter((id) => !c.owned.includes(id) && mazeBosses[id - mobs.length]) : [];
+    ? Object.keys(meta.riftCrowns || {}).map((n) => mazeCrownBase + Number(n) - 1)
+        .filter((id) => !c.owned.includes(id) && mazeBosses[id - mazeCrownBase]) : [];
   show(
     'mCrew',
     intro ? '怪物入队 · 第一支小队' : '怪物小队 · 已收编 ' + c.owned.length,
@@ -104,7 +104,7 @@ function mazeCrewSwap(id, slot) {
 function mazeCrewInvite(id, yes = false) {
   const c = r.crew, slot = Number(dlg.dataset.teamSlot);
   if (!mazeCrewCanSwap() || c.invited != null || !c.team.length ||
-      c.owned.includes(id) || meta.riftCrowns?.[id - mobs.length + 1] == null) return;
+      c.owned.includes(id) || meta.riftCrowns?.[id - mazeCrownBase + 1] == null) return;
   const b = mazeGuest(id);
   if (!yes) {
     stack.push(() => mazeCrewUI(slot));

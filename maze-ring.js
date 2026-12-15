@@ -32,7 +32,7 @@ function mazeRingUI() {
   const o = r.room;
   if (o.kind !== 'ring' || o.used || r.stage !== 'clear') return;
   const a = o.ring ??= { lives: 4, wins: 0, charge: 100, bombs: 1 };
-  const b = mazeGuest(mobs.length + r.sector - 1);
+  const b = mazeGuest(mazeCrownBase + r.sector - 1);
   const [name, hint] = mazeRingRounds[a.wins];
   const canPlay = r.crew.team.length > 0;
   show(
@@ -124,7 +124,7 @@ function mazeRingCash(win = true) {
   const o = r.room, a = o.ring;
   if (!a || o.used || a.live || (win && !a.wins)) return;
   const n = win ? a.wins : 0;
-  const b = mazeGuest(mobs.length + r.sector - 1);
+  const b = mazeGuest(mazeCrownBase + r.sector - 1);
   if (n === 3) {
     r.crew.wins++;
     r.crew.crowns++;
@@ -143,7 +143,7 @@ function mazeRingCash(win = true) {
     'mPodium', n === 3 ? '三连胜 · 首领归队' : win ? '奖金到手' : '擂台惜败',
     (n === 3 ? '<div class="rHead">' + monsterHTML(b.sprite) + '<div><b>' + b.name +
       ' · ' + b.move + '</b><p>' + b.desc +
-      '</p></div></div><p>本轮夺冠 ' + r.crew.crowns + ' / 12。下次远征可以邀请一位曾经夺冠的首领归队。</p>' : '') +
+      '</p></div></div><p>本轮夺冠 ' + r.crew.crowns + ' / ' + mazeZones.length + '。下次远征可以邀请一位曾经夺冠的首领归队。</p>' : '') +
       '<p class="gold">' + (win ? mazeRingPrize(n) : '已失去未领取的奖金。挑战结束，继续远征。') +
       '</p><p>已恢复赛前生命、护盾、脉冲和合击能量。</p>' +
       row(n === 3 ? btn('mCrew', '调整小队', 0, 'primary') : '', btn('back', '离开擂台')),

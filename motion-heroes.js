@@ -63,6 +63,28 @@ const actors = (() => {
       castLegs:[63,187,94,208,129,215,158,196,195,240,32,240],
       coat:'#472c55',skin:'#543448',trim:'#201631',stride:1,
     },
+    { // Grok · ponytail, star earring and biker jacket
+      hip:[142,173], castHip:[119,181],
+      arm:[137,129, 146,118,159,115,179,109,196,98,209,98,209,133,181,143,139,143],
+      hand:[201,119], hair:[85,67, 71,50,37,45,19,115,35,166,86,158,101,128,110,108,106,85,98,74],
+      wing:[114,88, 106,95,113,102,122,98,120,92],
+      sleeve:[125,119, 111,116,93,151,89,181,111,184,114,168,115,156,123,153,133,125],
+      feet:[117,199,109,237, 154,199,160,237],
+      legs:[[120,171,141,175,139,188,131,240,88,240,95,201,113,183],[146,175,164,174,171,198,194,240,136,240,140,189]],
+      castLegs:[90,172,110,184,133,185,153,168,172,184,195,240,36,240,47,195],
+      coat:'#292334', skin:'#604454', trim:'#151528', stride:1.06,
+    },
+    { // 豆包 · scarf, lantern and coat sleeve
+      hip:[138,182], castHip:[119,185],
+      arm:[145,122, 153,108,170,100,186,98,193,85,208,85,208,129,193,132,183,141,143,138],
+      hand:[199,112], hair:[107,102, 85,86,37,83,29,121,83,149,93,131,109,119,100,115],
+      wing:[116,159, 101,166,100,183,112,192,127,183,127,168],
+      sleeve:[125,114, 107,120,96,129,83,151,85,158,103,171,109,158,118,160,135,117],
+      feet:[118,202,111,237, 156,202,162,237],
+      legs:[[111,191,127,183,138,186,135,240,89,240,97,199],[146,185,169,184,177,200,187,240,136,240,139,192]],
+      castLegs:[62,189,81,195,119,201,143,193,158,171,178,171,188,240,17,240,27,203],
+      coat:'#d5a080', skin:'#75444d', trim:'#281935', stride:0.98,
+    },
   ];
   // Keep the sleeve visually attached even when the elbow leads the torso.
   for (const s of styles) {
@@ -73,7 +95,10 @@ const actors = (() => {
       const points = s.legs[i];
       if (points.length) s.walk.push(['leg'+i, s.feet[4*i], s.feet[4*i+1], points]);
     }
-    s.attack = [cut('hand',s.arm),['spark',221,111,[191,0,240,0,240,185,196,185,196,86,191,71]],['feet',...s.castHip,s.castLegs]];
+    const spark = s === styles[6] || s === styles[7]
+      ? [206,76,240,76,240,149,206,149]
+      : [191,0,240,0,240,185,196,185,196,86,191,71];
+    s.attack = [cut('hand',s.arm),['spark',221,111,spark],['feet',...s.castHip,s.castLegs]];
   }
   styles[0].attack.unshift(['boot',131,201,[120,199,138,196,166,240,130,240,130,221]]);
   styles[0].walk.push(['train',146,170,[117,193,144,170,165,166,191,201,196,240,107,240]]);
@@ -105,7 +130,7 @@ const actors = (() => {
       const leg = s===styles[0] ? rig(0,5,s.attack).boot : parts['leg'+j];
       const [kx, ky, fx, fy] = s.feet.slice(4*j,4*j+4);
       const dx = kneeX-x;
-      const stocking = s===styles[2]||s===styles[5]||s===styles[3];
+      const stocking = s===styles[2]||s===styles[5]||s===styles[3]||s===styles[6]||s===styles[7];
       line(x,-3,kneeX,kneeY,width+7,s.trim);
       line(x,-3,kneeX,kneeY,width+2,stocking?'#4a304c':'#df9d97');
       line(x+1,1,kneeX+2,kneeY,width-2,stocking?'#653852':'#ffd7c4');
@@ -116,6 +141,7 @@ const actors = (() => {
         line(x+0.66*dx+3,kneeY*0.66,kneeX+3,kneeY+2,10,'#492b53');
       }
       line(kneeX,kneeY,kneeX+0.34*(ankleX-kneeX),kneeY+0.35*(ankleY-kneeY),17,s.trim);
+      if (s===styles[6]) line(kneeX,kneeY-3,kneeX+0.35*(ankleX-kneeX),kneeY+0.35*(ankleY-kneeY),13,s.skin);
       const a0 = Math.atan2(ankleY-kneeY, ankleX-kneeX) - Math.atan2(fy-ky, fx-kx);
       if (leg) {
         ctx.save();
@@ -146,12 +172,37 @@ const actors = (() => {
     ctx.restore();
   }
   function sigil(i, age, c) {
-    const u = clamp(age / [0.65,0.8,0.52,0.94,0.72,0.48][i],0,1);
+    const u = clamp(age / [0.65,0.8,0.52,0.94,0.72,0.48,0.95,0.8][i],0,1);
     if (u >= 1 || u < 0) return;
     ctx.save();
-    ctx.globalAlpha *= 1 - ease((u-0.62)/0.38);
+    ctx.globalAlpha *= i===6 ? 1-ease((u-0.92)/0.08) : 1-ease((u-0.62)/0.38);
     const a = u*tau;
-    if (i === 5) {
+    if (i === 6) {
+      // A tilted accretion disc tightens on the first three hits and flares on the last.
+      const last = age >= 0.84, phase = (age % 0.28) / 0.28;
+      const size = last ? 113 + phase * 145 : 134 - 24 * phase;
+      ctx.rotate(-0.46);
+      oval(0,0,size * 0.73,size * 0.73,'#090818bb');
+      for (const [rad,ratio,width,col] of [[size*0.73,1,4,c],[size,0.32,6,'#ea802f'],[size+8,0.32,3,'#fff1af']]) {
+        ctx.beginPath();
+        ctx.ellipse(0,0,rad,rad*ratio,0,0,tau);
+        ctx.lineWidth=width;
+        ctx.strokeStyle=col;
+        ctx.stroke();
+      }
+      for (let j=0; j<4; j++) {
+        const t = a * 1.4 + j * tau / 4;
+        star(Math.cos(t)*size,Math.sin(t)*size*0.32,12+8*(1-phase),j%2?c:'#fff');
+      }
+    } else if (i === 7) {
+      ctx.rotate(0.35 * a);
+      for(let j = 0; j < 8; j++) {
+        const rad = 95 + 46 * Math.sin(Math.PI * u);
+        ctx.rotate(Math.PI / 4);
+        star(rad,0,j%2?10:23,j%2?c:'#ffdc75');
+        star(rad,0,7,'#fff');
+      }
+    } else if (i === 5) {
       // A thin crescent sweeps in the same direction as the cast.
       ctx.rotate(-2.4 + 4.3*ease(u*1.45));
       ctx.fillStyle = '#fff3b9';
@@ -220,6 +271,11 @@ const actors = (() => {
     if(p.train) draw(p.train,run*0.03,0,0,1,1,flash);
     if(idle && i===3) oval(112,158,18,26,'#9f3b28',0.52);
     if(idle && i===0) oval(109,147,14,26,'#acb2e3',0.46);
+    if(idle && i===6) {
+      oval(125,138,9,19,'#241e2b',0.3);
+      oval(96,84,7,11,'#171627');
+    }
+    if(idle && i===7) oval(121,138,10,19,'#ac7959',0.49);
     if(attack && i===1 && run>0.16) {
       line(47,205,76,185,19,'#26336a');
       line(48,206,76,188,14,'#c6d4fd');
@@ -233,7 +289,7 @@ const actors = (() => {
     }
     else for (let j=0; j<2; j++) draw(p['leg'+j],0,0,0,1,1,flash);
     if (idle) {
-      const lag = 0.052*sway + run*0.085*travel + swing*0.091;
+      const lag = (0.052*sway + run*0.085*travel + swing*0.091) * (i===6 ? 0.78 : 1);
       draw(p.hair,lag,-swing*2,Math.sin(time*4)*2,1.025,1.01,flash);
       const wing = i===0 ? Math.sin(6*time)*0.16 + run*0.21 : i===2 ? -lag*0.75 : i===1 ? lag*0.71 : 0.043*sway+0.1*swing;
       if(i<3||i===5) draw(p.wing,wing,0,0,1.03,1.015,flash);
@@ -242,11 +298,11 @@ const actors = (() => {
         draw(p.hem,run*0.068*Math.sin(phase),-run*4,-run*(10+6*Math.cos(phase*2)),1.03,1,flash);
       }
       draw(p.body,0,0,0,1,1,flash);
-      if(i===3||i===4) draw(p.wing,wing,0,sway*2,1.02,1.025,flash);
+      if(i===3||i===4||i===6||i===7) draw(p.wing,i===7 ? -2.1*wing : wing,0,sway*2,1.02,1.025,flash);
       const arm = 0.041*sway + (Math.cos(phase-0.24)*-0.35-0.07)*run - ready*0.19;
       draw(p.sleeve,arm,0,-run*2,1.05,1.04,flash);
     } else {
-      const reach = [0.35,0.12,0.2,0.16,0.14,0.21][i];
+      const reach = [0.35,0.12,0.2,0.16,0.14,0.21,0.22,0.16][i];
       const arm = clamp(angle*0.69+reach,-0.58,0.63) + 0.09 - 0.25*pulse;
       const [ax,ay] = s.arm, [hx,hy] = s.hand;
       const dx = 4*pulse, dy = -3*pulse;
@@ -314,7 +370,7 @@ const actors = (() => {
     const castAge = m.cast ? t-m.cast.t : Infinity;
     const shotAge = m.shot ? t-m.shot.t : Infinity;
     const afterDash = m.lastDash!=null ? t-m.lastDash : Infinity;
-    const casting = castAge < [0.66,0.79,0.51,0.91,0.66,0.44][i];
+    const casting = castAge < [0.66,0.79,0.51,0.91,0.66,0.44,0.95,0.8][i];
     const aiming = shotAge < 0.155 || casting;
     const aim = casting ? m.cast : m.shot;
     const next = r.maze ? r.gun.attack : r.atk;
@@ -374,6 +430,20 @@ const actors = (() => {
             pose = castAge<0.095 ? 2 : castAge<0.32 ? 5 : 4;
             pitch = -0.96+ease((castAge-0.085)/0.22)*1.6;
             tilt += Math.sin(castAge*12)*0.16;
+            break;
+          case 6:
+            pulse = 1 - ease(castAge % 0.28 / 0.22);
+            // Jump on the third hit, landing into the finisher.
+            pose = castAge < 0.56 || castAge >= 0.84 ? 5 : castAge < 0.7 ? 3 : 4;
+            if (pose !== 5) lift -= 22 * Math.sin(Math.PI * (castAge-0.56) / 0.28);
+            sy -= 0.065*pulse;
+            tilt += 0.09 * Math.cos(tau * castAge / 0.56);
+            break;
+          case 7:
+            pose = castAge < 0.12 ? 3 : castAge < 0.27 ? 4 : 5;
+            pulse = Math.sin(Math.PI * castAge / 0.8);
+            lift -= 18*pulse;
+            tilt -= 0.11*pulse;
             break;
         }
       }

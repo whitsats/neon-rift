@@ -2,7 +2,7 @@
 
 ## 目录
 
-- `site/` 是唯一的静态输出：`index.html` + `assets/`（7 张 webp）+ `movies/`（29 段 MP4）。
+- `site/` 包含静态入口 `index.html`、`assets/` 下的 9 张 WebP 图片和 6 首 MP3 配乐，以及 `movies/` 下的 29 段 MP4。
 - `worker.mjs` 只做一件事：把请求交给 `env.ASSETS`。
 - `sites.json` 是部署清单，`assetsDirectory` 指向 `site`，因此 Worker 与清单不会被当成公开素材上传。
 
@@ -17,7 +17,10 @@
 ```bash
 cd neon-rift-web
 node build.cjs                 # 视频留在 site/movies/
-node build.cjs                 # 再次执行只会补齐变化的文件
+node check-motion.cjs          # 角色、精英和首领动作
+node check-sound.cjs           # 声音设置和素材
+node check-tower.cjs 8 1 active # 超频难度，手动介入爬塔
+node check.cjs 8 0 patch       # 标准难度，补给路线与临时补丁
 ```
 
 `build.cjs` 会先 `new Function(js)` 校验语法，缺片子直接报错。

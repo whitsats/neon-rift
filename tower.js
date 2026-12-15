@@ -11,6 +11,19 @@ const towerSeals = [
   ] },
 ];
 const sealLevels = [3, 8, 16];
+const summitRegions = [
+  { name: '熔码铸厂', field: '熔潮', color: '#ff955a', escape: '跳过火浪或星坠灭火' },
+  { name: '镜像海关', field: '镜锁', color: '#82dafa', escape: '避开两道镜像红区' },
+  { name: '天外信标', field: '引星', color: '#ffd587', escape: '在光柱内起跳接星' },
+];
+const summitRegion = n => summitRegions[towerChapter(n) - 6];
+const towerRegion = n => summitRegion(n)?.name || zones[area(n)];
+const resonance = [
+  ['连雷', '每 6 次普攻，向全场追加 240% 落雷。'],
+  ['追风', '星坠立即刷新技能，下一颗星只需 0.8 秒。'],
+  ['净泉', '每场战斗开始获得一层护盾，星坠清除全部飞弹。'],
+];
+const towerAttunes = (n, id) => n > 60 && r.tower.seals[id] >= 16;
 function newTower() {
   return {
     seals: [0, 0, 0], routes: [], side: 0, chosen: null, trial: '', star: null, charged: false,
@@ -25,7 +38,8 @@ function towerHealth(n, boss) {
   const climb = Math.min(tier, 5);
   const base = boss ? 1.18 + climb * 0.33 : 1.66 + climb * 0.82;
   const danger = r.tower.chosen?.risk ? 1.18 : 1;
-  return base * danger * (1 + Math.max(0, tier - 5) * 0.24);
+  const summit = Math.min(3, Math.max(0, tier - 5));
+  return base * danger * (1 + summit * (boss ? 0.36 : 0.22)) * (1 + Math.max(0, tier - 5) * 0.24);
 }
 function towerPlan() {
   const t = r.tower, n = r.n + 1;
@@ -36,11 +50,16 @@ function towerPlan() {
   const tests = n <= 2 ? ['震地'] : n % 5 === 4 ? ['震地', '落雷'] : ['震地', '落雷', '伏兵'];
   const risk = pick([-1, 1]);
   const kinds = shuffle([0, 1, 2]);
+  const region = summitRegion(n);
+  // Learn the new hazard before it joins a multi-wave defence or a boss fight.
+  const training = region && n % 5 === 1;
   // Guarantee progress toward a still locked perk in the final sectors.
   if (kinds.slice(0,2).every(i => t.seals[i] >= 16)) kinds.reverse();
   t.routes = [-1, 1].map((side, i) => ({
     side, kind: kinds[i], risk: side === risk,
-    test: relay ? (side === risk ? '险跳' : '摘星') : side === risk ? pick(tests) : '平路',
+    test: relay ? (side === risk ? '险跳' : '摘星') :
+      training || region && n % 5 === 4 && side === risk ? region.field :
+        side === risk ? pick(tests) : '平路',
   }));
 }
 function towerPreferred() {
@@ -66,6 +85,7 @@ function towerLaunch(dir) {
   const t = r.tower;
   const side = dir || towerPreferred();
   t.chosen = t.routes.find(o => o.side === side) || null;
+  if (t.chosen && towerAttunes(r.n + 1, t.chosen.kind)) t.tune = t.chosen.kind;
   t.routes = [];
   return side;
 }
@@ -79,12 +99,14 @@ function towerEnter() {
   t.field = null;
   t.star = null;
   t.summon = 0;
+  t.intro = null;
   t.trial = t.chosen?.test || '';
   if (r.n % 5 === 3) {
     relayStart();
     return true;
   }
   if (r.n % 5 === 0) t.trial = r.n % 10 === 0 ? '首领' : '精英';
+  if (t.tune === 2) shield();
   t.waves = towerWaves(r.n, t.trial);
   t.total = t.waves + 1;
   t.arrival = null;
@@ -170,13 +192,18 @@ function towerLand(a) {
   const slam = charged && a.dive;
   const radius = slam ? 102 : charged ? 67 : 42;
   if (slam) t.slams++;
-  const rain = slam && t.slams % 3 === 0;
+  if (slam && t.tune === 1) {
+    r.cd = 0;
+    t.starAt = r.fightTime + 0.8;
+  }
+  const rain = slam && (t.slams % 3 === 0 || t.rainReady);
+  if (rain) t.rainReady = false;
   t.impact = { x: r.x, time: r.time, rad: radius, rain, charged, bolts: [] };
   beep(slam ? 175 : 120, 0.23, 'triangle', 0.14, 45);
   noiseSfx(0.17, 0.045, 1300, 140, 0.7);
   if (slam) {
-    r.missiles = r.missiles.filter(o => !rain && Math.abs(o.x - r.x) > radius);
-    if (t.field?.kind === '禁空') {
+    r.missiles = r.missiles.filter(o => !rain && t.tune !== 2 && Math.abs(o.x - r.x) > radius);
+    if (t.field?.kind === '禁空' || t.field?.kind === '熔潮') {
       t.field = null;
       t.hazardAt = r.fightTime + 2;
       r.cd = 0;
@@ -215,6 +242,9 @@ function towerLand(a) {
 function towerSteer() {
   const t = r.tower;
   if (r.stage !== 'fight' || r.rollTime > 0) return 0;
+  const w = t.field;
+  if (w?.kind === '镜锁' && Math.abs(r.x - w.safe) > 4) return Math.sign(w.safe - r.x);
+  if (w?.kind === '引星' && Math.abs(r.x - w.x) > 6) return Math.sign(w.x - r.x);
   if (t.field?.kind === '电网' && t.field.max - t.field.left > 0.48 && Math.abs(t.field.x - r.x) > t.field.rad*0.36)
     return Math.sign(t.field.x-r.x);
   if (t.field?.kind === '落雷' && t.field.left < 0.75 && Math.abs(t.field.x - r.x) < t.field.rad + 7)
@@ -230,11 +260,15 @@ const towerPatterns = [
   ['电网','震地','禁空'],
   ['落雷','禁空','电网','震地'],
   ['电网','禁空','震地','落雷'],
+  ['熔潮','落雷','熔潮','震地'],
+  ['镜锁','震地','镜锁','禁空'],
+  ['引星','熔潮','引星','镜锁'],
 ];
 function towerTelegraph() {
   const t = r.tower, f = floor(), tier = towerTier();
-  const cycle = towerPatterns[tier%6];
+  const cycle = towerPatterns[towerChapter(r.n)];
   const kind = ['首领','精英'].includes(t.trial) ? cycle[t.pattern++ % cycle.length] : t.trial;
+  if (summitRegions.some(o => o.field === kind)) return summitTelegraph(kind, f, t);
   const gap = kind === '电网';
   const x = gap ? f.x + (r.x > f.x ? -1 : 1)*f.w*0.18 : r.x;
   const rad = gap ? Math.max(26, 42-tier*3) : 36 + Math.min(15,tier*3);
@@ -245,11 +279,12 @@ function towerTelegraph() {
 }
 function towerField(dt, pilot, e) {
   const t = r.tower, f = floor();
-  if (r.question || r.freeze > 0 || !['震地','落雷','精英','首领'].includes(t.trial)) return;
+  if (r.question || r.freeze > 0 || !['震地','落雷','精英','首领','熔潮','镜锁','引星'].includes(t.trial)) return;
   if (!t.field && r.fightTime >= t.hazardAt) towerTelegraph();
   const w = t.field;
   if (!w) return;
   w.left -= dt;
+  if (w.summit) return summitField(w, pilot, e, f);
   if (pilot && w.kind === '震地' && w.left < 0.34 && w.left > 0.23 && !r.air && r.rollTime <= 0) jump();
   if (w.left > 0) return;
   const quake = w.kind === '震地';
@@ -267,6 +302,11 @@ function towerWaves(n, trial) {
 }
 function towerFight(dt, pilot, e) {
   const t = r.tower;
+  if (e?.pursuit) {
+    if (r.question || r.air || r.haz.length || r.hp <= 0) return false;
+    pursuitStart(e);
+    return true;
+  }
   if (!e) {
     if (!t.waves || r.haz.length || r.air?.dive) return false;
     const f = floor(), dir = r.x > f.x ? -1 : 1;
@@ -294,6 +334,151 @@ function towerFight(dt, pilot, e) {
   towerField(dt, pilot, e);
   if (r.air?.buffer && r.y - floor().y >= 33) towerDive();
   return false;
+}
+
+function summitIntro(e) {
+  r.tower.intro = e.id;
+  e.cd = 1.1;
+  SFX.select();
+}
+function summitAttack(e, fan) {
+  const hot = e.phase === 2, f = floor(), odd = e.turn % 2;
+  const cross = (x, v, pie) => {
+    r.missiles.push({ x, y: f.y + 16, vx: v, vy: 0, e, age: 0, pie });
+    pulse(x, f.y + 16, '#acf8ff', 15);
+  };
+  switch (e.id) {
+    case 40:
+      if (odd) fan(hot ? 5 : 3, hot ? 162 : 120);
+      else {
+        warn(r.x, '喷焰', 0.89, 31, e);
+        if (hot) warn(r.x + (r.x < f.x ? 74 : -74), '余火', 1.32, 29, e);
+      }
+      break;
+    case 41:
+      cross(2 * f.x - e.x, e.x > f.x ? 122 : -122, false);
+      if (hot || odd) fan(hot && odd ? 3 : 1, 122);
+      break;
+    case 42:
+      // Envelopes fly to the platform edge, turn once, then cross at the hero's height.
+      if (odd) warn(r.x, '退信', 0.93, 29, e);
+      for (const sign of [-1, 1]) {
+        if (!hot && sign === (odd ? 1 : -1)) continue;
+        r.missiles.push({ x: e.x, y: e.y + 33, vx: 172 * sign, vy: 0, e, age: 0, letter: true, bounce: true });
+      }
+      break;
+    case 43:
+      warn(r.x, '收租', 0.86, 34, e);
+      if (!odd) warn(f.x, '滞纳金', 1.2, 37, e);
+      break;
+    case 44:
+      cross(f.x + (odd ? -1 : 1) * f.w * 0.5, odd ? 147 : -147, true);
+      break;
+    case 45:
+      warn(f.x + (odd ? -1 : 1) * f.w / 4, '调平', 1.05, f.w / 4, e);
+      break;
+  }
+  return '';
+}
+function summitTelegraph(kind, f, t) {
+  const center = f.x, dir = r.x > center ? -1 : 1;
+  const w = { kind, summit: true, x: r.x, rad: 25, max: 1.16 - 0.07 * meta.diff };
+  if (kind === '熔潮') {
+    w.dir = -dir;
+    w.scroll = 1.18 - 0.06 * meta.diff;
+    w.max = 0.68 + w.scroll;
+    w.x = center - w.dir * f.w / 2;
+  } else if (kind === '镜锁') {
+    w.other = center * 2 - w.x;
+    // Keep a reachable exit even on the narrowest moving platform.
+    const dx = Math.abs(w.x - center);
+    w.safe = dx > 38 ? center : center - dir * (dx + 39);
+  } else {
+    w.x = clamp(r.x + dir * 71, center - f.w / 2 + 26, center + f.w / 2 - 26);
+    w.max += 0.48;
+  }
+  w.left = w.max;
+  t.field = w;
+  beep(365, 0.11, 'triangle', 0.06, 730);
+}
+function summitField(w, pilot, e, f) {
+  const jumpable = pilot && !r.air && r.rollTime <= 0;
+  let missed = false;
+  if (w.kind === '熔潮') {
+    const progress = clamp(1 - w.left / w.scroll, 0, 1);
+    w.x = f.x + w.dir * f.w * (progress - 0.5);
+    const ahead = (r.x - w.x) * w.dir;
+    if (jumpable && progress && ahead > 0 && ahead < f.w / w.scroll * 0.3) jump();
+    if (!w.struck && Math.abs(ahead) < 12 && r.y - f.y < 18 && progress) {
+      w.struck = true;
+      hurt(e, damage(e));
+    }
+  } else if (w.kind === '镜锁') {
+    missed = Math.min(Math.abs(w.x - r.x), Math.abs(w.other - r.x)) < w.rad;
+  } else {
+    const near = Math.abs(r.x - w.x) <= w.rad;
+    if (jumpable && near && w.left < 0.6) jump();
+    if (near && r.y - f.y > 29) {
+      pulse(w.x, f.y + 45, '#fff39c', 43);
+      r.cd = Math.max(0, r.cd - 1.5);
+      pop('信号接收 · 冷却 −1.5', r.x, r.y + 28, '#ffdc7c', true);
+      SFX.coin();
+      w.left = 0;
+    } else missed = true;
+  }
+  if (w.left > 0) return;
+  if (missed) hurt(e, damage(e) * 1.04);
+  pulse(w.x, f.y + 6, missed ? '#ff6588' : '#76ffee', w.rad);
+  if (w.other != null) pulse(w.other, f.y + 6, '#ff8ddf', w.rad);
+  r.tower.field = null;
+  r.tower.hazardAt = r.fightTime + (e.phase === 2 ? 0.92 : 1.65);
+}
+
+// The boss stays in r.en during a pursuit, so focus, damage and armour survive a save.
+function pursuitStart(e) {
+  const t = r.tower, tutorial = e.id === 7;
+  const rows = Array.from({ length: tutorial ? 2 : 3 }, (_, i) => ({
+    side: pick([-1, 1]), x: rand(74, 101), moon: i === 1 || e.id === 42 && i === 2,
+  }));
+  const gap = (tutorial ? 1.86 : 1.42 - 0.08 * (e.id - 40) - 0.09 * meta.diff) *
+    (meta.farm ? 0.48 : speed);
+  const max = gap + (meta.farm ? 0 : 0.9 * speed);
+  t.relay = { rows, chase: e.id, gap, max, left: max, at: 0, got: 0, fast: 0, queued: 0 };
+  r.stage = 'relay';
+  r.cam = floor().y;
+  r.missiles = [];
+  r.shots = [];
+  r.charge = null;
+  r.freeze = 0;
+  r.rollTime = 0;
+  t.field = t.star = null;
+  t.charged = false;
+  SFX.jump();
+}
+function pursuitLand(b) {
+  const t = r.tower, e = r.en.find(o => o.id === b.chase && o.pursuit);
+  r.stage = 'fight';
+  if (!e) return;
+  e.pursuit = false;
+  e.x = e.home = r.x > 0 ? -82 : 82;
+  e.guard = 0;
+  e.cd = 0.92;
+  e.phaseAt = e.age;
+  const perfect = b.got === b.rows.length;
+  const bonus = b.got * (b.chase === 7 ? 2 : 4) + b.fast;
+  e.hp = Math.max(1, e.hp - e.max * bonus / 100);
+  if (perfect) {
+    t.pursuits = (t.pursuits || 0) + 1;
+    towerShatter(e);
+    r.cd = 0;
+    shield();
+  } else e.plates = Math.max(1, e.plates - 4 * b.got);
+  t.hazardAt = r.fightTime + 1.1;
+  t.summon = 0;
+  towerStar();
+  r.inv = Math.max(r.inv, 0.5);
+  pop((perfect ? '追击破甲' : '追击') + ' · −' + bonus + '%', 0, r.y + 43, '#ffda77', true);
+  SFX.upgrade();
 }
 
 // Each springboard course belongs to a single numbered floor. The additional
@@ -358,6 +543,12 @@ function relayStep(dt, pilot) {
   row.landed = a.side;
   if (row.hit) {
     b.got++;
+    if (r.combo) r.comboTime = Math.max(r.comboTime, 5);
+    b.streak = a.fast ? (b.streak || 0) + 1 : 0;
+    if (b.streak === 3 && !t.rainReady) {
+      t.rainReady = true;
+      pop('三连抢拍 · 下次星坠引爆流星雨', 0, r.y + 66, '#ffea87', true);
+    }
     if (a.fast) b.fast++;
     money(a.fast ? 4 : 2);
     gainXp(3);
@@ -365,8 +556,9 @@ function relayStep(dt, pilot) {
     pulse(r.x, r.y + 7, '#ffdd76', 28);
     beep(440 * 2**(b.got/6), 0.15, 'triangle', 0.12, 880 * 2**(b.got/6));
   } else {
-    pop(b.risk ? '踩空' : '错过', r.x, r.y + 39, '#ff9eaa');
-    if (b.risk) hurt(null, damage(null) * 0.65);
+    b.streak = 0;
+    pop(b.risk || b.chase >= 40 ? '踩空' : '错过', r.x, r.y + 39, '#ff9eaa');
+    if (b.risk || b.chase >= 40) hurt(null, damage(null) * 0.65);
     else SFX.comboBreak();
   }
   b.at++;
@@ -375,9 +567,10 @@ function relayStep(dt, pilot) {
   const shift = b.at * 80;
   for (const o of r.fx) o.y -= shift;
   r.y = r.cam = floor().y;
-  floor().x = clamp(r.x, -166 + floor().w/2, 166 - floor().w/2);
   t.relay = null;
   if (r.hp <= 0) { r.stage = 'clear'; return; }
+  if (b.chase) return pursuitLand(b);
+  floor().x = clamp(r.x, -166 + floor().w/2, 166 - floor().w/2);
   t.relays++;
   if (b.got === b.rows.length) {
     t.perfect++;

@@ -59,12 +59,10 @@ function blit(k, col, row, cols, rows, x, y, s, flip = false, w = s) {
   ctx.restore();
 }
 function mobPic(id, x, y, s, flip = false) {
+  if (id >= 40) return drawSummitFoe(ctx, id, x, y, s, r.time, null, flip);
   let j = id < 21 ? id : id - 21,
     c = id < 21 ? 7 : 4;
   blit(id < 21 ? 'monsters' : 'more', j % c, Math.floor(j / c), c, id < 21 ? 3 : 4, x, y, s, flip);
-}
-function person(i, pose, x, y, s, flip) {
-  blit('persons', pose, i, 6, 6, x, y, s, flip, s * (pose === 2 ? 0.96 : 1));
 }
 function platform(f, y, active) {
   let x = f.x - f.w / 2,
@@ -107,6 +105,8 @@ function draw() {
   ctx.translate(W / 2, base);
   ctx.scale(scale, scale);
   const Y = (v) => r.cam - v;
+  const region = summitRegion(r.n);
+  if (region) drawSummitSky(region);
   if (r.hit > 0) {
     ctx.globalAlpha = r.hit * 0.6;
     rect(-W / scale, -H / scale, (W * 2) / scale, (H * 2) / scale, '#ff265c');
@@ -153,11 +153,15 @@ function draw() {
   }
   for (const o of r.fx) if (o.fallen) creatures.defeat(o,Y(o.y));
   for (const e of r.en) {
-    if (e.dead) continue;
+    if (e.dead || r.stage === 'relay') continue;
     let size = bodySize(e), ey = fy - 1;
     if (e.wind > 0) {
       rect(floor().x - floor().w / 2, fy - 7, floor().w, 7, '#f3436799');
       txt('⚠ 起跳', 0, fy - 12, '#fff094', 10);
+    }
+    if (e.beacon && r.lamp) {
+      towerGem(e.x,ey-size-13,6);
+      towerLine([r.x,y-20,e.x,ey-size/2],'#ffda7866',1.2);
     }
     if (e.fake) ctx.globalAlpha = 0.58;
     if (e.plates) drawTowerArmor(e, ey, size);
@@ -213,7 +217,7 @@ function draw() {
   }
   if (r.burst > 0) {
     let u = 1 - r.burst / 0.62,
-      flair = ['❄', '≈', '✦', '▤', '✧', '☾'][hero.i];
+      flair = ['❄', '≈', '✦', '▤', '✧', '☾', '♫', '☼'][hero.i];
     ctx.globalAlpha = 1 - u;
     for (let i = 0; i < 9; i++) {
       const a = i * 0.698 + u * 1.6;
@@ -245,6 +249,10 @@ function draw() {
         14,
       );
   for (let o of r.missiles) {
+    if (o.letter || o.pie) {
+      drawSummitMissile(o, Y(o.y));
+      continue;
+    }
     circle(o.x, Y(o.y), 6, '#ff3762', true);
     circle(o.x, Y(o.y), 3.6, '#fff4b5', true);
   }

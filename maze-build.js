@@ -78,8 +78,8 @@ const mazeSynergies = [
 ].map(([a, b, name, desc]) => ({ name, desc, needs: [a, b] }));
 
 const mazeChip = (id) => !!r?.maze && r.items.includes(id);
-// Choose one branch at the first act boundary. It grows at the other two
-// boundaries and stays at rank 3 on subsequent cycles.
+// Choose a branch at the first act boundary. Later acts upgrade the same
+// branch. The fourth upgrade remains active in subsequent cycles.
 const mazeSpecials = [
   [
     ['冰晶风暴', (t) => '霜语回响额外追击 ' + (1 + t) + ' 枚冰晶。'],
@@ -111,8 +111,16 @@ const mazeSpecials = [
     ['月食', (t) => '月光横扫斩杀生命不足 ' + (30 + 8 * t) + '% 的普通敌人。'],
     ['单页精读', (t) => '月光横扫对精英和首领追加 ' + (180 + 80 * t) + '% 攻击伤害。'],
   ],
+  [
+    ['事件视界', (t) => '连击半径增加 ' + 12 * t + '，第四击额外造成 ' + 65 * t + '% 攻击伤害。'],
+    ['全员静音', (t) => '施法重置闪避，每击消除周身 ' + (40 + 12 * t) + ' 范围内的敌弹。'],
+  ],
+  [
+    ['长明灯芯', (t) => '追问小灯延长至 ' + (4 + 0.7 * t).toFixed(1) + ' 秒。'],
+    ['折射棱镜', (t) => '每次追击还会照亮最近的另一名敌人，造成 ' + (35 + 15 * t) + '% 攻击伤害。'],
+  ],
 ];
-const mazeRank = () => (r.cycle ? 3 : mazeAct());
+const mazeRank = () => (r.cycle ? 4 : mazeAct());
 const mazeTalent = (heroId, which) => hero.i === heroId && r.special === which;
 const mazeSpecialText = () => {
   const skill = mazeSpecials[hero.i][r.special];
@@ -120,7 +128,7 @@ const mazeSpecialText = () => {
     ? '<b class="gold">' +
         skill[0] +
         ' ' +
-        ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][mazeRank()] +
+        ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'][mazeRank()] +
         '</b>　' +
         skill[1](mazeRank())
     : '';
@@ -131,7 +139,7 @@ function mazeStats() {
   const surge = run?.gun?.surge > 0 ? 0.48 : 0;
   const start = mazeChip('cold') && r.elapsed < 3 ? 0.36 : 0;
   return {
-    atk: hero.atk * (run?.power ?? 1) * (mazeChip('power') ? 1.12 : 1),
+    atk: battleAttack(hero.atk * (run?.power ?? 1) * (mazeChip('power') ? 1.12 : 1)),
     spd: hero.spd * 1.42 * (1 + (run?.haste || 0) + 0.16 * mazeChip('haste') + start + surge),
     crit: Math.min(1, hero.crit / 100 + (run?.crit || 0) + 0.12 * mazeChip('crit')),
     cd: hero.cd * Math.max(0.45, 1 - (run?.cool || 0) - 0.18 * mazeChip('cool')),
@@ -281,6 +289,12 @@ function mazeMainHit(o, e) {
     mult *= 1 + 0.02 * (mazeChip('hunt') && (e.boss || e.elite) ? 9 : g.streak);
   }
   if (!mazeImpact(e, mult, o.c, true)) return;
+  // Both halves of a split bullet and all pierced enemies share one pursuit.
+  const lamp = r.gun.lamp;
+  if (lamp && o.round > lamp.last) {
+    lamp.last = o.round;
+    mazePursue(e);
+  }
   mazeFrameHit(o, e);
   if (mazeChip('fork')) {
     const other = r.en.filter((v) => v !== e && !v.dead).sort((a, b) => mazeDist(a, e) - mazeDist(b, e));
@@ -355,6 +369,7 @@ function mazeAdvanceShot(o, dt) {
   }
   o.x = nx;
   o.y = ny;
+  if (o.type === 'main') mazeHitBossPart(o);
   for (const e of r.en) {
     if (e.dead || e.hp <= 0 || o.victims.includes(e.uidShot) || mazeDist(o, e) > e.rad + o.rad) continue;
     if (e.uidShot == null) e.uidShot = r.gun.uid = (r.gun.uid || 0) + 1;
@@ -459,6 +474,10 @@ function mazeOnDash() {
   if (mazeChip('decoy')) g.decoy = { x: r.x, y: r.y, delay: 0, left: 3, life: 1.4 };
 }
 function mazeOnKill(e) {
+  if (e.beacon) {
+    const next = lightBeacon();
+    if (next) mazeLine(e.x, e.y, next.x, next.y, '#ffdb7d', 3);
+  }
   if (mazeChip('harvest')) r.cd = Math.max(0, r.cd - 0.65);
   if (mazeChip('rage') && mazeChip('finish') && r.hp > 0 && r.hp < r.max * 0.4) mazeHeal(3);
   if (mazeChip('shatter')) mazeStars(e, 6, 0.7);
@@ -539,8 +558,73 @@ function mazeCast() {
         if (!e.dead && !e.boss && !e.elite && e.hp < e.max * threshold) mazeHit(e, e.max, hero.c);
       }
       break;
+    case 6:
+      g.refrain = { index: 0, delay: 0, dashes: g.dashes || 0 };
+      if (mazeTalent(6, 1)) r.roll = 0;
+      break;
+    case 7: {
+      const lit = lightBeacon();
+      g.lamp = { left: 4 + (mazeTalent(7, 0) ? 0.7 * mazeRank() : 0), last: -1 };
+      if (lit) {
+        mazeLine(r.x, r.y, lit.x, lit.y, '#ffe08d', 4);
+        mazeImpact(lit, 1.6, hero.c, false, true);
+      }
+      break;
+    }
   }
   return true;
+}
+
+function mazePartnerHit(e) {
+  const c = heroes[r.pet].c;
+  if (r.pet === 6) mazeBurst(e, 86, 0.65, c, e);
+  if (r.pet === 7) {
+    r.gun.lamp = { left: 1.4, last: -1, ally: true };
+    lightBeacon();
+  }
+  mazeHit(e, mazeStats().atk * 1.6, c);
+}
+
+function mazePursue(from) {
+  const lit = r.en.find(e => e.beacon && !e.dead);
+  if (!lit) return;
+  const c = '#ffd477';
+  mazeLine(from.x, from.y - (from === lit ? 54 : 0), lit.x, lit.y, c, 3);
+  mazePulse(lit.x, lit.y, c, 25);
+  mazeImpact(lit, r.gun.lamp.ally ? 0.25 : 0.62, c, false, true);
+  if (mazeTalent(7, 1)) {
+    const other = r.en.filter(e => e !== lit && !e.dead).sort((a, b) => mazeDist(a, lit) - mazeDist(b, lit))[0];
+    if (other) {
+      mazeLine(lit.x, lit.y, other.x, other.y, c, 2);
+      mazeImpact(other, 0.35 + 0.15 * mazeRank(), c, false, true);
+    }
+  }
+}
+
+function mazeRefrain(beat) {
+  const end = ++beat.index === 4;
+  const accented = end && r.gun.dashes > beat.dashes;
+  const rank = mazeTalent(6, 0) ? mazeRank() : 0;
+  const c = end ? '#fff5aa' : hero.c;
+  SFX.eclipse(beat.index, accented);
+  const center = mazeAim();
+  if (center) {
+    const radius = (end ? 142 : 94) + 12 * rank;
+    const m = end ? 3 + 0.65 * rank + (accented ? 1.5 : 0) : 0.95;
+    mazeLine(r.x, r.y, center.x, center.y, c, 2);
+    mazePulse(center.x, center.y, c, radius);
+    for (const e of [...r.en]) {
+      if (!e.dead && mazeDist(e, center) <= radius + e.rad) mazeImpact(e, m, c, false, true);
+    }
+  }
+  if (accented || mazeTalent(6, 1)) {
+    const range = accented ? 142 : 40 + 12 * mazeRank();
+    r.missiles = r.missiles.filter(o => mazeDist(o, r) > range);
+    mazePulse(r.x, r.y, c, range);
+    if (accented) mazePop('反驳成功！', r.x, r.y - 24, c);
+  }
+  if (end) r.gun.refrain = null;
+  else beat.delay += 0.28;
 }
 
 function mazeVolley(e, aimRange = 0) {
@@ -578,6 +662,11 @@ function mazeVolley(e, aimRange = 0) {
 function mazeFire(dt) {
   const g = r.gun;
   mazeFrameStep(dt);
+  if (g.refrain && (g.refrain.delay -= dt) <= 0) mazeRefrain(g.refrain);
+  if (g.lamp && (g.lamp.left -= dt) <= 0) {
+    for (const e of r.en) e.beacon = false;
+    g.lamp = null;
+  }
   for (const k of ['aura', 'clone', 'bees', 'beeTimer', 'sweep', 'drone', 'guard', 'surge'])
     if (g[k] > 0) g[k] -= dt;
   if (g.charge > 0 && (g.charge -= dt) <= 0) {
@@ -655,6 +744,12 @@ function mazeDrawBuild() {
   if (g.clone > 0) splitImage(mazeOrbitPoint(r.time * 2.5, 31), 0.65);
   if (g.decoy) splitImage(g.decoy, Math.min(0.6, g.decoy.life));
   for (const e of r.en) {
+    if (e.beacon && !e.dead && g.lamp) {
+      const y = Math.max(13, e.y - e.rad - 21) + 2 * Math.sin(r.time * 7);
+      joints.star(e.x, y, 10, '#a43d50');
+      joints.star(e.x, y, 8, '#ffdf81');
+      joints.star(e.x, y, 4, '#fff');
+    }
     if (!(e.scorch > 0) || e.dead) continue;
     for (let j = 0; j < 5; j++) {
       const t = (r.time * 2 + j * 0.63) % 1;

@@ -159,6 +159,17 @@ const SFX = {
   skill() {
     [440, 554, 659].forEach((f, i) => beep(f, 0.12, 'sawtooth', 0.04, f * 1.5, i * 0.05));
   },
+  eclipse(n, enhanced) {
+    if (n < 4) {
+      const pitch = [0, 330, 415, 494][n];
+      beep(pitch, 0.14, 'triangle', 0.066, pitch * 1.5);
+      noiseSfx(0.075, 0.045, 2700, 680, 1.1);
+    } else {
+      beep(210, 0.26, 'sine', 0.1, 42);
+      noiseSfx(0.21, 0.06, 3400, 185, 1.2);
+      if (enhanced) beep(988, 0.22, 'triangle', 0.055, 1976, 0.045);
+    }
+  },
   beam() {
     noiseSfx(0.45, 0.09, 2400, 300, 1.2);
     beep(120, 0.4, 'sawtooth', 0.05, 60);

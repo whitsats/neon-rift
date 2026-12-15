@@ -283,6 +283,11 @@ const creatures = (() => {
         limb('l',bell,3,1);
         limb('r',-bell,-3,1);
         body();
+        if (e.parts && !e.parts[0].hp) {
+          line(73,79,82,85,6,'#521834');
+          oval(73,79,6,6,'#ffad78');
+          break;
+        }
         const sweep = e.boss && e.turn%2 && elapsed<2.35;
         // The warning sweeps in 30 degree steps every 0.26 seconds.
         const step = e.beats?.length
@@ -447,6 +452,8 @@ const creatures = (() => {
 
   function pose(e, x, y, size, left, a) {
     const { id,age,distance=0 } = e;
+    if (id >= 40 && id <= 45) return drawSummitFoe(ctx, id, x, y, size, age, e, left, a);
+    if (id >= 37 && id <= 39) return drawRiftBoss(ctx, id, x, y-size/2, size, e, a, left);
     const p = rig(id,null,cuts[id]);
     if (!p) return;
     const { load,release,hot,flash,rush,brake,heat,elapsed,exit=0 } = a;

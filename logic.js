@@ -47,7 +47,9 @@ function recalc() {
   r.hp = Math.min(r.s.max, r.hp);
   r.shield = Math.min(r.s.cap, r.shield);
 }
-const bossAt = (n) => bosses[(Math.ceil(n / 10) - 1) % 6],
+const towerGoal = towerBosses.length * 10;
+const towerChapter = (n) => Math.max(0, Math.floor((n - 1) / 10)) % towerBosses.length,
+  bossAt = (n) => towerBosses[towerChapter(n)],
   area = (n) => order[(order.indexOf(meta.zone) + Math.max(0, Math.floor((n - 1) / 10))) % 6];
 function createFloor(n) {
   const big = n % 10 === 0,
@@ -63,7 +65,8 @@ function createFloor(n) {
     dx: 0,
   };
 }
-const allMobs = mobs.map((_, i) => i).filter((i) => !bosses.includes(i));
+// Later IDs are unique encounters. Never draft them into a normal monster wave.
+const allMobs = mobs.slice(0, 37).map((_, i) => i).filter((i) => !bosses.includes(i));
 function start() {
   clearCheckpoint();
   closeAll();
@@ -175,7 +178,7 @@ function mission() {
   r.contract = { k: q[0], goal: q[1], name: q[2], from: r[q[0]] };
 }
 function monster(id, x, mods = [], fake = false) {
-  const boss = bosses.includes(id),
+  const boss = towerBosses.includes(id),
     n = r.n,
     t = mobs[id][1],
     tier = meta.diff;
@@ -225,13 +228,14 @@ function spawn() {
   if (n % 10 === 0) {
     const e = monster(bossAt(n), f.x + side * 72);
     r.cd = Math.min(r.cd, 1.5);
-    r.puzzle = pick(quizzes[e.id]);
+    r.puzzle = quizzes[e.id] ? pick(quizzes[e.id]) : null;
     r.answerTime = 0;
     r.question = false;
-    if (!meta.farm && !meta.skipScenes) cinema('boss', () => {}, e.id);
+    if (e.id >= 40) summitIntro(e);
+    else if (!meta.farm && !meta.skipScenes) cinema('boss', () => {}, e.id);
   } else {
     if (!r.deck.length) r.deck = shuffle(allMobs.filter((i) => n > 2 || (i !== 9 && i !== 10)));
-    const cap = captains[Math.floor(n / 10) % 6];
+    const cap = towerCaptains[towerChapter(n)];
     let id = mid ? cap[0] : n === 1 ? 9 : n === 2 ? 10 : n === 3 ? 11 : r.deck.pop();
     const num =
       mid || r.bonus || Math.random() < Math.min(0.38, 0.075 + n * 0.005 + meta.diff * 0.06)
@@ -246,7 +250,8 @@ function spawn() {
       e.max *= 1.86;
       e.hp = e.max;
       e.cd = 0.4;
-      if (!meta.farm && !meta.skipScenes) cinema('captain', () => {}, id);
+      if (id >= 40) summitIntro(e);
+      else if (!meta.farm && !meta.skipScenes) cinema('captain', () => {}, id);
     }
     if (mods.includes('镜像')) monster(id, f.x, [], true);
     if (n > 4 && !mid && Math.random() < 0.18 + n * 0.003 + meta.diff * 0.06)
@@ -324,6 +329,10 @@ function kill(e) {
     return;
   }
   e.dead = true;
+  if (e.beacon) {
+    lightBeacon();
+    if (!e.fake && count('u72')) heal(9);
+  }
   trackDefeat(e);
   pulse(e.x, e.y + 13, '#ffa0d4');
   if (e.fake) return;
@@ -368,8 +377,9 @@ function strike(e, m, skill = false, raw = false) {
     r.stupid <= 0 &&
     (Math.random() * 100 < r.s.crit + (r.clone > 0 ? 35 * count('u23') : 0) ||
       (r.freeze > 0 && count('u01')));
-  let d = r.s.atk * m * (skill ? r.s.sm : 1) * (crit ? r.s.critD : 1);
-  if (crit && r.s.t[0] >= 4) d += r.s.atk * 0.65;
+  const atk = battleAttack(r.s.atk);
+  let d = atk * m * (skill ? r.s.sm : 1) * (crit ? r.s.critD : 1);
+  if (crit && r.s.t[0] >= 4) d += atk * 0.65;
   if (e.boss || e.mods.length) d *= 1 + count('elite') * 0.32 + link(12) * 0.4;
   if (e.hp / e.max < 0.35) d *= 1 + count('execute') * 0.5;
   if (e.boss && e.hp / e.max < 0.3) d *= 1 + count('u51') * 0.7;
@@ -386,7 +396,7 @@ function strike(e, m, skill = false, raw = false) {
     if (count('burn')) e.burn = 3;
     if (count('u32') && !e.boss && !e.mods.length && Math.random() < 0.1) d = e.hp;
   }
-  if (e.guard > 0) return;
+  if (e.guard > 0 || e.pursuit) return;
   if (e.boss && e.phase === 2 && r.question) d *= 0.36;
   if (e.boss || e.cap) {
     d = Math.min(e.max * (e.boss ? 0.055 : 0.15) / (1 + Math.min(5, towerTier()) * 0.15), d);
@@ -401,7 +411,7 @@ function strike(e, m, skill = false, raw = false) {
       r.freeze = 0;
       attack(e);
       towerArmor();
-      if (!meta.farm) {
+      if (!meta.farm && r.puzzle) {
         r.question = true;
         r.answerTime = 5;
       }
@@ -422,7 +432,7 @@ function strike(e, m, skill = false, raw = false) {
     else SFX.hit();
   }
   if (e.hp <= 0) kill(e);
-  else if ((e.t === '反弹' || e.mods.includes('荆棘')) && !raw && !skill) hurt(e, 2);
+  else if ((e.t === '反弹' || e.mods.includes('荆棘')) && !raw && !skill) hurt(e, 2, true);
 }
 function blast(m, skill = false) {
   for (const e of [...r.en]) strike(e, m, skill);
@@ -433,9 +443,9 @@ function target() {
     ? r.target
     : r.en.filter((e) => !e.dead).sort((a, b) => Math.abs(a.x - r.x) - Math.abs(b.x - r.x))[0];
 }
-function shot(e, m = 1, skill = false, delay = 0, ally = false, col = hero.c) {
+function shot(e, m = 1, skill = false, delay = 0, ally = false, col = hero.c, main = false) {
   if (!e) return;
-  r.shots.push({ x: r.x + (ally ? -30 : 0), y: r.y + 20 + (ally ? 17 : 0), e, m, skill, delay, col, ally });
+  r.shots.push({ x: r.x + (ally ? -30 : 0), y: r.y + 20 + (ally ? 17 : 0), e, m, skill, delay, col, ally, main });
 }
 function cast(ally = false) {
   const e = target();
@@ -504,9 +514,60 @@ function cast(ally = false) {
       if (u(2)) r.inv = 2;
       if (u(3)) r.rapid = 4;
       break;
+    case 6:
+      r.refrain = { index: 0, delay: 0, dodges: r.dodges, mult };
+      if (u(1)) r.roll = 0;
+      break;
+    case 7: {
+      r.lamp = { left: 4 + 2 * u(0), hits: 0, mult };
+      const lit = lightBeacon();
+      if (lit) {
+        pulse(lit.x, lit.y + 16, h.c, 35);
+        strike(lit, 1.6 * mult, true);
+      }
+      break;
+    }
   }
 }
-function hurt(e, d) {
+function towerRefrain(dt) {
+  const beat = r.refrain;
+  if (beat && (beat.delay -= dt) <= 0) {
+    const end = ++beat.index === 4;
+    const accented = end && r.dodges > beat.dodges;
+    SFX.eclipse(beat.index, accented);
+    const strength = end ? 3 + 1.8 * count('u60') + (accented ? 1.5 : 0) : 0.95;
+    let hits = 0;
+    for (const e of [...r.en]) {
+      if (e.dead || e.guard > 0) continue;
+      hits++;
+      strike(e, strength * beat.mult, true);
+    }
+    if (count('u63') && hits >= 2) heal(4);
+    pulse(r.x, r.y + 18, end ? '#fff5aa' : heroes[6].c, end ? 121 : 52 + beat.index * 13);
+    if (accented) {
+      r.missiles = r.missiles.filter(o => Math.hypot(o.x - r.x, o.y - r.y - 18) > 121);
+      pop('反驳成功！', r.x, r.y + 45, '#fff5aa');
+      if (count('u61')) shield();
+    }
+    if (end) {
+      if (count('u62')) r.rapid = Math.max(r.rapid, 3);
+      r.refrain = null;
+    } else beat.delay += 0.28;
+  }
+  if (r.lamp && (r.lamp.left -= dt) <= 0) {
+    for (const e of r.en) e.beacon = false;
+    r.lamp = null;
+  }
+}
+function towerPursue() {
+  const lit = r.en.find(e => e.beacon && !e.dead);
+  if (!lit) return;
+  const m = 0.74 + (lit.boss || lit.cap ? 0.45 * count('u71') : 0);
+  pulse(lit.x, lit.y + 20, '#ffda78', 21);
+  strike(lit, m * r.lamp.mult, true);
+  if (count('u73') && ++r.lamp.hits % 4 === 0) blast(1.6, true);
+}
+function hurt(e, d, reflected = false) {
   if (r.rollTime > 0) {
     if (!r.perfectNow) {
       r.perfectNow = true;
@@ -544,11 +605,15 @@ function hurt(e, d) {
   if (e) {
     if (e.t === '降智') r.stupid = 3;
     if (e.t === '封技' || e.t === '红章') r.silence = 2;
-    if (e.t === '偷币' || e.id === 17) {
+    if (e.t === '偷币' || e.id === 17 || e.id === 43) {
       r.coins = Math.max(0, r.coins - 3);
       recalc();
     }
-    if (e.mods.includes('吸血')) e.hp = Math.min(e.max, e.hp + 0.1 * e.max);
+    // Reflected chip damage cannot heal thousands per hit or stall a low-damage run.
+    if (!reflected && e.mods.includes('吸血') && (e.drains || 0) < 3) {
+      e.drains = (e.drains || 0) + 1;
+      e.hp = Math.min(e.max, e.hp + 0.1 * e.max);
+    }
     if (e.mods.includes('剧毒')) r.poison = 2.2;
   }
   if (r.hp <= 0) {
@@ -601,11 +666,18 @@ function attack(e) {
       warn(-r.x, '偷币', 0.85, 37, e);
       t = '重击';
     }
+    if (e.id >= 43) t = summitAttack(e, fan);
   }
   if (e.boss) {
     if (e.phase === 1 && e.hp <= e.max * 0.5) {
       e.phase = 2;
       e.phaseAt = e.age;
+      if (e.id === 7 || e.id >= 40) {
+        // Finish the current movement, hit resolution and quiz before chasing the boss.
+        e.pursuit = true;
+        r.tower.field = null;
+        return;
+      }
       pop('二阶段 · 超频', e.x, e.y + 79, '#ff8fa7', true);
       if ([21, 22, 24].includes(e.id)) monster({ 21: 1, 22: 20, 24: 8 }[e.id], -e.x * 0.7);
     }
@@ -641,6 +713,11 @@ function attack(e) {
           fan(3);
         }
         break;
+      case 40:
+      case 41:
+      case 42:
+        t = summitAttack(e, fan);
+        break;
     }
   }
   if (t === '冲刺') {
@@ -653,7 +730,7 @@ function attack(e) {
   if (e.boss && meta.diff === 2 && e.phase === 2 && e.turn % 2) fan(3, 175);
   if (e.mods.includes('雷暴')) warn(r.x, '雷暴', 0.88, 27, e);
   e.cd =
-    (e.boss ? (e.phase === 2 ? 1.55 : 2.02) : 2.1) *
+    (e.boss ? (e.id >= 40 ? (e.phase === 2 ? 1.14 : 1.7) : (e.phase === 2 ? 1.55 : 2.02)) : 2.1) *
     (e.mods.includes('暴走') ? 0.65 : 1) *
     [1, 0.94, 0.84][meta.diff];
 }
@@ -703,6 +780,7 @@ function resolveFloor() {
   r.shots = [];
   r.missiles = [];
   r.charge = null;
+  r.refrain = r.lamp = null;
   r.en = [];
   r.freeze = 0;
   towerClear();
@@ -725,12 +803,12 @@ function resolveFloor() {
     r.queue.push('悬赏完成');
     mission();
   }
-  if (r.n === 60 && !r.won) {
+  if (r.n === towerGoal && !r.won) {
     r.won = true;
     r.queue.unshift('结局');
   }
   if (r.n % 10 === 5 && r.hits === r.startHits) r.queue.push('无伤精英奖励');
-  if ([4, 24, 44].includes(r.n)) r.queue.push('邂逅');
+  if ([4, 24, 44, 64, 84].includes(r.n)) r.queue.push('邂逅');
   else if (r.n - r.lastEvent >= 4 && r.n % 10 !== 0 && (Math.random() < 0.28 || r.n - r.lastEvent >= 8)) {
     r.lastEvent = r.n;
     r.queue.push('岔路');
@@ -754,8 +832,8 @@ function combat(dt, pilot) {
     resolveFloor();
     return;
   }
-  if (e && pilot) {
-    if (r.cd <= 0) cast();
+  if (e && meta.pilot && r.cd <= 0) cast();
+  if (e && pilot && !r.air) {
     const danger =
       r.haz.some((o) => o.time < 0.25 && Math.abs(r.x - o.x) < o.rad + 12) ||
       r.missiles.some(
@@ -766,6 +844,7 @@ function combat(dt, pilot) {
     else if (danger && !r.air && r.rollTime <= 0 && r.time % 3.3 > 2.94) jump();
   }
   if (r.pet >= 0 && r.assist <= 0) cast(true);
+  if (r.refrain || r.lamp) towerRefrain(dt);
   if (r.charge && (r.charge.t -= dt) <= 0) {
     blast(r.charge.m, true);
     r.charge = null;
@@ -787,9 +866,17 @@ function combat(dt, pilot) {
     trackCast(e);
     r.pose = 0.135;
     r.dir = e.x > r.x ? 1 : -1;
-    shot(e);
+    shot(e, 1, false, 0, false, hero.c, true);
     if (r.tower.seals[0] >= 8 && r.attacks % 6 === 0)
       shot(e, 1.4, true, 0.09, false, towerSeals[0].color);
+    if (r.tower.tune === 0 && r.attacks % 6 === 0)
+      for (const enemy of r.en) {
+        if (enemy.dead) continue;
+        shot(enemy, 2.4, true, 0, false, '#ffb95b');
+        const bolt = r.shots.at(-1);
+        bolt.x = enemy.x;
+        bolt.y = enemy.y + 78;
+      }
     SFX.shoot();
     if (r.clone > 0) shot(e, 1 + 0.4 * count('u20'), true, 0.09, true);
     if (r.s.t[1] >= 4) shot(e, 0.55, false, 0.11);
@@ -814,6 +901,7 @@ function combat(dt, pilot) {
       d = Math.hypot(x, y);
     if (d < dt * 458 + 5) {
       strike(o.e, o.m, o.skill);
+      if (r.lamp && o.main) towerPursue();
       return false;
     }
     o.x += (x * dt * 458) / d;
@@ -830,9 +918,10 @@ function combat(dt, pilot) {
     }
     if (o.dead || (r.freeze > 0 && !o.boss && !o.cap)) continue;
     o.age += dt;
+    if (o.pursuit) continue;
     if (Math.abs(o.x - r.x) > 5 || o.lookLeft == null) o.lookLeft = r.x < o.x;
     o.cd -= dt * (r.freeze > 0 ? 0.4 : 1);
-    if (o.t === '再生') {
+    if (o.t === '再生' && o.age <= 10) {
       let a = r.en.find((x) => x.boss) || o;
       a.hp = Math.min(a.max, a.hp + dt * o.max * 0.04);
     }
@@ -858,6 +947,12 @@ function combat(dt, pilot) {
     o.x += o.vx * dt;
     o.y += o.vy * dt;
     o.age += dt;
+    if (o.letter && o.bounce && Math.abs(o.x - f.x) > f.w / 2) {
+      o.bounce = false;
+      o.vx *= -1.22;
+      o.vy = (r.y + 14 - o.y) / Math.max(0.3, Math.abs((r.x - o.x) / o.vx));
+      pulse(o.x, o.y, '#fff3ba', 19);
+    }
     if (Math.hypot(r.x - o.x, r.y + 14 - o.y) < 15) {
       hurt(o.e, damage(o.e));
       return false;
@@ -893,7 +988,6 @@ function step(dt) {
     'freeze',
     'silence',
     'stupid',
-    'comboTime',
     'delay',
     'assist',
     'petPose',
@@ -905,6 +999,7 @@ function step(dt) {
     r.poison -= dt;
     if ((t > 1.5 && r.poison <= 1.5) || (t > 0.55 && r.poison <= 0.55)) hurt(null, 3);
   }
+  if (r.stage !== 'relay') r.comboTime = Math.max(0, (r.comboTime || 0) - dt);
   if (!r.comboTime) r.combo = 0;
   r.shTime += dt;
   if (r.shTime > (has(8) ? 5 : r.s.t[2] >= 2 ? 8 : 18)) {
@@ -929,7 +1024,7 @@ function step(dt) {
   }
   const footX = r.x;
   if (!r.air?.up && !r.air?.dive && r.stage !== 'relay') {
-    let d = r.rollTime > 0 ? r.rd : dir || (pilot ? towerSteer() : 0);
+    let d = r.rollTime > 0 ? r.rd : dir || (pilot && !r.air ? towerSteer() : 0);
     if (d) {
       r.x += d * dt * (r.rollTime > 0 ? 267 : 174);
       r.dir = d;

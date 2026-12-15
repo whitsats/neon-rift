@@ -17,9 +17,24 @@ const mazeDraw = (() => {
     ['#362039', '#160d26', '#733f65', '#ff6950', '#ffa850', 'mask'],
     ['#292346', '#100c2d', '#695496', '#de92ff', '#789aff', 'eye'],
     ['#382237', '#130a20', '#8a4763', '#ffce72', '#ff305f', 'sun'],
+    ['#103441', '#081a2e', '#33788c', '#61fff1', '#60acff', 'echo'],
+    ['#3a1b37', '#190c26', '#9d5078', '#ff689c', '#cfabff', 'strings'],
+    ['#352c37', '#21121e', '#97664b', '#ffd66b', '#ff775e', 'letter'],
   ];
   // Center inlays are drawn in the same coarse grid as the metalwork.
   const insignia = {
+    echo: [
+      '.....##.....','....####....','#..######..#','############',
+      '.##########.','...######...','....#.##....','......#.....','.......##...',
+    ],
+    strings: [
+      '######.#####','.#...##...#.','.#...##...#.','.#...##...#.',
+      '.#..####..#.','.##########.','....####....','...##..##...','..##....##..',
+    ],
+    letter: [
+      '############','##........##','#.##....##.#','#...####...#',
+      '#...####...#','#.##....##.#','##........##','############',
+    ],
     bolt: [
       '....####',
       '...####.',
@@ -576,7 +591,7 @@ const mazeDraw = (() => {
     const aim = held.aim;
     if (!aim) return;
     const { x, y } = aim.enemy && !aim.enemy.dead ? aim.enemy : aim;
-    const c = aim.box ? '#fff084' : '#8cfff2';
+    const c = aim.box || aim.part ? '#fff084' : '#8cfff2';
     ctx.save();
     ctx.setLineDash([4, 6]);
     ctx.lineDashOffset = -r.time * 44;
@@ -880,7 +895,7 @@ const mazeDraw = (() => {
     ctx.globalAlpha = 1;
   }
   function atmosphere(p) {
-    const zone = (r.sector - 1) % 12;
+    const zone = (r.sector - 1) % sectors.length;
     const calm = r.en.length === 0;
     for (let j = 0; j < 32; j++) {
       const t = (r.time * (0.14 + (j % 5) * 0.02) + j * 0.278) % 1;
@@ -889,6 +904,18 @@ const mazeDraw = (() => {
       const color = p[3 + (j % 2)];
       ctx.globalAlpha = Math.sin(t * Math.PI) * (calm ? 0.62 : 0.34);
       switch (zone) {
+        case 12:
+          ring(ctx, x, 400 - y, 2 + t * 10, color, 1, t * tau, t * tau + 3.6);
+          break;
+        case 13:
+          stroke(ctx, x, y, x - 1, y - 25, color, 0.75);
+          rect(x - 1, y, 3, 3, color);
+          break;
+        case 14:
+          rect(x, y, 6, 8, color + 'aa');
+          rect(x + 1, y + 2, 4, 1, ink);
+          rect(x + 1, y + 4, 3, 1, ink);
+          break;
         case 1:
           ring(ctx, x, 400 - y, 1.5 + (j % 4) * 0.75, color, 1);
           break;
@@ -998,6 +1025,7 @@ const mazeDraw = (() => {
     ctx.save();
     clipFloor();
     mazeDrawFrame();
+    for (const e of r.en) if (e.parts && !e.dead) mazeDrawBossParts(ctx, e);
     for (const o of r.haz) telegraph(o);
     reticle();
     ctx.restore();

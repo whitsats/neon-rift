@@ -117,8 +117,9 @@ function drawTowerGates(f, y) {
     ctx.textAlign = 'center';
     ctx.fillText(o.side<0?'Q':'E',left+11.5,head+3.5);
     towerEmblem(o.kind,x-20,head,c);
-    txt(seal.name + ' +' + (o.risk?2:1),x+12,head+3.5,c,9.6);
-    const sub = o.test + ' · ' + seal.hint;
+    const tuned = towerAttunes(f.n, o.kind);
+    txt(tuned ? seal.name + '共鸣' : seal.name + ' +' + (o.risk?2:1),x+12,head+3.5,c,9.6);
+    const sub = o.test + ' · ' + (tuned ? resonance[o.kind][0] : seal.hint);
     txt(sub,x,top+h-5,o.risk?'#ffa99b':'#dbe2ff',7.4);
     towerPad(x,y,w-10,c,active);
     ctx.restore();
@@ -132,6 +133,22 @@ function drawTowerGates(f, y) {
 }
 function drawRelay() {
   const b = r.tower.relay, y = r.cam - floor().y;
+  if (b.chase) {
+    const foe = r.en.find(e => e.id === b.chase);
+    const u = r.air ? r.air.t / r.air.duration : 0;
+    const side = b.at % 2 ? 1 : -1;
+    const x = side * 141 + 5 * Math.cos(r.time * 3);
+    const yy = -126 - Math.sin(Math.PI * u) * 28 + 6 * Math.sin(r.time * 4);
+    ctx.save();
+    if (foe) {
+      for (let j = 0; j < 3; j++) {
+        const h = yy + 8 + ((r.time * 47 + j * 11) % 38);
+        towerLine([x - 9 + 9*j,h, x - 9 + 9*j,h+14], '#fd799988', 1.8);
+      }
+      creatures.enemy(foe, x, yy, 50);
+    }
+    ctx.restore();
+  }
   if (b.at <= 2) platform(floor(),y,b.at===0);
   for (let i = Math.max(0,b.at-2); i<Math.min(b.rows.length,b.at+4);i++) {
     const row=b.rows[i], top=y-(i+1)*80, now=i===b.at, past=i<b.at;
@@ -150,7 +167,7 @@ function drawRelay() {
         }
       }
     }
-    if (!past) {
+    if (!past && (!b.chase || now)) {
       rect(-27,top-33,54,31,'#0f1235f2');
       txt(row.moon?'摘月':'摘星',0,top-19,row.moon?'#d7bcff':'#ffdf72',10);
       txt((i+1)+' / '+b.rows.length,0,top-6,'#fff',7.3);
@@ -159,7 +176,7 @@ function drawRelay() {
         rect(-44,top+8,88*b.left/b.max,4,b.left>b.max*0.48?'#ffe066':'#ff7e98');
         rect(-2,top+7,1.4,6,'#fff');
         if (b.fast===b.at && b.left > b.max*0.48)
-          txt('全抢拍 · 重抽 +1',0,top+24,'#ffdf7f',7.4);
+          txt(b.chase?'抢拍 · 多削 1%':'全抢拍 · 重抽 +1',0,top+24,'#ffdf7f',7.4);
       }
     }
     ctx.restore();
@@ -179,7 +196,8 @@ function drawTowerField(fy) {
     ctx.restore();
     towerPad(a.x,fy,45,'#ff825f',true);
   }
-  if (w && !r.question && (w.kind === '电网' || w.kind === '禁空')) {
+  if (w?.summit && !r.question) drawSummitField(w, f, fy);
+  else if (w && !r.question && (w.kind === '电网' || w.kind === '禁空')) {
     const left = f.x - f.w/2, end = f.x + f.w/2;
     const gap = w.kind === '电网';
     const high = gap ? 0 : 19;
@@ -297,8 +315,10 @@ function drawTowerArmor(e, y, size) {
 function towerBook() {
   const t = r.tower;
   return '<h3>登塔印记</h3><p>平路 +1，险路 +2。达到 3、8、16 枚时依次生效，满级后再拿每枚换 3 基础金币。</p>' +
+    '<p>61 层起再选满级印记，即可切换共鸣。一次只激活一种。跳台连续三次抢拍成功，下一次星坠会触发流星雨。</p>' +
     towerSeals.map((s,i)=>'<div class="entry"><div><b style="color:'+s.color+'">'+s.name+' × '+t.seals[i] +
       '</b>' + s.perks.map((v,k)=>'<p class="'+(t.seals[i]>=sealLevels[k]?'cy':'')+'">'+sealLevels[k]+' 枚　'+v+'</p>').join('')+
+      '<p class="'+(t.tune===i?'gold':'')+'">'+(t.tune===i?'◆ 当前共鸣 · ':'◇ ')+resonance[i].join('　')+'</p>' +
       '</div></div>').join('')+'<h3>本局流派</h3>';
 }
 function towerHint() {
@@ -306,6 +326,8 @@ function towerHint() {
   const lead = t.total > 1 ? '守台 '+ (t.total-t.waves) + '/' + t.total + '　' : '';
   if (r.stage === 'relay') {
     const b = t.relay;
+    if (b.chase) return ['追击 '+b.got+'/'+b.rows.length, '跳向' + (b.rows[b.at].moon?'月亮':'星星') +
+      (b.chase >= 40 ? '　踩空受伤，全对破甲' : '　全对破甲并刷新技能')];
     const tag = b.risk ? '险跳 '+b.got+'/'+Math.ceil(b.rows.length/2) : '跳台 '+b.got+'/'+b.rows.length;
     return [tag, 'A / D 或点跳台摘' + (b.rows[b.at].moon?'月':'星') + (b.risk ? '　达标双印' : '　全对加盾')];
   }
@@ -315,6 +337,9 @@ function towerHint() {
   }
   if (r.stage === 'clear') {
     if (r.queue.length) return ['清场','领取奖励'];
+    if (r.n===60) return ['AGI 已离线','草稿正在消失！选满级印记激活共鸣'];
+    if (r.n===70) return ['草稿已找回','穿过镜像海关，躲开双重锁定'];
+    if (r.n===80) return ['校验通过','前往天外信标，接星送出信件'];
     if (t.routes.length) return ['选择落点',r.n===0?'点上方路牌或按 Q / E　险路双倍印记':'Q / E 或点路牌起跳　空格走选中路线'];
     return ['向上跳跃','空格进入' + ((r.n+1)%10 === 0?'首领战':'精英试炼')];
   }
@@ -322,8 +347,11 @@ function towerHint() {
   if (w && !r.freeze) {
     const hint = { 震地:'跳过地面红波，刷新闪避', 落雷:'走出红区或闪避',
       禁空:'留在地面，或星坠破阵刷新技能', 电网:'跑进绿色安全区或闪避' };
-    return [w.kind+' '+w.left.toFixed(1)+'s', hint[w.kind]];
+    const guide = summitRegions.find(o => o.field === w.kind);
+    return [w.kind+' '+w.left.toFixed(1)+'s', guide ? guide.escape : hint[w.kind]];
   }
+  if (t.intro && r.fightTime < 1.55) return [mobs[t.intro][0], mobs[t.intro][2]];
+  if (t.rainReady && t.star) return ['流星雨就绪','接星后再按跳跃下砸'];
   if (t.charged) return ['星坠就绪','再按跳跃或 ↓ 俯冲破甲'];
   if (t.arrival) return ['援军接近','准备迎战第 '+(t.total-t.waves+1)+' 波'];
   const armor = r.en.some(e=>!e.dead && e.plates);
@@ -337,12 +365,12 @@ function towerHUD() {
   const tip = $('towerTip');
   tip.classList.toggle('warning',!!t.field && !r.question && !r.freeze);
   tip.innerHTML = '<b>'+tag+'</b><span>'+msg+'</span>';
-  const seals = $('towerSeals'), key = t.seals.join('-');
+  const seals = $('towerSeals'), key = t.seals.join('-') + '/' + t.tune;
   if (seals.dataset.state !== key) {
     seals.dataset.state = key;
     seals.innerHTML = towerSeals.map((s,i)=>{
       const n=t.seals[i], next=sealLevels.find(v=>v>n);
-      return '<span style="color:'+s.color+'">'+icon(s.icon)+s.name+' '+n+'<small>'+(next?'/'+next:' ◆')+'</small></span>';
+      return '<span style="color:'+s.color+'">'+icon(s.icon)+(t.tune===i?resonance[i][0]:s.name)+' '+n+'<small>'+(next?'/'+next:' ◆')+'</small></span>';
     }).join('');
   }
   const controller = $('controls');
@@ -353,4 +381,117 @@ function towerHUD() {
   jumpBtn.classList.toggle('starReady', !!t.charged);
   controller.querySelector('[data-key="left"]').firstChild.nodeValue = b ? '◀ 左跳' : '◀';
   controller.querySelector('[data-key="right"]').firstChild.nodeValue = b ? '右跳 ▶' : '▶';
+}
+
+// Summit scenery stays behind the platforms and never uses the gameplay RNG.
+function drawSummitSky(region) {
+  const x = W / (scale * 2), y = base / scale, h = H / scale;
+  const t = r.time, c = region.color;
+  const hot = region.field === '熔潮', glass = region.field === '镜锁';
+  ctx.save();
+  rect(-x, -y, x*2, h, hot ? '#41112372' : glass ? '#15266380' : '#130d388a');
+  if (glass) {
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 5; j++) {
+        const a = side * (160+j*43);
+        const top = -y + ((r.cam * 0.1 + j * 51) % h);
+        towerPoly([a,top-75,a+26,top-12,a,top+75,a-26,top+12],'#7fdcff18');
+        towerLine([a-26,top+12,a,top-75,a+26,top-12],c+'50',1);
+        towerLine([a,top-75,a,top+75],c+'33',1);
+      }
+    }
+  } else if (!hot) {
+    for (const side of [-1, 1]) {
+      const ax = side * Math.min(238, x - 30), ay = -y + h * 0.42;
+      for (let j = 0; j < 4; j++) {
+        const size = (j * 27 + t*15) % 108;
+        ctx.globalAlpha = 0.5 * (1 - size/108);
+        circle(ax, ay, size, c);
+      }
+      ctx.globalAlpha = 0.6;
+      towerGem(ax, ay, 5);
+    }
+  } else {
+    for (const side of [-1,1]) {
+      for (let i=0;i<4;i++) {
+        const ax = (175 + i * 46) * side;
+        const top = 15 + Math.sin(t*.8 + i)*18 - 15*i;
+        rect(ax-14, top, 28, h, '#330f23b3');
+        rect(ax-16, top-3, 32, 4, '#ff7c4a55');
+        rect(ax-12, top-5, 24, 2, '#ffc45488');
+        for(let j=0;j<4;j++) rect(ax-9, top + 5+j*5, 18, 2, '#d3552f99');
+      }
+    }
+  }
+  for (let i=0; i < 54; i++) {
+    const u = (i*.451 + t*(hot ? .11 : .04) + r.cam*.0002) % 1;
+    const ax = (i*.61803%1)*x*2-x + 4*Math.sin(t+i);
+    ctx.globalAlpha = (hot ? .65 : .4) * Math.sin(Math.PI*u);
+    rect(ax, h*(1-u)-y, 1+i%2, hot ? 5 : 1.5, c);
+  }
+  ctx.restore();
+}
+function drawSummitField(w, f, y) {
+  const p = clamp(1 - w.left / w.max, 0, 1);
+  ctx.save();
+  if (w.kind === '熔潮') {
+    const ahead = w.left > w.scroll, dir = w.dir;
+    const a = f.x - f.w / 2;
+    rect(a,y-13,f.w,13,'#ff532633');
+    for (let j=0; j<7; j++) {
+      const x = a + 9 + ((r.time*50 + j*f.w/7) % (f.w-18));
+      towerLine([x-dir*3,y-10,x+dir,y-7,x-dir*3,y-4],'#ff905599',1.6);
+    }
+    for (let j=0; j<6; j++) {
+      const x = w.x - dir*j*3;
+      const tip = 20 + 5*Math.sin(j*8+r.time*16) - j*2;
+      towerPoly([x-5,y,x-dir*3,y-tip,x+6,y],j%2?'#ff652b':'#ffd563');
+    }
+    rect(w.x-2,y-17,4,17,'#fff3a3');
+    if (ahead) txt(dir>0?'▶ 熔潮':'熔潮 ◀',w.x+dir*19,y-28,'#ffdf8a',9);
+  } else if (w.kind === '镜锁') {
+    for (const x of [w.x,w.other]) {
+      const a = x-w.rad, b = x+w.rad;
+      rect(a,y-65,b-a,65,'#ff336648');
+      rect(a,y-3,b-a,3,'#ef427c');
+      rect(a,y-3,p*(b-a),3,'#ffebaa');
+      for (const k of [-1,1]) {
+        const edge = x + k * w.rad;
+        towerLine([edge-k*6,y-64,edge,y-64,edge,y-4,edge-k*6,y-4],'#ff91ba',1.3);
+        const d = k*(w.rad-14*p);
+        towerLine([x+d,y-54,x+d-k*7,y-47,x+d,y-40],'#ffbed1',2);
+      }
+    }
+    towerPad(w.safe,y,21,'#70ffd6',true);
+  } else {
+    rect(w.x-w.rad,y-71,w.rad*2,71,'#ffdb6435');
+    towerPad(w.x,y,w.rad*2,'#ffce59',true);
+    towerGem(w.x,y-42,12);
+    for (const dir of [-1,1]) {
+      const x=w.x+w.rad*dir;
+      towerLine([x,y,x,y-69*p],'#fff595',2);
+    }
+    txt('↑ 接星',w.x,y-58,'#fff199',9);
+  }
+  ctx.restore();
+}
+function drawSummitMissile(o,y) {
+  ctx.save();
+  ctx.translate(o.x,y);
+  if (o.letter) {
+    ctx.rotate(Math.atan(o.vy/o.vx));
+    const c = o.bounce ? '#ffdf87':'#ff7292';
+    rect(-10,-7,20,14,'#510d2e');
+    rect(-9,-6,18,12,c);
+    towerLine([-9,-6,0,1,9,-6],'#862c40',1.4);
+    rect(-2,-1,4,4,'#ffefef');
+    rect(-Math.sign(o.vx)*13,-1,-Math.sign(o.vx)*8,2,c);
+  } else {
+    ctx.rotate(o.age*7);
+    circle(0,0,9,'#ff718f',true);
+    circle(0,0,7,'#ffd570',true);
+    towerPoly([0,0,0,-9,7,-6,9,0],'#902771');
+    towerLine([-8,0,8,0],'#c96636');
+  }
+  ctx.restore();
 }

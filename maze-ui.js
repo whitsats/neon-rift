@@ -102,8 +102,8 @@ function mazeMap() {
       '<div class="mapRoutes">' + mazeRouteButton() +
       (supplies.length ? btn('mSupply', '找补给 H · ' + mazeKinds[r.rooms[supplies.at(-1)].kind][0] +
         ' · ' + (supplies.length-1) + ' 战', 0, 'mRoute') : '') + '</div>' +
-      mazeMissionBoard() +
-      '<p>● 当前位置　✓ 已清场　× 目标失败　点亮框前往。<br><b class="gold">★ 擂台</b>　三连胜可收编首领。宝库消耗密钥，密室消耗脉冲。<br>G 走最短战斗路线，H 找新补给点。生命不超过 35% 时不自动开战。</p>',
+      mazeMissionBoard() + mazePatchSummary() +
+      '<p>● 当前位置　✓ 已清场　× 目标失败　点亮框前往。<br><b class="gold">★ 擂台</b>　三连胜可收编首领。宝库消耗密钥，密室消耗脉冲。<br>G 走最短战斗路线，同样距离优先拆防。H 找新补给点。生命不超过 35% 时不自动开战。</p>',
   );
 }
 function mazeRefresh() {
@@ -121,7 +121,7 @@ function mazeRefresh() {
     : o.ring?.live
     ? ['躲开烟花，清掉助阵怪', '离开连线，集火一只', '避开通电的地板'][o.ring.wins]
     : o.kind === 'ring' && !o.used ? '三连胜可收编首领'
-    : o.kind === 'boss' && o.clear ? (r.sector === 12 ? '结束本轮' : '前往下一区域')
+    : o.kind === 'boss' && o.clear ? (r.sector === mazeZones.length ? '结束本轮' : '前往下一区域')
     : r.seal ? '通行印 ✓　挑战首领' : '击败精英，获取通行印';
   $('mMode').innerHTML = mazeStances
     .map((n, i) => btn('mStance', n, i, r.stance === i ? 'active' : ''))
@@ -186,11 +186,9 @@ function mazeHUD() {
     auto = r.manual > 0 && r.auto ? '接管 ' + r.manual.toFixed(1) : r.auto ? '自动走位' : '手动走位';
   const ring = r.room.ring?.live ? r.room.ring : null;
   $('mHero').innerHTML =
-    '<div class="mini" style="background-position:0 ' +
-    hero.i * 20 +
-    '%"></div><div><div class="line"><b>' +
-    hero.nick +
-    '　Lv.' +
+    '<div class="mini" style="' + heroFace(hero.i) + '"></div><div><div class="line"><b>' +
+    hudHeroName() +
+    ' Lv.' +
     r.level +
     '</b><span class="cy">盾 ' +
     r.shield +
@@ -214,7 +212,7 @@ function mazeHUD() {
   $('mRegion').innerHTML =
     '<b><i>' +
     String(r.sector).padStart(2, '0') +
-    '</i> / 12　' +
+    '</i> / ' + mazeZones.length + '　' +
     mazeZones[r.sector - 1] +
     (r.cycle ? ' · ' + (r.cycle + 1) + '周目' : '') +
     '</b>' +
@@ -351,7 +349,7 @@ function mazePause() {
       (r.cycle + 1) +
       ' 轮　' +
       r.sector +
-      ' / 12 区　' +
+      ' / ' + mazeZones.length + ' 区　' +
       mazeZones[r.sector - 1] +
       '　' +
       mazeClock() +
@@ -385,19 +383,20 @@ function mazeHelp() {
   show(
     'mHow',
     '裂隙远征 · 玩法',
-    '<p><b class="cy">目标</b>　12 区，4 个阶段。每区打倒精英拿通行印，击败首领进入下一区。每 3 区会增加一种威胁，过完 12 区可保留构筑继续下一轮。</p>' +
+    '<p><b class="cy">目标</b>　15 区，5 个阶段。每区打倒精英拿通行印，击败首领进入下一区。每 3 区会增加一种威胁，过完 15 区可保留构筑继续下一轮。</p>' +
       '<p><b class="cy">射击</b>　点击战场发射一轮，按住拖动可连续扫射。点敌人集火，点空地解除集火。默认自动射击，点木箱会一直打到碎。按 R 或点下方射击按钮切换手动，松手即停。按住 L 可辅助瞄准连射。清场后也能打木箱，掉落自动拾取。</p>' +
+      '<p><b class="cy">部件与补丁</b>　第 7、13、14、15 区可对准首领的金框连射，打碎部件减少威胁。部分区域简报中可选择临时补丁，按 M 查看效果。补丁仅限本区，擂台除外。</p>' +
       '<p><b class="cy">走位与技能</b>　WASD、方向键或左下摇杆接管走位，松开约 1.4 秒后自动走位。C 切换走位模式，空格 / K 闪避，J 技能，Q 消耗脉冲清弹、震碎掩体并造成伤害。手动精准闪避缩短技能冷却。</p>' +
       '<p><b class="cy">战术</b>　' +
       mazeStances.map((n, i) => n + ' · ' + mazeTactics[i]).join('。') +
       '。战斗中可随时切换。</p>' +
       '<p><b class="cy">选路</b>　清场自动拾取。点门、下方路线按钮或按 M 查看地图。宝库花 1 密钥，密室花 1 脉冲。试炼与虫潮各有两波。Esc 暂停，数字 1～3 选芯片。</p>' +
-      '<p><b class="cy">拆除防线</b>　每区有截击、占点、双生三间任务房。完成可分别解除首领的装甲、炮台和援军。按 T 或点任务旁的按钮指挥角色，再按取消。点敌人可随时改为手动集火。错过目标也能继续，按 M 查看首领还保留了什么。</p>' +
+      '<p><b class="cy">拆除防线</b>　每区有截击、占点、双生三间任务房。完成后修复 5 点生命，并分别解除首领的装甲、炮台和援军。按 T 或点任务旁的按钮指挥角色，再按取消。点敌人可随时改为手动集火。错过目标也能继续，按 M 查看首领还保留了什么。</p>' +
       '<p><b class="cy">核心改造</b>　打倒首名精英免费选装。V 打开改造，装上 3 枚同类芯片触发共鸣。第 4、7、10 区可花金币升阶，可选用最多 2 枚备用芯片抵扣。切换核心保留阶数。</p>' +
       '<p><b class="cy">怪物小队</b>　清场后自动收编普通怪物。按 B 选择两个出战位置，点候补换队员。两只各出一招，再按类型触发合击。默认自动，切到手动后按 F 或点合击按钮释放。击杀与精准闪避能加速蓄力。</p>' +
       '<p><b class="cy">★ 擂台</b>　每区一次，三战共用 4 颗心、1 枚脉冲。前两战后可收手领钱，三连胜可收编本区首领。心用完则失去未领的奖金，远征进度安全。下一局收编小怪后可邀请一位往届冠军。</p>' +
       '<p><b class="cy">赶路</b>　清场后按 G 走最短战斗路线。H 寻找没去过的修复站、商店或异闻，按血量和金币优先安排补给。不会自动消费。选卡时等待，生命不超过 35% 时不自动开战。按 G 取消。</p>' +
-      '<p><b class="cy">成长</b>　偶数等级选卡，奇数等级自动加 2% 攻击和 3 点生命上限。生命低于 40% 时改为选卡。第 4 区选择角色专精，第 7、10 区进阶。芯片起始 8 槽，每 3 区扩 2 槽。满槽后试炼、密室奖励存入芯片箱，按 I 开箱或换装。</p>' +
+      '<p><b class="cy">成长</b>　偶数等级选卡，奇数等级自动加 2% 攻击和 3 点生命上限。生命低于 40% 时改为选卡。第 4 区选择角色专精，第 7、10、13 区进阶。芯片起始 8 槽，每 3 区扩 2 槽。满槽后试炼、密室奖励存入芯片箱，按 I 开箱或换装。</p>' +
       '<p><b class="cy">存档</b>　远征与经典爬塔各自保存，算力通用。远征每级永久生命 +2，每级攻速 +0.8%，每 3 级掉落使清场金币 +1。装备只用于经典爬塔。</p>',
   );
 }
@@ -505,6 +504,9 @@ function mazeAction(k, v) {
       break;
     case 'mCash':
       mazeRingCash();
+      break;
+    case 'mPatch':
+      mazeAcceptPatch();
       break;
     case 'mSpec':
       mazeChooseSpecial(v);
@@ -700,12 +702,14 @@ function mazePointer(e, drag = false) {
     held.aim = { id: e.pointerId, down: true, pending: true };
   }
   const padding = e.pointerType === 'touch' ? 16 : 6;
-  const enemy = !box && r.en.filter(o => !o.dead && mazeDistance(o, pt) < o.rad + padding)
+  // A tap on a glowing component takes priority over the larger boss hitbox.
+  const part = !box && r.en[0]?.parts?.find(p => p.hp && mazeDistance(p, pt) <= 16 + padding);
+  const enemy = !box && !part && r.en.filter(o => !o.dead && mazeDistance(o, pt) < o.rad + padding)
     .sort((a, b) => mazeDistance(a, pt) - mazeDistance(b, pt))[0];
   Object.assign(held.aim, {
-    x: box ? box.x + box.w / 2 : clamp(pt.x, 0, 640),
-    y: box ? box.y + box.h / 2 : clamp(pt.y, 0, 400),
-    box, enemy,
+    x: box ? box.x + box.w / 2 : part ? part.x : clamp(pt.x, 0, 640),
+    y: box ? box.y + box.h / 2 : part ? part.y : clamp(pt.y, 0, 400),
+    box, enemy, part,
   });
   if (!box && r.stage === 'fight') {
     if (r.mission?.order) {
@@ -748,7 +752,7 @@ window.addEventListener('resize', () => {
 function mazeArchive() {
   const records = meta.riftHistory || [];
   let html = '<p class="gold">远征纪录　单局最多击败 ' + (meta.riftBest || 0) +
-    ' 位首领　擂台冠军 ' + Object.keys(meta.riftCrowns || {}).length + ' / 12</p>' + mazeSecretHints();
+    ' 位首领　擂台冠军 ' + Object.keys(meta.riftCrowns || {}).length + ' / ' + mazeZones.length + '</p>' + mazeSecretHints();
   if (records.length) {
     html +=
       '<h3>最近结算</h3>' +

@@ -4,26 +4,36 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const src = ['data','logic','maze-foes','motion','motion-heroes','motion-foes','motion-gallery']
+const src = ['data','logic','maze-foes','motion','motion-heroes','rift-art','summit-art','motion-foes','motion-gallery']
   .map(n => fs.readFileSync(path.join(__dirname,n+'.js'),'utf8')).join('\n');
 
 function check() {
   let depth=0,frames=0,images=0;
+  const poses=new Set();
   const finite=(...coords)=>assert(coords.every(Number.isFinite),'invalid coordinate '+coords);
   const ctx={
-    globalAlpha:1, beginPath(){}, closePath(){}, clip(){}, stroke(){},fill(){},
+    globalAlpha:1, beginPath(){}, closePath(){}, clip(){}, stroke(){images++},fill(){images++},setLineDash(){},quadraticCurveTo:finite,
     save(){depth++}, restore(){assert(depth>0);depth--},
     lineTo:finite,moveTo:finite,bezierCurveTo:finite,translate:finite,rotate:finite,scale:finite,rect:finite,
     ellipse:finite,arc:finite,fillRect:finite,clearRect:finite,setTransform:finite,
-    drawImage(source,...coords){assert(source);finite(...coords);images++},
+    drawImage(source,...coords){
+      assert(source);
+      finite(...coords);
+      if (source === img.persons2) {
+        const [x,y,w,h]=coords;
+        assert(x>=0 && y>=0 && x+w<=source.naturalWidth && y+h<=source.naturalHeight);
+        poses.add(x+','+y);
+      }
+      images++;
+    },
   };
-  const canvas={getContext:()=>ctx};
+  const canvas={getContext:()=>ctx,toDataURL:()=>''};
   const dom = {scStage:canvas,scTime:{},scGrid:{},scName:{},scCount:{},scType:{},scBeat:{},
     showcase:{style:{setProperty(){}}}};
   const document={getElementById:id=>dom[id],createElement:()=>({...canvas}),
     querySelectorAll:()=>[],querySelector:()=>({})};
   const image=(naturalWidth,naturalHeight)=>({naturalWidth,naturalHeight});
-  const img={persons:image(1440,1440),monsters:image(1120,480),more:image(1254,1254)};
+  const img={persons:image(1440,1440),persons2:image(1440,480),monsters:image(1120,480),more:image(1254,1254)};
   const rect=(x,y,w,h)=>finite(x,y,w,h);
   const env={img,document,A:{},rect,monsterHTML:()=>'',localStorage:{getItem:()=>null}};
   const run=new Function('env','ctx','assert','checkSample',`
@@ -33,7 +43,7 @@ function check() {
     // The viewer must remain usable without an active run.
     modal='codex';
     gallery.open();
-    for(const [group,list] of [heroes,allMobs,mazeBosses].entries()) {
+    for(const [group,list] of [heroes,[...allMobs,...towerCaptains.slice(6)],[...mazeBosses,...towerBosses.slice(6)]].entries()) {
       gallery.action('showcaseGroup',group);
       for(let i=0;i<list.length;i++){
         gallery.action('showcasePick',i);
@@ -48,6 +58,12 @@ function check() {
       for(const h of heroes){
         hero=h;
         r={x:50,y:50,dir:1,time:1,gun:{},fx:[],maze};
+        // Jump ascent and landing are absent in the arena and the gallery loop.
+        for (const t of [0.25,0.75]) {
+          r.air={t,duration:1};
+          actors.player(0,0,50);
+        }
+        r.air=null;
         // Test missing motion fields from older saves.
         actors.player(0,0,50);
         trackFooting(1/75,2,0);
@@ -86,6 +102,7 @@ function check() {
     last=images;
     frames++;
   });
-  console.log('Motion OK:',frames,'samples including 6 heroes, 31 mobs and 12 bosses');
+  assert.equal(poses.size,12,'each extra hero should use all six poses');
+  console.log('Motion OK:',frames,'samples including 8 heroes, 31 mobs, 3 new elites and 18 distinct boss encounters');
 }
 check();

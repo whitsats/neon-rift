@@ -2,7 +2,7 @@
 // They are still ordinary combat nodes for movement, saves, and free fast travel.
 const mazeMissions = [
   ['截击', '↯', '#ffc368', '锁定信使', '在倒计时结束前击败金色信使', '装甲', '首领生命增加 20%'],
-  ['占点', '◎', '#70f3dc', '前往据点', '在绿色圆内累计停留 1.6 秒，或提前清场', '炮台', '每隔 5 秒轰炸你的落脚点'],
+  ['占点', '◎', '#70f3dc', '前往据点', '在绿色圆内累计停留 1.6 秒，或提前清完所有波次', '炮台', '每隔 5 秒轰炸你的落脚点'],
   ['双生', '∞', '#e1a4ff', '均衡集火', '第一只倒下后，限时击败另一只连线怪', '援军', '首领半血时呼叫两名帮手'],
 ];
 const mazeRoomInfo = (room) => mazeMissions[room.op] || mazeKinds[room.kind];
@@ -114,7 +114,7 @@ function mazeMissionStep(dt) {
         time: 0.95, max: 0.95, rad: 33, dmg: 10 + r.diff * 3, c: '#ff7247' });
     }
     if (mazeDist(op, r) < 56) op.hold += dt;
-    if (op.hold >= 1.6 || !r.en.some((e) => !e.dead)) return mazeMissionResult(true);
+    if (op.hold >= 1.6 || (r.wave + 1 >= r.waves && !r.en.some((e) => !e.dead))) return mazeMissionResult(true);
   } else {
     if (!marked.length) return mazeMissionResult(true);
     if (op.kind === 2 && op.left == null) {
@@ -131,7 +131,7 @@ function mazeCannonStep(dt) {
   if (r.cannon > 0) return;
   r.cannon = 5;
   for (let j = 0; j <= mazeAct(); j++) {
-    const a = 2 * Math.PI * j / 3 + r.elapsed;
+    const a = 2 * Math.PI * j / Math.max(3, mazeAct()) + r.elapsed;
     const d = j ? 90 : 0;
     const time = 1 + j * 0.13;
     r.haz.push({ x: clamp(r.x + Math.cos(a)*d, 15, 625), y: clamp(r.y + Math.sin(a)*d, 15, 385),

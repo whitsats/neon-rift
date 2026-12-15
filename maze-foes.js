@@ -1,9 +1,9 @@
 // 深层回廊的遭遇、寻路与敌方弹幕。所有倒计时以秒为单位，坐标均为房间坐标。
 const mazeGrowth = () => {
-  const tier = r.sector - 1 + 12 * r.cycle;
+  const tier = mazeIndex() - 1;
   return 1.3 ** tier * (1 + 0.033 * Math.min(10, tier)) * (1 + 0.04 * mazeRank()) * [1, 1.18, 1.41][r.diff];
 };
-const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpawn } = (() => {
+const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpawn, mazeHitBossPart } = (() => {
   // 基准单体秒伤、每区预期成长。房间生命预算还会按敌人类型分配。
   const baseDps = 42;
   const W = 640,
@@ -16,12 +16,15 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
     [22, null, '#62bcff', '横移躲开冲锅，饭团会给锅回血。'],
     [23, null, '#ff8e68', '别顺着爆破线跑，绕到侧面。'],
     [24, null, '#ffcf55', '先躲冲锋，半血后提防注入者的射线。'],
-    [19, '归零闹钟', '#ff435f', '避开表盘中心，跟着指针走。'],
+    [19, '归零闹钟', '#ff435f', '按住金框内的秒针连射，打断扫射。也可以跟着指针走。'],
     [26, '五十米车神', '#ff713e', '避开车道，冲刺留下的火迹也会爆炸。'],
     [35, '永久试用宝箱', '#ffc555', '金币弹会反弹，先击败宝箱叫来的帮手。'],
     [32, '恒星幻觉', '#ff9856', '环绕恒星移动，跟上旋转的日冕。'],
     [8, '注入之眼', '#ca5efa', '先穿过网格，别让暗星把你逼到墙角。'],
     [27, '第六指 · 改写者', '#fff38e', '五指封路，第六指总会落在你脚下。'],
+    [37, null, '#61fff1', '脚印会依次爆炸。按住金框内的晶片连射，可抹去回放。'],
+    [38, null, '#ff689c', '两侧的线会穿过你。按住两枚线轴分别连射，可逐根剪断。'],
+    [39, null, '#ffd66b', '留在没有被划掉的行间。按住金色封印连射，打断追加删改。'],
   ].map(([id, name, c, hint]) => ({ id, name: name || mobs[id][0], c, hint }));
 
   // 每区有自己的常驻组合。后半程混入上一区的敌人，保留学习过的招式。
@@ -38,6 +41,9 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
     [32, 30, 29, 36, 28, 3],
     [8, 33, 1, 16, 15, 10],
     [27, 25, 26, 11, 19, 13],
+    [15, 30, 2, 9, 1, 12, 16],
+    [18, 11, 33, 4, 20, 36, 3],
+    [8, 34, 5, 17, 27, 19, 32],
   ];
   // 生命权重、移动速度、期望射程、攻击间隔。
   const roles = {
@@ -53,6 +59,9 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
     封技: [0.92, 48, 180, 2.95],
     反弹: [0.95, 56, 156, 2.7],
     分裂: [0.77, 68, 86, 2.5],
+    收租: [1, 57, 159, 3.2],
+    分饼: [1, 63, 183, 3.05],
+    调平: [1, 52, 172, 3.4],
   };
   const index = () => (r.sector - 1) % mazeBosses.length;
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -96,7 +105,7 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
     const rad = boss ? 25 : elite ? 19 : shard ? 8 : kind === '护盾' ? 15 : 12;
     const point = spawnPoint(rad, anchor);
     if (!point) return;
-    const name = boss ? def.name : elite ? captains[index() % 6][1] : mobs[id][0];
+    const name = boss ? def.name : elite && id < 43 ? captains[index() % 6][1] : mobs[id][0];
     const e = {
       ...point,
       id,
@@ -121,6 +130,7 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
       rush: 0,
       warn: 0,
     };
+    if (boss) prepareParts(e);
     r.en.push(e);
     mazePulse(e.x, e.y, e.c, rad * 1.65);
     return e;
@@ -147,11 +157,16 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
     const seconds = elite ? 6 : swarm ? 5.4 + wave : trial ? 9 + wave * 1.7 : 10 + depth * 0.58;
     let pool = [...rosters[i]];
     if (i > 0 && depth > 2) pool.push(choose(rosters[i - 1]));
-    if (elite) spawnOne(captains[i % 6][0], dps * (12 + i * 0.35), 'elite');
+    if (elite) {
+      // In the archive the author of each optional patch guards the seal,
+      // even if the player declined the offer at camp.
+      const id = i >= 12 ? 42 + mazePatchOffers[r.sector] : captains[i % 6][0];
+      spawnOne(id, dps * (12 + i * 0.35), 'elite');
+    }
     for (let j = 0; j < n; j++) {
       const id = swarm
         ? choose([2, 4, 9, 10, 18, 28, 30])
-        : pool.splice(Math.floor(mazeRand() * pool.length), 1)[0];
+        : pool.length ? pool.splice(Math.floor(mazeRand() * pool.length), 1)[0] : choose(rosters[i]);
       const e = spawnOne(id, (dps * seconds * roles[mobs[id][1]][0]) / n);
       if (e) e.cd += j * 0.1;
     }
@@ -179,7 +194,7 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
     const h = { x, y, rad, time, max: time, c: '#ff4562', dmg: damage(e) };
     // Keep only the current pattern's distinct beats. Telegraph delays and the
     // actor clock both pause in a freeze. No hazard holds a reference to its owner.
-    if (e.boss && [8,19,21,23,27].includes(e.id) && e.strikeAt === e.age) {
+    if (e.boss && [8,19,21,23,27,37,38,39].includes(e.id) && e.strikeAt === e.age) {
       const at = e.age + time;
       if (!e.beats) e.beats = [];
       if (!e.beats.includes(at)) e.beats.push(at);
@@ -254,8 +269,53 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
     e.guide = guide.guide = r.windSerial;
   }
 
+  // Anchored weak points are not actors. They never attract the pilot, drop
+  // loot, count as kills or hold the room open. Keep only values in saves.
+  function prepareParts(e) {
+    const part = (x, y, name, hp) => ({ x, y, name, hp, max: hp });
+    if (e.id === 38) {
+      e.parts = [part(77, 118, '线轴', 2), part(563, 282, '线轴', 2)];
+    } else if ([19, 37, 39].includes(e.id)) {
+      const x = e.x + (e.x < 320 ? 116 : -116);
+      const y = clamp(e.y + (r.y < e.y ? -62 : 62), 60, H - 60);
+      e.parts = [part(x, y, e.id === 19 ? '秒针' : e.id === 37 ? '晶片' : '封印', e.id === 19 ? 2 : 3)];
+    }
+  }
+
+  function mazeHitBossPart(o) {
+    // Both boss rooms and the arena spawn the boss before any reinforcements.
+    const e = r.en[0];
+    if (!e?.parts || e.dead) return;
+    for (const [i, p] of e.parts.entries()) {
+      // Twin, ricochet and returning rounds can only score one notch per volley.
+      if (!p.hp || p.round >= o.round || dist(p, o) > 17 + o.rad) continue;
+      p.round = o.round;
+      p.hitAt = e.age;
+      p.hp--;
+      mazePulse(p.x, p.y, '#ffdf6b', p.hp ? 23 : 58);
+      if (p.hp) {
+        SFX.wood(false);
+        return;
+      }
+      SFX.crit();
+      // Holding through a break redirects subsequent automatic volleys to the boss.
+      if (held.aim?.part === p && r.autoFire !== false) {
+        held.aim.enemy = e;
+        held.aim.part = null;
+      }
+      mazePop(p.name + '破坏！', p.x, p.y - 27, '#fff09a');
+      // Cancel only signals sent through this part, never the arena's attacks.
+      r.haz = r.haz.filter(h => h.part !== i);
+      if (e.id === 19) e.beats = [];
+      if (e.id === 37) e.memory = [];
+      mazeHit(e, e.max * 0.1 / e.parts.length, '#ffe074');
+      return;
+    }
+  }
+
   function mazeFoeDown(e) {
     if (e.guide) r.haz = r.haz.filter((h) => h.guide !== e.guide);
+    if (e.parts) r.haz = r.haz.filter(h => h.part == null);
     if (e.shard || e.boss) return;
     if (e.kind === '分裂') {
       for (let i = 0; i < 2; i++) spawnOne(e.id, e.max * 0.25, 'shard', e);
@@ -266,6 +326,22 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
   function regularAttack(e) {
     const a = bearing(e, r);
     e.cd = (roles[e.kind][3] * (e.elite ? 0.78 : 1)) / pace();
+    if (e.elite && e.id >= 43) {
+      if (e.turn === 1) mazePop(mobs[e.id][2], 320, 65, '#ffc457');
+      if (e.id === 43) {
+        // Invoices can be dodged. Only actual health damage costs coins.
+        for (let j = -1; j <= 1; j++)
+          mark(e, clamp(r.x + j * 105, 20, 620), r.y, 39, 1.05 + 0.14*j).invoice = true;
+      } else if (e.id === 44) {
+        const bias = e.turn % 2 ? 0.45 : -0.45;
+        bullets(e, a - bias, 6, 0.22, 127, 6, 0, bias);
+      } else {
+        const heavy = r.x < 320 ? 160 : 480;
+        for (let j = -1; j <= 1; j++)
+          line(e, heavy + j*92, 200, Math.PI/2, 220, 39, 1.32 + 0.09*j);
+      }
+      return;
+    }
     if (e.elite && e.turn % 3 === 0) {
       ring(e, 10, 109, a);
       mark(e, r.x, r.y, 38, 0.83);
@@ -374,16 +450,17 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
         }
         break;
       case 6: // 秒针逐格扫过
-        if (odd) {
+        if (odd && e.parts[0].hp) {
           for (let j = 0; j < (en ? 6 : 4); j++) {
             const q = a + ((j - 1) * tau) / 12;
             mark(e, e.x, e.y, 11, 0.84 + j * 0.26, {
               x: e.x + 730 * Math.cos(q),
               y: e.y + 730 * Math.sin(q),
-            });
+            }).part = 0;
           }
           cd = 2.42;
-        } else ring(e, 12, 119, (t * tau) / 12, en ? -0.39 : 0);
+        } else if (odd) mark(e, r.x, r.y, 34, 1.2);
+        else ring(e, 12, 119, (t * tau) / 12, en ? -0.39 : 0);
         break;
       case 7: // 甩尾留下延迟爆破
         if (t % 3) {
@@ -437,6 +514,67 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
           cd = t % 4 === 3 ? 0.72 : 1.66;
         }
         break;
+      case 12: // 回放上一次游动时留下的轨迹，然后穿过水面
+        if (odd) {
+          let beat = 0;
+          for (const p of e.memory) {
+            mark(e, p.x, p.y, en ? 41 : 34, 0.83 + beat++ * 0.17).part = 0;
+          }
+          e.memory = [];
+          mark(e, r.x, r.y, 45, 0.93 + beat * 0.17);
+          cd = 2.5;
+        } else {
+          dash(e, en ? 425 : 360, 0.73);
+          for (const side of [-1, 1])
+            bullets(e, a + side * 1.15, en ? 5 : 3, 0.29, 110, 5, 0, -side * 0.52);
+          cd = 1.28;
+        }
+        break;
+      case 13: // 两枚线轴交错牵丝；每剪断一根，后续射击便少一个方向
+        if (odd) {
+          for (const [i, p] of e.parts.entries()) {
+            if (!p.hp) continue;
+            const q = bearing(p, r);
+            const h = mark(e, p.x, p.y, en ? 15 : 12, 0.94 + 0.39 * i,
+              { x: p.x + 760 * Math.cos(q), y: p.y + 760 * Math.sin(q) });
+            h.part = i;
+            h.c = '#ff5895';
+          }
+          mark(e, r.x, r.y, 39, 1.05);
+          cd = 2.18;
+        } else {
+          ring(e, en ? 11 : 8, 116, t * 0.42, t % 4 ? -0.13 : 0.13);
+          for (const p of e.parts) {
+            if (p.hp) bullets(e, bearing(p, r), en ? 3 : 2, 0.28, 96, 5, 0, 0, p);
+          }
+        }
+        break;
+      case 14: { // 逐行删改，半血换列，封印在时会补划一道斜线
+        if (odd) {
+          const columns = en && t % 4 === 3;
+          const count = columns ? 7 : 5, step = (columns ? W : H) / count;
+          const here = Math.floor((columns ? r.x : r.y) / step);
+          const safe = here + (here === 0 ? 1 : here === count - 1 ? -1 : e.side);
+          for (let j = 0; j < count; j++) {
+            if (j === safe) continue;
+            const lane = (j + 0.5) * step;
+            const time = 1.08 + (e.side > 0 ? j : count - 1 - j) * 0.095;
+            const h = columns
+              ? line(e, lane, H / 2, tau / 4, H / 2, 26, time)
+              : line(e, W / 2, lane, 0, W / 2, 21, time);
+            h.c = '#ff804d';
+          }
+          if (e.parts[0].hp) line(e, r.x, r.y, e.side * 0.47, W, 13, 1.76).part = 0;
+          e.side *= -1;
+          cd = 2.72;
+        } else {
+          for (const side of [-1, 1])
+            bullets(e, a + side * 0.89, en ? 7 : 5, 0.24, 123, 5, 0, -side * 0.44);
+          if (e.finalAt != null) converge(e, 9);
+          cd = en ? 1.77 : 2.04;
+        }
+        break;
+      }
     }
     if (r.pact === 3) bullets(e, a, 5, 0.38, 116, 5, 0, odd ? 0.45 : -0.45);
     e.cd = cd / pace();
@@ -546,7 +684,23 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
     const oldX = e.x, oldY = e.y;
     e.age += dt;
     if (Math.abs(e.x - r.x) > 5 || e.lookLeft == null) e.lookLeft = r.x < e.x;
-    if (e.boss && e.phase === 1 && e.hp <= e.max * 0.5) phaseTwo(e);
+    if (e.boss) {
+      if (e.id === 19 && !e.parts) prepareParts(e); // Previous 12-sector save.
+      if (e.phase === 1 && e.hp <= e.max * 0.5) phaseTwo(e);
+      if (e.id === 37) {
+        const memory = e.memory ??= [];
+        if (e.parts[0].hp && e.age >= (e.sampleAt || 0)) {
+          e.sampleAt = e.age + 0.29;
+          if (!memory.length || dist(memory.at(-1), r) >= 25) memory.push({ x: r.x, y: r.y });
+          if (memory.length > (e.phase === 2 ? 6 : 4)) memory.shift();
+        }
+      }
+      if (e.id === 39 && e.finalAt == null && e.hp <= e.max * 0.24) {
+        e.finalAt = e.age;
+        mazePop('最后一稿 · 墨迹收拢', 320, 72, '#ffda74');
+        mazePulse(e.x, e.y, e.c, 96);
+      }
+    }
     if (e.wind > 0) {
       e.wind -= dt;
       if (e.wind <= 0) {
@@ -615,7 +769,11 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
     const t = clamp(((r.x - h.x) * dx + (r.y - h.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
     const x = h.x + dx * t,
       y = h.y + dy * t;
-    if (Math.hypot(r.x - x, r.y - y) < h.rad + 10) mazeHurt(h.dmg);
+    if (Math.hypot(r.x - x, r.y - y) < h.rad + 10 && mazeHurt(h.dmg) && h.invoice && r.coins) {
+      const fee = Math.min(3, r.coins);
+      r.coins -= fee;
+      mazePop('收租 −' + fee, r.x, r.y - 44, '#ffd15a');
+    }
     mazePulse(x, y, h.c, h.rad);
     return false;
   }
@@ -632,5 +790,5 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
     }
   }
 
-  return { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint: route, mazeRingSpawn };
+  return { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint: route, mazeRingSpawn, mazeHitBossPart };
 })();

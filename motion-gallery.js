@@ -3,8 +3,9 @@
 const gallery = (() => {
   const lists = [
     heroes.map(h => ({id:h.i,name:h.nick,tag:h.skill,c:h.c})),
-    allMobs.map(id => ({id,name:mobs[id][0],tag:mobs[id][1],c:'#fc91c7'})),
-    mazeBosses.map((b,i) => ({...b,tag:'第 '+(i+1)+' 区'})),
+    [...allMobs, ...towerCaptains.slice(6).map(([id])=>id)].map(id => ({id,name:mobs[id][0],tag:mobs[id][1],c:'#fc91c7'})),
+    mazeBosses.map((b,i) => ({...b,tag:'第 '+(i+1)+' 区'})).concat(
+      towerBosses.slice(6).map((id,i)=>({id,name:mobs[id][0],tag:(70+i*10)+' 层',c:['#ff9351','#78f6ec','#ffca77'][i]}))),
   ];
   let group=0,index=0,playing=true,rate=1,clock=0;
   const length = 5.6;
@@ -25,14 +26,15 @@ const gallery = (() => {
     const d = selected();
     clock = 0;
     $('showcase').style.setProperty('--tone',d.c);
-    $('scName').textContent=d.name;
+    $('scName').textContent=group===0 ? heroes[d.id].name+' · '+d.name : d.name;
     $('scCount').textContent=(index+1)+' / '+list.length;
     $('scType').textContent=d.tag;
     $('scGrid').className=['scHeroes','scMobs','scBosses'][group];
     $('scGrid').innerHTML = list.map((item,i) => {
-      const art = group===0 ? '<span class="scFace" style="--y:'+item.id*20+'%"></span>' : monsterHTML(item.id);
-      const name = group===0 ? '<span>'+item.name+'</span>' : '';
-      return '<button data-do="showcasePick" data-v="'+i+'" title="'+item.name+'" aria-label="'+item.name+
+      const art = group===0 ? '<span class="scFace" style="'+heroFace(item.id)+'"></span>' : monsterHTML(item.id);
+      const label = group===0 ? heroes[item.id].name+' · '+item.name : item.name;
+      const name = group===0 ? '<span>'+heroes[item.id].name+'</span>' : '';
+      return '<button data-do="showcasePick" data-v="'+i+'" title="'+label+'" aria-label="'+label+
         '" aria-pressed="'+(i===index)+'">'+art+name+'</button>';
     }).join('');
     document.querySelectorAll('.scGroups button').forEach((b,i)=>b.classList.toggle('active',i===group));
@@ -74,7 +76,7 @@ const gallery = (() => {
       hit:hit?4.89-t:0,gun:{attack:1.57-t,charge:skill&&t<3.7?3.7-t:0}};
     actors.player(180,240,187,state,heroes[i]);
     return hit?'受击':roll?'闪避':shot?'普攻':move?'跑动':
-      skill&&t<3.1+[0.66,0.79,0.51,0.91,0.66,0.44][i]?(i===3&&t<3.7?'蓄力':'技能'):t>=2.6&&t<2.78?'收步':'待机';
+      skill&&t<3.1+[0.66,0.79,0.51,0.91,0.66,0.44,0.95,0.8][i]?(i===3&&t<3.7?'蓄力':'技能'):t>=2.6&&t<2.78?'收步':'待机';
   }
   function enemyPose(entry,t) {
     const {id,c}=entry, boss=group===2;

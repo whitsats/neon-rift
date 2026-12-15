@@ -6,7 +6,7 @@ function trackFooting(dt, dx, dy) {
   const dash = r.rollTime > 0;
   const speed = d && !dash && !r.air ? Math.min(1, d / (135 * dt)) : 0;
   if (speed) {
-    m.stride += d / [64, 55, 53, 60, 67, 56][hero.i];
+    m.stride += d / [64, 55, 53, 60, 67, 56, 54, 62][hero.i];
     m.vx = dx / d;
     m.vy = dy / d;
   }
@@ -41,6 +41,11 @@ function bodySize(e) {
   return e.boss ? 57 : e.cap ? 43 : e.fake ? 20 : e.t === '自爆' ? 30 + Math.min(10, e.age * 3) : 31;
 }
 
+function heroFace(i) {
+  if (i < 6) return '--y:'+i*20+'%;background-position:0 '+i*20+'%';
+  return 'background:var(--persons2) 0 '+(i-6)*100+'% / 600% 200% no-repeat';
+}
+
 // Pivots and contours use the original 240 (hero) / normalized 160 (foe) atlas grid.
 // Cache cropped transparent parts, never whole rendered animation frames.
 const joints = (() => {
@@ -58,17 +63,19 @@ const joints = (() => {
   }
   function rig(index, pose, cuts) {
     const person = pose != null;
-    const key = person ? index * 6 + pose : 40 + index;
+    // Negative keys keep enemy parts distinct as the hero roster grows.
+    const key = person ? index * 6 + pose : -1 - index;
     if (cache.has(key)) return cache.get(key);
     const large = !person && index >= 21;
-    const tex = person ? img.persons : large ? img.more : img.monsters;
+    const extra = person && index >= 6;
+    const tex = person ? (extra ? img.persons2 : img.persons) : large ? img.more : img.monsters;
     if (!tex.naturalWidth) return null;
     const n = person ? 240 : 160, dpi = large ? 1.5 : 1;
     const src = surface(n * dpi, n * dpi);
     const c = src.getContext('2d');
     const cols = person ? 6 : large ? 4 : 7;
-    const k = person ? index * 6 + pose : large ? index - 21 : index;
-    const w = tex.naturalWidth / cols, h = tex.naturalHeight / (person ? 6 : large ? 4 : 3);
+    const k = person ? (extra ? index - 6 : index) * 6 + pose : large ? index - 21 : index;
+    const w = tex.naturalWidth / cols, h = tex.naturalHeight / (extra ? 2 : person ? 6 : large ? 4 : 3);
     c.scale(dpi, dpi);
     c.drawImage(tex, (k % cols) * w + 1, Math.floor(k / cols) * h + 1, w - 2, h - 2, 0, 0, n, n);
     if (!person && index === 8) c.clearRect(0, 103, 5, 57);

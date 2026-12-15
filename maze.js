@@ -13,12 +13,16 @@ const mazeZones = [
   '百鬼灯会',
   '失落天庭',
   '黑日之核',
+  '缓存潮海',
+  '悬丝剧场',
+  '终稿档案馆',
 ];
 const mazeActs = [
   ['潜入', '击败精英取得通行印，进入首领房。'],
   ['追缉', '战斗中会定期锁定你的位置，延迟引爆。'],
   ['围城', '落雷加快。深处的遭遇战会有第二波援军。'],
   ['崩坏', '交叉雷网与援军同时出现，场地会越来越危险。'],
+  ['终稿', '普通房预演本区首领的攻击。手动射击首领身上的金框部件，可以打断相应招式。'],
 ];
 const mazeKinds = {
   entry: ['营地', '⌂', '#9daee1'],
@@ -42,7 +46,9 @@ const mazeDirs = [
 ];
 const mazeFights = ['fight', 'swarm', 'elite', 'boss', 'trial', 'secret'];
 const mazeAct = () => Math.floor((r.sector - 1) / 3);
-const mazeIndex = () => r.cycle * 12 + r.sector;
+// Previous versions completed a cycle in 12 sectors. Count actual wins so
+// old endless saves keep the same enemy budget until they reach the archive.
+const mazeIndex = () => r.cycle * mazeZones.length - (r.legacyOffset || 0) + r.sector;
 const mazeDistance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 function mazeRand() {
   let x = r.rng | 0;
@@ -134,27 +140,46 @@ function mazePlan(supply = false) {
   const seen = new Set(open);
   const paths = new Map(open.map((o) => [o, []]));
   const choices = [];
+  // All costs are measured in fights. On equally short paths, take the
+  // one with more chances to take down a defence before the boss.
+  const defences = new Map(open.map(o => [o, 0]));
+  let shortest, score = -1;
   const preferred = r.hp < r.max * .65 ? ['heal','shop','event'] :
     r.coins >= 44 ? ['shop','event','heal'] : ['event','heal','shop'];
   for (const start of open) {
     for (const dir of mazeDirs) {
       const next = mazeNext(start, dir);
-      if (!next || seen.has(next)) continue;
+      if (!next || next.clear) continue;
       const path = paths.get(start).concat(next.id);
+      const hits = defences.get(start) + Number(next.op != null);
+      if (seen.has(next)) {
+        if (!supply && paths.get(next)?.length === path.length && hits > defences.get(next)) {
+          paths.set(next, path);
+          defences.set(next, hits);
+        }
+        continue;
+      }
       if (supply && preferred.includes(next.kind)) {
         seen.add(next);
         if (r.hp > r.max * .35 || path.length === 1)
           choices.push({path, cost: path.length + 1.6 * preferred.indexOf(next.kind)});
         continue;
       }
-      if (!supply && next.kind === goal) return path;
+      if (!supply && next.kind === goal) {
+        if (!shortest || (shortest.length === path.length && hits > score)) {
+          shortest = path;
+          score = hits;
+        }
+        continue;
+      }
       if (!['fight', 'swarm'].includes(next.kind)) continue;
       paths.set(next, path);
+      defences.set(next, hits);
       open.push(next);
       seen.add(next);
     }
   }
-  return choices.sort((a,b) => a.cost-b.cost)[0]?.path || [];
+  return shortest || choices.sort((a,b) => a.cost-b.cost)[0]?.path || [];
 }
 function mazeSupply() {
   if (r.stage !== 'clear' || r.choices || r.queue.length) return;
@@ -339,6 +364,8 @@ function mazeStart(seed) {
     seed,
     rng: seed,
     cycle: 0,
+    legacyOffset: 0,
+    patch: 0,
     sector: 1,
     level: 1,
     diff: meta.diff,
@@ -467,6 +494,7 @@ function mazeEnter(id) {
     r.nextRift = 5;
     mazeSpawn();
     mazeStartMission();
+    mazePatchStart();
   } else room.clear = true;
   mazeDoors();
   mazeObjects();
@@ -486,7 +514,7 @@ function mazeObjects() {
   if (r.stage !== 'clear') return;
   const o = r.room;
   if (o.kind === 'boss')
-    r.drops.push({ x: 320, y: 200, kind: 'portal', label: r.sector === 12 ? '结束本轮' : '前往下一区' });
+    r.drops.push({ x: 320, y: 200, kind: 'portal', label: r.sector === mazeZones.length ? '结束本轮' : '前往下一区' });
   else if (o.kind === 'ring' && !o.used)
     r.drops.push({ x: 320, y: 200, kind: 'cup', label: o.ring?.wins ? '领取奖金或再战' : '挑战擂台' });
   else if (['shop', 'event', 'heal'].includes(o.kind) && !o.used)
@@ -505,7 +533,7 @@ function mazeTravel(id, planned = false) {
 }
 function mazeAdvance() {
   if (r.room.kind !== 'boss' || !r.room.clear || r.queue.length) return;
-  if (r.sector === 12) {
+  if (r.sector === mazeZones.length) {
     mazeVictory();
     return;
   }
@@ -513,7 +541,9 @@ function mazeAdvance() {
 }
 function mazeProceed() {
   closeAll();
-  if (++r.sector > 12) {
+  r.patch = 0;
+  r.patchPending = false;
+  if (++r.sector > mazeZones.length) {
     r.sector = 1;
     r.cycle++;
     r.roundMedals = 0;
@@ -526,6 +556,7 @@ function mazeProceed() {
   while (r.reserve.length && r.items.length < slots) r.items.push(r.reserve.shift());
   r.cd = r.roll = 0;
   r.rerolls++;
+  r.patchPending = !!mazePatchOffers[r.sector];
   mazeMapGen();
   mazeBrief();
 }
@@ -548,7 +579,7 @@ function mazeHeal(amount) {
 }
 function mazeHit(e, amount, col) {
   if (e.dead) return 0;
-  const dmg = Math.min(e.hp, amount * [1, 1.22, 0.85][r.stance] * (r.risk > 0 ? 1.16 : 1));
+  const dmg = Math.min(e.hp, amount * mazePatchMultiplier() * [1, 1.22, 0.85][r.stance] * (r.risk > 0 ? 1.16 : 1));
   e.hp -= dmg;
   e.flash = 0.09;
   if (!(e.quiet > r.time)) {
@@ -561,7 +592,7 @@ function mazeHit(e, amount, col) {
     if (!r.room.ring?.live) {
       r.kills++;
       meta.seen[e.id] = (meta.seen[e.id] || 0) + 1;
-      if (!e.boss && !e.shard) (r.gun.caught ??= []).push(e.id);
+      if (!e.boss && !e.shard && e.id < mazeCrownBase) (r.gun.caught ??= []).push(e.id);
     }
     mazeCrewCharge(4);
     mazePulse(e.x, e.y, e.c || col, 34);
@@ -644,6 +675,10 @@ function mazeDash(x, y) {
   r.perfectNow = false;
   mazePulse(r.x, r.y, hero.c, 40);
   mazeOnDash();
+  if (r.patch === 3 && !r.room.ring?.live && r.stage === 'fight') {
+    r.roll *= 0.5;
+    r.gun.decoy = {x: r.x, y: r.y, delay: 0, left: 3, life: 1.4};
+  }
   SFX.jump();
 }
 function mazeDischarge() {
@@ -698,6 +733,11 @@ function mazeResolve() {
   r.coins += coins;
   r.report = (perfect ? '无伤 · ' : '') + '金币 +' + coins;
   if (o.op != null) r.report = mazeMissions[o.op][5] + (o.won ? '已解除' : '仍在运转') + ' · 金币 +' + coins;
+  if (o.won && r.hp < r.max) {
+    const before = r.hp;
+    mazeHeal(5);
+    r.report += ' · 修复 ' + (r.hp - before);
+  }
   if (k === 'elite') {
     r.seal = true;
     r.report = '通行印到手 · H 找补给';
@@ -839,13 +879,15 @@ function mazeStep(dt) {
     const e = mazeAim();
     if (e) {
       mazeLine(r.x, r.y - 15, e.x, e.y, heroes[r.pet].c, 4);
-      mazeHit(e, mazeStats().atk * 1.6, heroes[r.pet].c);
+      mazePartnerHit(e);
       r.assist = 4.2;
     }
   }
   mazeCrewStep(dt);
+  mazeDeliverPie(dt);
   mazeFire(dt);
-  if (mazeAct() > 0 && r.en.length && !r.freeze && (r.nextRift -= dt) <= 0) {
+  if (mazeAct() === 4) mazeArchiveField(dt);
+  else if (mazeAct() > 0 && r.en.length && !r.freeze && (r.nextRift -= dt) <= 0) {
     r.nextRift = [0, 8, 6, 5][mazeAct()];
     const field = { x: r.x, y: r.y, rad: 34, c: '#ff5f94', dmg: 12 + 3 * r.diff, time: 0.95, max: 0.95 };
     if (mazeAct() === 3) {
@@ -929,6 +971,8 @@ function mazeRestore() {
   closeAll();
   hero = heroes[s.h];
   r = s.run;
+  r.legacyOffset ??= r.cycle * (mazeZones.length - 12);
+  r.patch ??= 0;
   r.autoFire ??= true;
   r.route ??= [];
   r.target = r.en[r.target] || null;
@@ -937,6 +981,7 @@ function mazeRestore() {
   r.forge ??= mazeNewForge();
   mazePlaceRing();
   r.blocks = r.room.blocks;
+  if (r.room.kind === 'boss' && r.stage === 'clear') mazeObjects();
   mazeScreen();
   mazeResetStick();
   $('scenery').style.backgroundPosition = pos(order[(r.sector - 1) % 6]);
@@ -945,7 +990,7 @@ function mazeRestore() {
   draw();
   if (r.choices) mazeOfferUI();
   else if (r.queue.length) mazeQueue();
-  else if (r.room.kind === 'entry' && r.special < 0 && r.sector === 4) mazeBrief();
+  else if (r.room.kind === 'entry' && (r.patchPending || (r.special < 0 && r.sector === 4))) mazeBrief();
   else if (r.room.kind === 'boss' && r.stage === 'fight' && !r.pact && !r.elapsed) mazeBossIntro();
   else mazePause();
 }

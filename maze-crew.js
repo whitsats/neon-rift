@@ -1,5 +1,7 @@
 // Ordinary recruits use the original monster index. Arena champions get a separate
 // index, even when their sprite is also used by an ordinary monster.
+// Saved teams use 37..48 for the original champions. New art IDs share no roster slots.
+const mazeCrownBase = 37;
 const mazeFamilies = [
   ['强攻', '#ffb06d'],
   ['控制', '#89e7ff'],
@@ -33,6 +35,9 @@ const mazeCrownMoves = [
   [2, '小太阳', '朝目标打出七枚追踪弹，每枚造成 65% 伤害。'],
   [1, '天罗地网', '铺设六道光栅，每道造成 135% 伤害。'],
   [2, '第六指', '斩杀低于 30% 生命的普通敌人，其余敌人受到 260% 伤害。'],
+  [1, '潮汐回放', '在目标周围引爆三道回浪，每道造成 110% 范围伤害，并减速 2 秒。'],
+  [2, '提线返场', '留下射击残像，反射最近的 4 枚敌弹。'],
+  [0, '终审红线', '横扫三行，命中造成 210% 伤害，延迟目标出招 1 秒。'],
 ];
 // Sorted family pairs. The two individual skills always fire in addition to the pair effect.
 const mazeDuets = {
@@ -55,7 +60,7 @@ const mazeSecrets = [
   [[11, 27], '三三得七', '追射七枚星弹，每枚造成 30% 伤害。', '一只数不清字母，一只数不清手指。'],
   [[16, 19], '读档成功', '每房首次合击立刻刷新角色技能。', '存档找不着了，等倒计时归零再试一次。'],
   [[17, 33], '双虾代理', '两只灵蝶为你助战 3 秒。', '一只负责接活，一只负责写代码。它们都有钳子。'],
-  [[20, mobs.length + 3], '食堂包月', '每房首次合击获得一层护盾。', '让小饭团找到它的冠军大饭锅。'],
+  [[20, mazeCrownBase + 3], '食堂包月', '每房首次合击获得一层护盾。', '让小饭团找到它的冠军大饭锅。'],
 ];
 const mazeSecretIndex = (team) => team.length === 2 ?
   mazeSecrets.findIndex(([pair]) => pair.every((id) => team.includes(id))) : -1;
@@ -70,7 +75,7 @@ function mazeNewCrew() {
   return { owned: [], team: [], charge: 100, auto: true, crowns: 0, wins: 0, casts: 0, fresh: 0 };
 }
 function mazeGuest(id) {
-  const i = id - mobs.length;
+  const i = id - mazeCrownBase;
   const boss = mazeBosses[i];
   const sprite = boss ? boss.id : id;
   const type = boss ? i : mobs[id][1];
@@ -220,6 +225,17 @@ function mazeCrewCast(manual = false) {
           laser({ x: t.x + i * 106, y: t.y }, Math.PI / 2, 7, 1.35, color);
           laser({ x: t.x, y: t.y + i * 95 }, 0, 7, 1.35, color);
         }
+        break;
+      case 12:
+        for (const e of enemies()) if (mazeDist(t, e) < 112) e.slow = Math.max(e.slow, 2);
+        for (let j = -1; j <= 1; j++) mazeBurst({ x: t.x + j * 48, y: t.y }, 70, 1.1, color);
+        break;
+      case 13:
+        reflect(4);
+        g.decoy = { x: p.x, y: p.y, delay: 0, left: 4, life: 2.1 };
+        break;
+      case 14:
+        for (let j = -1; j <= 1; j++) laser({x: t.x, y: t.y + j * 72}, 0, 12, 2.1, color, 1);
         break;
       case 11:
         for (const e of enemies()) {

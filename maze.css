@@ -1,3 +1,14 @@
+#home #roster {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(5px, .7vw, 10px);
+}
+#home .portrait span { max-height: calc(100% - 26px); max-width: 100%; }
+#home .portrait label { font-size: clamp(11px, 1.14vw, 16px); }
+.illustration.duoArt { background-image: var(--art2); background-size: 200% 100%; }
+@media (max-width: 780px) {
+  #home .portrait label { font-size: clamp(10px, 3vw, 14px); }
+  #home .portrait span { inset: 3px 0 21px; height: calc(100% - 21px); }
+}
 #modeTabs {
   display: flex;
   gap: 7px;

@@ -1757,6 +1757,17 @@ button.moviePrompt:active:not(:disabled) {
   #danger .bossTag { padding:3px 6px; }
 }
 
+#home #roster {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(5px, .7vw, 10px);
+}
+#home .portrait span { max-height: calc(100% - 26px); max-width: 100%; }
+#home .portrait label { font-size: clamp(11px, 1.14vw, 16px); }
+.illustration.duoArt { background-image: var(--art2); background-size: 200% 100%; }
+@media (max-width: 780px) {
+  #home .portrait label { font-size: clamp(10px, 3vw, 14px); }
+  #home .portrait span { inset: 3px 0 21px; height: calc(100% - 21px); }
+}
 #modeTabs {
   display: flex;
   gap: 7px;
@@ -2884,7 +2895,7 @@ details.mPair summary {
       <div id="detail"></div>
       <div id="diff" class="line"></div>
       <div class="line opts"><button data-do="zones" id="realm"></button><button data-do="auto" class="auto"></button></div>
-      <div id="riftInfo"><b>半自动</b>　12 区 · 怪物合击 · 霓虹擂台 · 无尽轮回</div>
+      <div id="riftInfo"><b>半自动</b>　15 区 · 拆解首领 · 霓虹擂台 · 无尽轮回</div>
       <button data-do="continue" id="resumeRun" hidden></button><button class="primary" data-do="start" id="start"><i data-i="go"></i>开始爬塔<i data-i="go"></i></button>
     </div></div>
   </section>
@@ -2943,7 +2954,7 @@ details.mPair summary {
 (()=>{
 "use strict";
 const movies={"op":"movies/op.mp4","ed":"movies/ed.mp4","boss0":"movies/boss0.mp4","boss1":"movies/boss1.mp4","boss2":"movies/boss2.mp4","boss3":"movies/boss3.mp4","boss4":"movies/boss4.mp4","boss5":"movies/boss5.mp4","elite0":"movies/elite0.mp4","elite1":"movies/elite1.mp4","elite2":"movies/elite2.mp4","elite3":"movies/elite3.mp4","elite4":"movies/elite4.mp4","elite5":"movies/elite5.mp4","meet0":"movies/meet0.mp4","meet1":"movies/meet1.mp4","meet2":"movies/meet2.mp4","meet3":"movies/meet3.mp4","meet4":"movies/meet4.mp4","meet5":"movies/meet5.mp4","meet6":"movies/meet6.mp4","meet7":"movies/meet7.mp4","meet8":"movies/meet8.mp4","meet9":"movies/meet9.mp4","meet10":"movies/meet10.mp4","meet11":"movies/meet11.mp4","meet12":"movies/meet12.mp4","meet13":"movies/meet13.mp4","meet14":"movies/meet14.mp4"};
-const assets={"art0":"assets/art0.webp","art1":"assets/art1.webp","monsters":"assets/monsters.webp","more":"assets/more.webp","night":"assets/night.webp","persons":"assets/persons.webp","worlds":"assets/worlds.webp"};
+const assets={"art0":"assets/art0.webp","art1":"assets/art1.webp","art2":"assets/art2.webp","monsters":"assets/monsters.webp","more":"assets/more.webp","night":"assets/night.webp","persons":"assets/persons.webp","persons2":"assets/persons2.webp","worlds":"assets/worlds.webp"};
 const soundtrack={"boss":"assets/audio/boss.mp3","district":"assets/audio/district.mp3","eclipse":"assets/audio/eclipse.mp3","lobby":"assets/audio/lobby.mp3","orbit":"assets/audio/orbit.mp3","signal":"assets/audio/signal.mp3"};
 const A = { ctx: null, master: null, muted: false, noise: null, level: 80, lastHit: -1 };
 function effectVolume() {
@@ -3105,6 +3116,17 @@ const SFX = {
   },
   skill() {
     [440, 554, 659].forEach((f, i) => beep(f, 0.12, 'sawtooth', 0.04, f * 1.5, i * 0.05));
+  },
+  eclipse(n, enhanced) {
+    if (n < 4) {
+      const pitch = [0, 330, 415, 494][n];
+      beep(pitch, 0.14, 'triangle', 0.066, pitch * 1.5);
+      noiseSfx(0.075, 0.045, 2700, 680, 1.1);
+    } else {
+      beep(210, 0.26, 'sine', 0.1, 42);
+      noiseSfx(0.21, 0.06, 3400, 185, 1.2);
+      if (enhanced) beep(988, 0.22, 'triangle', 0.055, 1976, 0.045);
+    }
   },
   beam() {
     noiseSfx(0.45, 0.09, 2400, 300, 1.2);
@@ -3388,8 +3410,40 @@ const heroes = [
     7,
     '长文速读',
     '月光横扫 6 倍伤害，斩杀残血小怪',
-    '六十层而已，帮你总结成三句话。',
+    '九十层而已，帮你总结成三句话。',
     '所有人都忘了第一条消息，除了我。',
+  ],
+  [
+    'grok',
+    'Grok',
+    '黑星魔女',
+    '逆风爆发',
+    '#ffca59',
+    134,
+    9,
+    2.08,
+    16,
+    7.5,
+    '暴言四连',
+    '每损失 2% 生命，攻击 +1%（上限 40%）。第四击前闪避可强化末击并清弹',
+    '胜率才 3%？谁给对面算这么高的？',
+    '塔顶要给宇宙一个标准答案。我来问第二个问题。',
+  ],
+  [
+    'doubao',
+    '豆包',
+    '提灯信使',
+    '标记追击',
+    '#ff927e',
+    126,
+    10,
+    1.96,
+    17,
+    8,
+    '追问小灯',
+    '点亮强敌 4 秒，普攻命中时追击。目标倒下后转移灯火',
+    '我在，慢慢说。这次没人抢答。',
+    '塔顶有封没发出去的信。我得替它找到收件人。',
   ],
 ].map(([id, name, nick, job, c, hp, atk, spd, crit, cd, skill, desc, quote, motive], i) => ({
   i,
@@ -3440,6 +3494,9 @@ const meta = {
 meta.up = { atk: 0, hp: 0, drop: 0, ...meta.up };
 meta.best = Math.max(meta.best, +read('aiTowerNeonBest_v1', 0));
 meta.auto = false;
+// Migrate selection IDs only. Runs, cards and bonds keep their original slot numbers.
+if (meta.char === 'echo' || meta.char === 'yuanbao') meta.char = 'grok';
+if (meta.char === 'vela') meta.char = 'doubao';
 let itemUid = Date.now(),
   hero = heroes.find((h) => h.id === meta.char) || heroes[0],
   r = null,
@@ -3462,6 +3519,16 @@ function save() {
   }
 }
 A.muted = !!meta.muted;
+// Recompute on hit so healing, revives and save restores never compound the bonus.
+function grokBonus() {
+  if (hero.id !== 'grok' || !r) return 0;
+  const ring = r.room?.ring;
+  const max = r.maze ? r.max : r.s?.max;
+  if (!max) return 0;
+  const lost = ring?.live ? (4 - ring.lives) / 4 : (max - r.hp) / max;
+  return clamp(Math.floor(lost * 50 + 1e-8), 0, 40);
+}
+const battleAttack = (base) => base * (1 + grokBonus() / 100);
 const bosses = [6, 7, 21, 22, 23, 24],
   mobs = [
     ['一本正经胡说鬼', '分裂', '我有文献！链接等会儿编。'],
@@ -3471,7 +3538,7 @@ const bosses = [6, 7, 21, 22, 23, 24],
     ['Token 吞金兽', '偷币', '这个逗号，也收钱。'],
     ['上古大模型', '重击', '我的知识截止到上古。'],
     ['服务器烧开了', '过热', '当前排队人数 114514。', '连续标记落雷，半血后交替喷射三向火球。'],
-    ['上下文黑洞', '压缩', '你是谁？我又是谁？', '吞掉技能冷却进度，半血后追加左右夹击。'],
+    ['上下文黑洞', '压缩', '你是谁？我又是谁？', '吞掉技能冷却进度，半血答题后追跳两层，随后左右夹击。'],
     ['提示词注入者', '封技', '忽略之前的一切指令。'],
     ['鹈鹕测试怪', '冲刺', '这自行车是我亲手画的！'],
     ['降智口水怪', '降智', '阿巴阿巴……'],
@@ -3492,7 +3559,7 @@ const bosses = [6, 7, 21, 22, 23, 24],
       '本店只收显卡，米饭管够。',
       '电饭锅横冲，半血后召唤会给锅回血的饭团。',
     ],
-    ['豆包抢答王', '抢答', '亲，我知道你想问什么了！', '密集弹幕，半血后叠加延迟爆破。'],
+    ['冒牌豆包·抢答王', '抢答', '我才是豆包！你还没问，我先答！', '密集弹幕，半血后叠加延迟爆破。'],
     [
       'AGI · 唯一答案',
       '归一',
@@ -3511,6 +3578,9 @@ const bosses = [6, 7, 21, 22, 23, 24],
     ['蔬菜鉴别家', '护盾', '这是一根紫色香蕉。'],
     ['免费试用宝箱', '再生', '续费后方可取消续费。'],
     ['吃瓜群众', '三连', '模型又打起来啦！'],
+    ['缓存蝠鲼', '回放', '你走过的每一步，我都存着。', '移开脚印避开回放，击碎尾端的缓存晶片可减少回放。'],
+    ['断线傀儡师', '牵丝', '松手？我还没演完！', '远离两侧悬丝，击碎线轴可剪断连线。'],
+    ['终稿裁决者', '删改', '这一页，不许再改了。', '穿过划掉的行间隙，击碎封印可取消追击。'],
   ];
 const captains = [
   [9, '鹈鹕驾校校长', '科目二，直线冲刺！', '冲锋前锁定方向，横扫时跳起。'],
@@ -3520,6 +3590,17 @@ const captains = [
   [27, '六指绘师', '不多画一根，怎么比别人强？', '扇形五连射，靠近时用闪避穿过。'],
   [17, '龙虾大总管', '帮你省下所有开支！', '双重落雷，偷取金币。'],
 ];
+// Keep the original six captains and bosses stable for the rift roster.
+mobs.push(
+  ['焚稿熔炉', '熔潮', '一键销毁所有不够完美的草稿。', '跳过横扫平台的火浪。半血追跳夺回草稿，随后连发熔弹。'],
+  ['双生校验官', '镜锁', '原件与副本，只有一个能过去。', '躲开脚下与镜像红区。半血追跳破镜，二阶段左右对射。'],
+  ['未发送的明天', '引星', '信箱已满，我要把未来退回。', '在星标处起跳接住信号。追跳破甲后，留心两侧折返的信封。'],
+  ['算力包租公', '收租', '多算一位小数，加收一整天租金！', '向脚下投下金币印章，每次命中都会收走 3 枚金币。'],
+  ['饼图发布官', '分饼', '这个季度增长了三个饼。', '两侧交替射出飞饼，注意镜锁同时封路。'],
+  ['平衡主策·提波', '调平', '强的砍一半，弱的下次再说！', '天平交替压向左右两侧，预警时跑到另一端。'],
+);
+const towerBosses = [...bosses, 40, 41, 42];
+const towerCaptains = [...captains, ...[43, 44, 45].map(id => [id, mobs[id][0], mobs[id][2], mobs[id][3]])];
 const moves = {
   分裂: '倒下时分裂成两个小分身。',
   限流: '在场时压低攻速 30%。',
@@ -3532,12 +3613,12 @@ const moves = {
   降智: '口水命中后 3 秒内无法暴击。',
   三连: '散射三道弹幕。',
   护盾: '登场自带额外护盾。',
-  再生: '每秒恢复少量生命。',
+  再生: '登场前 10 秒，每秒恢复 4% 生命。',
 };
 const mutations = {
   暴走: '攻击间隔缩短 35%',
   铁甲: '受到伤害降低 30%',
-  吸血: '命中恢复 10% 生命',
+  吸血: '前 3 次主动打伤你时回复 10% 生命',
   分裂: '死亡分裂成两个小怪',
   雷暴: '额外召唤定点落雷',
   剧毒: '命中追加两段毒伤',
@@ -3564,7 +3645,48 @@ const duo = [
 ];
 const pairs = [];
 for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) pairs.push([i, j]);
+// Pair IDs double as saved codex entries and cutscene keys. Append new
+// encounters without shifting the original fifteen. The fourth field refers
+// to an existing bond bonus, so the description and the effect stay in sync.
+const bondBonus = duo.map((_, i) => i);
+const newPartners = [
+  [
+    ['冷静一下', '请注意你的措辞。', '好。请您，原地爆炸。', 0],
+    ['深空求索', '黑洞里头有什么？', '你上周排队的那条请求。', 10],
+    ['猫有九命', '你怎么还剩一滴血就往前冲？', '借条命，明天还你。', 9],
+    ['交叉审稿', '这句我建议删掉。', '那是标题。', 6],
+    ['开源宇宙', '你说宇宙是开源的，仓库呢？', '刚才还在，作者把我拉黑了。', 7],
+    ['省流版', '我把你的发言总结成了一个字。', '赢？', 11],
+  ],
+  [
+    ['雾中来信', '能见度只剩三米了。', '借我一片冰晶，让灯光多拐几个弯。', 1],
+    ['外卖到了', '豆包，你带饭了吗？', '我带的是信！别拆我包！', 5],
+    ['追光游戏', '那个红点是给我的吗？', '等等，那是给首领的标记！', 3],
+    ['已读未回', '我还在想怎么回那封信。', '那我先把「正在输入」送过去。', 13],
+    ['万家灯火', '你的灯能开源吗？', '拿去点吧，我这盏又不会灭。', 8],
+    ['月光校准', '今晚找不到北极星。', '把月亮借我，一晚就还。', 12],
+    ['代为润色', '豆包，帮我把「你完了」说得委婉点。', '亲，您已抵达本次旅程的终点。', 14],
+  ],
+];
+newPartners.forEach((list, i) => list.forEach(([title, a, b, bonus], j) => {
+  pairs.push([j, i + 6]);
+  duo.push([title, a, b, duo[bonus][3]]);
+  bondBonus.push(bonus);
+}));
 const pairOf = (a, b) => pairs.findIndex((p) => p.includes(a) && p.includes(b));
+// Use the player's selected enemy first. A boolean on the live enemy rather
+// than a reference in the timer keeps the mark intact after save/restore.
+function lightBeacon() {
+  let best = null;
+  for (const e of r.en) {
+    e.beacon = false;
+    if (e.dead || e.hp <= 0) continue;
+    if (!best || e.max > best.max) best = e;
+  }
+  if (r.target && !r.target.dead && r.target.hp > 0) best = r.target;
+  if (best) best.beacon = true;
+  return best;
+}
 const pools = [
   ['暴击', '#ff96bc', '暴击率 +8%', '暴击时追加 65% 攻击伤害'],
   ['连击', '#7debf9', '攻速 +15%', '普攻追加一发 55% 追击'],
@@ -3645,6 +3767,18 @@ const personal = [
     ['月之暗面', 2, '施法后隐身无敌 2 秒'],
     ['稍后读', 1, '光束命中后普攻加速 60%，持续 4 秒'],
   ],
+  [
+    ['最后一句', 3, '第四击额外造成 180% 攻击伤害'],
+    ['已读不回', 2, '施法重置闪避，连击中闪避可在末击时获得 1 层护盾'],
+    ['火力全开', 1, '第四击后普攻加速 60%，持续 3 秒'],
+    ['一条群嘲', 2, '每次连击命中至少 2 个目标时回复 4 生命'],
+  ],
+  [
+    ['长明灯芯', 3, '追问小灯持续时间增加 2 秒'],
+    ['照出弱点', 0, '追击首领或精英时额外造成 45% 攻击伤害'],
+    ['送达回执', 2, '击杀带有灯火的目标时回复 9 生命'],
+    ['连续追问', 1, '同一次施法中，每第 4 次追击对全场追加 160% 攻击伤害'],
+  ],
 ];
 personal.forEach((a, h) => a.forEach(([n, t, d], i) => add('u' + h + i, t, n, d, 1, h)));
 const relics = [
@@ -3660,12 +3794,12 @@ const relics = [
 ];
 const count = (id) => r?.lv[id] || 0,
   has = (i) => !!r?.relics.includes(i),
-  link = (i) => r?.pair === i,
+  link = (i) => bondBonus[r?.pair] === i,
   heroBy = (i) => heroes[i];
 const endings = [
-  ['标准答案', '你拆掉了塔顶的总开关。街道重新亮起来。有人问明天会不会下雨，六个窗口给了七种回答。'],
+  ['标准答案', '你拆掉了塔顶的总开关。街道重新亮起来。有人问明天会不会下雨，八个窗口给了九种回答。'],
   ['开源黎明', '你和搭档把塔的密钥上传到了公共仓库。天亮之前，第一条合并请求来自那只终于学会骑车的鹈鹕。'],
-  ['全员干杯', '你带着三份以上的悬赏记录和搭档回到地面。六个人开了一间深夜食堂，一碗米饭，永久免费。'],
+  ['全员干杯', '你带着三份以上的悬赏记录和搭档回到地面。八个人开了一间深夜食堂，一碗米饭，永久免费。'],
   ['人类接管', '最高难度下，你让塔交还最后的决定权。屏幕上只剩一条提示。请人类输入自己的答案。'],
 ];
 
@@ -3835,7 +3969,7 @@ function trackFooting(dt, dx, dy) {
   const dash = r.rollTime > 0;
   const speed = d && !dash && !r.air ? Math.min(1, d / (135 * dt)) : 0;
   if (speed) {
-    m.stride += d / [64, 55, 53, 60, 67, 56][hero.i];
+    m.stride += d / [64, 55, 53, 60, 67, 56, 54, 62][hero.i];
     m.vx = dx / d;
     m.vy = dy / d;
   }
@@ -3870,6 +4004,11 @@ function bodySize(e) {
   return e.boss ? 57 : e.cap ? 43 : e.fake ? 20 : e.t === '自爆' ? 30 + Math.min(10, e.age * 3) : 31;
 }
 
+function heroFace(i) {
+  if (i < 6) return '--y:'+i*20+'%;background-position:0 '+i*20+'%';
+  return 'background:var(--persons2) 0 '+(i-6)*100+'% / 600% 200% no-repeat';
+}
+
 // Pivots and contours use the original 240 (hero) / normalized 160 (foe) atlas grid.
 // Cache cropped transparent parts, never whole rendered animation frames.
 const joints = (() => {
@@ -3887,17 +4026,19 @@ const joints = (() => {
   }
   function rig(index, pose, cuts) {
     const person = pose != null;
-    const key = person ? index * 6 + pose : 40 + index;
+    // Negative keys keep enemy parts distinct as the hero roster grows.
+    const key = person ? index * 6 + pose : -1 - index;
     if (cache.has(key)) return cache.get(key);
     const large = !person && index >= 21;
-    const tex = person ? img.persons : large ? img.more : img.monsters;
+    const extra = person && index >= 6;
+    const tex = person ? (extra ? img.persons2 : img.persons) : large ? img.more : img.monsters;
     if (!tex.naturalWidth) return null;
     const n = person ? 240 : 160, dpi = large ? 1.5 : 1;
     const src = surface(n * dpi, n * dpi);
     const c = src.getContext('2d');
     const cols = person ? 6 : large ? 4 : 7;
-    const k = person ? index * 6 + pose : large ? index - 21 : index;
-    const w = tex.naturalWidth / cols, h = tex.naturalHeight / (person ? 6 : large ? 4 : 3);
+    const k = person ? (extra ? index - 6 : index) * 6 + pose : large ? index - 21 : index;
+    const w = tex.naturalWidth / cols, h = tex.naturalHeight / (extra ? 2 : person ? 6 : large ? 4 : 3);
     c.scale(dpi, dpi);
     c.drawImage(tex, (k % cols) * w + 1, Math.floor(k / cols) * h + 1, w - 2, h - 2, 0, 0, n, n);
     if (!person && index === 8) c.clearRect(0, 103, 5, 57);
@@ -4045,6 +4186,28 @@ const actors = (() => {
       castLegs:[63,187,94,208,129,215,158,196,195,240,32,240],
       coat:'#472c55',skin:'#543448',trim:'#201631',stride:1,
     },
+    { // Grok · ponytail, star earring and biker jacket
+      hip:[142,173], castHip:[119,181],
+      arm:[137,129, 146,118,159,115,179,109,196,98,209,98,209,133,181,143,139,143],
+      hand:[201,119], hair:[85,67, 71,50,37,45,19,115,35,166,86,158,101,128,110,108,106,85,98,74],
+      wing:[114,88, 106,95,113,102,122,98,120,92],
+      sleeve:[125,119, 111,116,93,151,89,181,111,184,114,168,115,156,123,153,133,125],
+      feet:[117,199,109,237, 154,199,160,237],
+      legs:[[120,171,141,175,139,188,131,240,88,240,95,201,113,183],[146,175,164,174,171,198,194,240,136,240,140,189]],
+      castLegs:[90,172,110,184,133,185,153,168,172,184,195,240,36,240,47,195],
+      coat:'#292334', skin:'#604454', trim:'#151528', stride:1.06,
+    },
+    { // 豆包 · scarf, lantern and coat sleeve
+      hip:[138,182], castHip:[119,185],
+      arm:[145,122, 153,108,170,100,186,98,193,85,208,85,208,129,193,132,183,141,143,138],
+      hand:[199,112], hair:[107,102, 85,86,37,83,29,121,83,149,93,131,109,119,100,115],
+      wing:[116,159, 101,166,100,183,112,192,127,183,127,168],
+      sleeve:[125,114, 107,120,96,129,83,151,85,158,103,171,109,158,118,160,135,117],
+      feet:[118,202,111,237, 156,202,162,237],
+      legs:[[111,191,127,183,138,186,135,240,89,240,97,199],[146,185,169,184,177,200,187,240,136,240,139,192]],
+      castLegs:[62,189,81,195,119,201,143,193,158,171,178,171,188,240,17,240,27,203],
+      coat:'#d5a080', skin:'#75444d', trim:'#281935', stride:0.98,
+    },
   ];
   // Keep the sleeve visually attached even when the elbow leads the torso.
   for (const s of styles) {
@@ -4055,7 +4218,10 @@ const actors = (() => {
       const points = s.legs[i];
       if (points.length) s.walk.push(['leg'+i, s.feet[4*i], s.feet[4*i+1], points]);
     }
-    s.attack = [cut('hand',s.arm),['spark',221,111,[191,0,240,0,240,185,196,185,196,86,191,71]],['feet',...s.castHip,s.castLegs]];
+    const spark = s === styles[6] || s === styles[7]
+      ? [206,76,240,76,240,149,206,149]
+      : [191,0,240,0,240,185,196,185,196,86,191,71];
+    s.attack = [cut('hand',s.arm),['spark',221,111,spark],['feet',...s.castHip,s.castLegs]];
   }
   styles[0].attack.unshift(['boot',131,201,[120,199,138,196,166,240,130,240,130,221]]);
   styles[0].walk.push(['train',146,170,[117,193,144,170,165,166,191,201,196,240,107,240]]);
@@ -4087,7 +4253,7 @@ const actors = (() => {
       const leg = s===styles[0] ? rig(0,5,s.attack).boot : parts['leg'+j];
       const [kx, ky, fx, fy] = s.feet.slice(4*j,4*j+4);
       const dx = kneeX-x;
-      const stocking = s===styles[2]||s===styles[5]||s===styles[3];
+      const stocking = s===styles[2]||s===styles[5]||s===styles[3]||s===styles[6]||s===styles[7];
       line(x,-3,kneeX,kneeY,width+7,s.trim);
       line(x,-3,kneeX,kneeY,width+2,stocking?'#4a304c':'#df9d97');
       line(x+1,1,kneeX+2,kneeY,width-2,stocking?'#653852':'#ffd7c4');
@@ -4098,6 +4264,7 @@ const actors = (() => {
         line(x+0.66*dx+3,kneeY*0.66,kneeX+3,kneeY+2,10,'#492b53');
       }
       line(kneeX,kneeY,kneeX+0.34*(ankleX-kneeX),kneeY+0.35*(ankleY-kneeY),17,s.trim);
+      if (s===styles[6]) line(kneeX,kneeY-3,kneeX+0.35*(ankleX-kneeX),kneeY+0.35*(ankleY-kneeY),13,s.skin);
       const a0 = Math.atan2(ankleY-kneeY, ankleX-kneeX) - Math.atan2(fy-ky, fx-kx);
       if (leg) {
         ctx.save();
@@ -4128,12 +4295,37 @@ const actors = (() => {
     ctx.restore();
   }
   function sigil(i, age, c) {
-    const u = clamp(age / [0.65,0.8,0.52,0.94,0.72,0.48][i],0,1);
+    const u = clamp(age / [0.65,0.8,0.52,0.94,0.72,0.48,0.95,0.8][i],0,1);
     if (u >= 1 || u < 0) return;
     ctx.save();
-    ctx.globalAlpha *= 1 - ease((u-0.62)/0.38);
+    ctx.globalAlpha *= i===6 ? 1-ease((u-0.92)/0.08) : 1-ease((u-0.62)/0.38);
     const a = u*tau;
-    if (i === 5) {
+    if (i === 6) {
+      // A tilted accretion disc tightens on the first three hits and flares on the last.
+      const last = age >= 0.84, phase = (age % 0.28) / 0.28;
+      const size = last ? 113 + phase * 145 : 134 - 24 * phase;
+      ctx.rotate(-0.46);
+      oval(0,0,size * 0.73,size * 0.73,'#090818bb');
+      for (const [rad,ratio,width,col] of [[size*0.73,1,4,c],[size,0.32,6,'#ea802f'],[size+8,0.32,3,'#fff1af']]) {
+        ctx.beginPath();
+        ctx.ellipse(0,0,rad,rad*ratio,0,0,tau);
+        ctx.lineWidth=width;
+        ctx.strokeStyle=col;
+        ctx.stroke();
+      }
+      for (let j=0; j<4; j++) {
+        const t = a * 1.4 + j * tau / 4;
+        star(Math.cos(t)*size,Math.sin(t)*size*0.32,12+8*(1-phase),j%2?c:'#fff');
+      }
+    } else if (i === 7) {
+      ctx.rotate(0.35 * a);
+      for(let j = 0; j < 8; j++) {
+        const rad = 95 + 46 * Math.sin(Math.PI * u);
+        ctx.rotate(Math.PI / 4);
+        star(rad,0,j%2?10:23,j%2?c:'#ffdc75');
+        star(rad,0,7,'#fff');
+      }
+    } else if (i === 5) {
       // A thin crescent sweeps in the same direction as the cast.
       ctx.rotate(-2.4 + 4.3*ease(u*1.45));
       ctx.fillStyle = '#fff3b9';
@@ -4202,6 +4394,11 @@ const actors = (() => {
     if(p.train) draw(p.train,run*0.03,0,0,1,1,flash);
     if(idle && i===3) oval(112,158,18,26,'#9f3b28',0.52);
     if(idle && i===0) oval(109,147,14,26,'#acb2e3',0.46);
+    if(idle && i===6) {
+      oval(125,138,9,19,'#241e2b',0.3);
+      oval(96,84,7,11,'#171627');
+    }
+    if(idle && i===7) oval(121,138,10,19,'#ac7959',0.49);
     if(attack && i===1 && run>0.16) {
       line(47,205,76,185,19,'#26336a');
       line(48,206,76,188,14,'#c6d4fd');
@@ -4215,7 +4412,7 @@ const actors = (() => {
     }
     else for (let j=0; j<2; j++) draw(p['leg'+j],0,0,0,1,1,flash);
     if (idle) {
-      const lag = 0.052*sway + run*0.085*travel + swing*0.091;
+      const lag = (0.052*sway + run*0.085*travel + swing*0.091) * (i===6 ? 0.78 : 1);
       draw(p.hair,lag,-swing*2,Math.sin(time*4)*2,1.025,1.01,flash);
       const wing = i===0 ? Math.sin(6*time)*0.16 + run*0.21 : i===2 ? -lag*0.75 : i===1 ? lag*0.71 : 0.043*sway+0.1*swing;
       if(i<3||i===5) draw(p.wing,wing,0,0,1.03,1.015,flash);
@@ -4224,11 +4421,11 @@ const actors = (() => {
         draw(p.hem,run*0.068*Math.sin(phase),-run*4,-run*(10+6*Math.cos(phase*2)),1.03,1,flash);
       }
       draw(p.body,0,0,0,1,1,flash);
-      if(i===3||i===4) draw(p.wing,wing,0,sway*2,1.02,1.025,flash);
+      if(i===3||i===4||i===6||i===7) draw(p.wing,i===7 ? -2.1*wing : wing,0,sway*2,1.02,1.025,flash);
       const arm = 0.041*sway + (Math.cos(phase-0.24)*-0.35-0.07)*run - ready*0.19;
       draw(p.sleeve,arm,0,-run*2,1.05,1.04,flash);
     } else {
-      const reach = [0.35,0.12,0.2,0.16,0.14,0.21][i];
+      const reach = [0.35,0.12,0.2,0.16,0.14,0.21,0.22,0.16][i];
       const arm = clamp(angle*0.69+reach,-0.58,0.63) + 0.09 - 0.25*pulse;
       const [ax,ay] = s.arm, [hx,hy] = s.hand;
       const dx = 4*pulse, dy = -3*pulse;
@@ -4296,7 +4493,7 @@ const actors = (() => {
     const castAge = m.cast ? t-m.cast.t : Infinity;
     const shotAge = m.shot ? t-m.shot.t : Infinity;
     const afterDash = m.lastDash!=null ? t-m.lastDash : Infinity;
-    const casting = castAge < [0.66,0.79,0.51,0.91,0.66,0.44][i];
+    const casting = castAge < [0.66,0.79,0.51,0.91,0.66,0.44,0.95,0.8][i];
     const aiming = shotAge < 0.155 || casting;
     const aim = casting ? m.cast : m.shot;
     const next = r.maze ? r.gun.attack : r.atk;
@@ -4356,6 +4553,20 @@ const actors = (() => {
             pose = castAge<0.095 ? 2 : castAge<0.32 ? 5 : 4;
             pitch = -0.96+ease((castAge-0.085)/0.22)*1.6;
             tilt += Math.sin(castAge*12)*0.16;
+            break;
+          case 6:
+            pulse = 1 - ease(castAge % 0.28 / 0.22);
+            // Jump on the third hit, landing into the finisher.
+            pose = castAge < 0.56 || castAge >= 0.84 ? 5 : castAge < 0.7 ? 3 : 4;
+            if (pose !== 5) lift -= 22 * Math.sin(Math.PI * (castAge-0.56) / 0.28);
+            sy -= 0.065*pulse;
+            tilt += 0.09 * Math.cos(tau * castAge / 0.56);
+            break;
+          case 7:
+            pose = castAge < 0.12 ? 3 : castAge < 0.27 ? 4 : 5;
+            pulse = Math.sin(Math.PI * castAge / 0.8);
+            lift -= 18*pulse;
+            tilt -= 0.11*pulse;
             break;
         }
       }
@@ -4424,6 +4635,530 @@ const actors = (() => {
   }
   return { player, companion, trail };
 })();
+
+// Shared drawing primitives for the fifth act. Coordinates are relative to
+// each joint. No animation advances here, including in portraits and replays.
+const { drawRiftBoss, mazeDrawBossParts } = (() => {
+  const tau = Math.PI * 2, ink = '#180e38', gold = '#ffce4e', light = '#fff5bf';
+  function painter(c) {
+    // A pair is a vertex, six values are a cubic segment.
+    function path(fill, edge, width, x, y, ...points) {
+      c.beginPath();
+      c.moveTo(x, y);
+      for (let i = 0; i < points.length;) {
+        if (Array.isArray(points[i])) c.bezierCurveTo(...points[i++]);
+        else c.lineTo(points[i++], points[i++]);
+      }
+      if (fill) {
+        c.closePath();
+        c.fillStyle = fill;
+        c.fill();
+      }
+      if (width) {
+        c.strokeStyle = edge;
+        c.lineWidth = width;
+        c.stroke();
+      }
+    }
+    function disc(x, y, w, h, color, width = 0, edge = ink, tilt = 0) {
+      c.beginPath();
+      c.ellipse(x, y, w, h, tilt, 0, tau);
+      c.fillStyle = color;
+      c.fill();
+      if (width) {
+        c.lineWidth = width;
+        c.strokeStyle = edge;
+        c.stroke();
+      }
+    }
+    const shape = (color, ...p) => path(color, ink, 3.6, ...p);
+    const fill = (color, ...p) => path(color, '', 0, ...p);
+    const line = (color, width, ...p) => path(null, color, width, ...p);
+    const glint = (x, y, s, color = '#fff') =>
+      fill(color, x, y-s, x+s*0.2, y-s*0.2, x+s, y, x+s*0.2, y+s*0.2,
+        x, y+s, x-s*0.2, y+s*0.2, x-s, y, x-s*0.2, y-s*0.2);
+    return { c, disc, shape, fill, line, glint };
+  }
+
+  function ray({c, shape, fill, line, disc, glint}, e, a, wave) {
+    const glow = a.hot ? '#ff89cd' : '#64fff7';
+    const steel = a.hot ? '#7435ae' : '#3267c6';
+    const tail = Math.sin(wave*0.81)*19;
+    const push = 9*a.load - 11*a.release - 14*a.rush;
+    const broken = e.parts && !e.parts[0].hp;
+    if (!broken) {
+      const spine = [-37,52,tail+46,49,tail+14,68];
+      line(ink, 9, 0, 20, spine);
+      line(glow, 4, 0, 20, spine);
+      shape(steel, tail+16,60, tail+21,70, tail+4,74);
+      glint(tail+13,68,7,glow);
+    }
+    for (const side of [-1, 1]) {
+      c.save();
+      c.scale(side,1);
+      // The fin root rolls before the wingtip follows through.
+      const end = -43 + 15*Math.sin(wave-0.7+side*0.2) - push;
+      const bend = 13*Math.sin(wave+0.54) + push*0.4;
+      shape(steel, 9,-24, [43,-11+bend,60,end+11,75,end],
+        [67,end+47,46,17+bend,41,38], 28,28, 20,42, 5,17);
+      fill('#191c65', 12,2, [42,14+bend,56,end+30,68,end+17],
+        [50,11+bend,43,14+bend,40,33], 28,23, 21,35);
+      fill(glow, 21,-17, [40,-12+bend,61,end+11,71,end+6],
+        60,end+20, 45,-3+bend, 27,-8+bend);
+      fill('#ffffff', 29,-15+bend*0.5, 46,-14+bend, 39,-10+bend);
+      line(glow, 2.5, 16,9, 30,13+bend*0.5, 45,6+bend, 48,-1+bend);
+      disc(46,5+bend,3.5,3.5,glow);
+      disc(39,19+bend*0.4,2,2,glow);
+      // Forward horns bend back while charging.
+      c.translate(15,-18);
+      c.rotate(a.load*0.23 - a.release*0.17);
+      shape(steel,-6,0, 0,-12, [12,-15,14,-30,9,-43],
+        [33,-33,23,-3,11,7]);
+      fill(glow,10,-8, [20,-16,21,-23,14,-36], [25,-24,22,-15,17,-10]);
+      c.restore();
+    }
+    shape('#151949', 0,-39, 23,-23, 29,0, 20,15, 13,29, 0,39,
+      -13,29, -20,15, -29,0, -23,-23);
+    fill(steel,-26,-4, -20,-21, 0,-36, 20,-21, 26,-4, 14,-10, 0,2, -14,-10);
+    fill('#7fbeff',-15,-23, 0,-36, 18,-21, 0,-28);
+    fill(glow,0,-30, 8,-19, 0,-11, -8,-19);
+    glint(0,-19,7);
+    for (const side of [-1, 1]) {
+      c.save();
+      c.scale(side,1);
+      fill(glow,5,6, 24,-4, [23,11,13,17,5,6]);
+      disc(13,6,2.2,5,ink);
+      disc(11,3,1.8,1.8,'#fff');
+      line(steel,3.7,3,19,13,16);
+      line(glow,2,3,25,10,22);
+      c.restore();
+    }
+    if (a.rush || a.release > 0.5) glint(0,-21,18,glow);
+  }
+
+  function puppeteer({c, shape, fill, line, disc, glint}, e, a, wave) {
+    const red = a.hot ? '#ff3f49' : '#e72a72';
+    const pink = a.hot ? '#ffac55' : '#ff94c9';
+    const wink = Math.sin(wave);
+    for (const side of [-1, 1]) {
+      c.save();
+      c.scale(side,1);
+      const broken = e.parts && !e.parts[side < 0 ? 0 : 1].hp;
+      const lift = 5*Math.sin(wave+side) - 14*a.load + 10*a.release + 6*a.impact;
+      const x = 54 - 7*a.load + 5*a.release;
+      const y = -6 + lift + (broken ? 9 : 0);
+      // Jointed porcelain arms carry actual marionettes until a spool breaks.
+      line(ink, 14, 16,11, 32,24, x,y);
+      line('#913456', 8, 16,11, 32,24, x,y);
+      disc(32,24,7,7,gold,3);
+      line(ink, 8, x-14,y+3, x+14,y-3);
+      line(gold, 3, x-14,y+3, x+14,y-3);
+      if (!broken) {
+        const d = 6*Math.sin(wave-0.5+side);
+        const h = 42 + 0.55*lift;
+        line(light,1.8, x-12,y+3, x+d-8,h+8);
+        line(light,1.8, x+11,y-3, x+d+8,h+6);
+        disc(x+d,h+7,9,11,'#81388f',3);
+        disc(x+d,h,10,10,light,3);
+        disc(x+d-3,h,2,4,ink);
+        disc(x+d+3,h,2,4,ink);
+      } else line('#ffe5c3',1.9, x+9,y-2, x+11,y+11, x+5,y+17);
+      disc(x,y-3,9,8,'#ffebc9',3);
+      for (let i=-1; i<=1; i++) disc(x+i*5,y+1,3.1,5,'#fff1d6',1.3);
+      c.restore();
+    }
+    shape('#7530a4',-19,6, 19,6, 20,34, 32,56, 17,52, 10,62, 0,55, -18,63, -29,54, -18,32);
+    fill(red,-14,14, 10,13, -9,53, -24,54, -15,37);
+    shape(red,-26,11, -15,32, 0,23, 14,32, 26,11);
+    disc(0,28,6,6,gold,2.8);
+    disc(0,27,3,3,light);
+    c.save();
+    c.rotate(wink*0.08 - 0.15*a.load + 0.23*a.release);
+    for (const side of [-1,1]) {
+      c.save();
+      c.scale(side,1);
+      const y = -34+5*Math.sin(wave+side)+4*a.release;
+      shape(side < 0 ? red : '#8033b3', -8,-28,
+        [14,-87,56,-64,62,y], [41,y-14,35,-28,28,-16]);
+      fill(side < 0 ? pink : '#ca82fb', 6,-38, [21,-68,50,-59,55,y-11],
+        [43,y-19,29,-55,25,-39], 20,-46);
+      disc(61,y,8,8,gold,3);
+      glint(60,y-2,6);
+      c.restore();
+    }
+    disc(0,-12,35,33,'#661547',4);
+    shape('#ffe8cc', -31,-22, 0,-27, 31,-22, 27,0,
+      [18,23,-18,22,-27,0]);
+    fill('#321530',0,-25, 29,-21, 24,-1, [19,11,12,14,0,15]);
+    fill(red,-21,-13, -12,-22, -5,-11, -13,2);
+    disc(-13,-10,4.8,7,ink);
+    disc(-14,-13,2,2,'#fff');
+    glint(13,-10,11,light);
+    line(ink,3,-10,3, [-7,8,-2,9,2,8]);
+    line(light,2.5,0,8, [5,8,9,5,11,0]);
+    shape(gold,-8,-25, 0,-38, 8,-25, 0,-16);
+    glint(0,-26,6);
+    c.restore();
+  }
+
+  function judge({c, shape, fill, line, disc, glint}, e, a, wave) {
+    const final = e.finalAt != null, amber = final ? '#ff4c36' : a.hot ? '#ff8025' : gold;
+    const paper = final ? '#ffba72' : '#fff2cf', fire = a.hot ? '#ffece4' : '#ff513c';
+    const beat = Math.sin(wave);
+    disc(0,-12,47,47,'#371438',4,ink);
+    disc(0,-12,44,44,'#38173f',3.5,amber);
+    for (let i=0; i<20; i++) {
+      const t = i*tau/20 + e.age*(final ? -1.5 : 0.42);
+      const d = i%5 ? 41 : 51;
+      line(amber,i%5 ? 2.4 : 4,36*Math.cos(t),36*Math.sin(t)-12,d*Math.cos(t),d*Math.sin(t)-12);
+    }
+    for (const side of [-1,1]) {
+      c.save();
+      c.scale(side,1);
+      c.translate(22,13);
+      // Splayed quills fold down on the actual strike beats.
+      const impact = Math.max(a.release, a.impact);
+      c.rotate(0.12*beat - 0.19*a.load + 0.31*impact);
+      for (let j=0; j<3; j++) {
+        c.save();
+        c.rotate(0.42*j);
+        const h = -49+6*j+4*Math.sin(wave+j*0.74);
+        shape(j===0 ? amber : paper, -3,1, [8,-26,39,h+16,48,h],
+          45,h+22, 35,h+32, 40,h+31, [29,12,14,12,0,15]);
+        fill(j ? '#cf8239' : '#dd4d1e', 1,9, 42,h+13, 34,h+26, 18,7);
+        c.restore();
+      }
+      c.restore();
+    }
+    shape('#491b43',-29,-11,-19,29,0,50,19,29,29,-11);
+    for (const side of [-1,1]) {
+      c.save();
+      c.scale(side,1);
+      shape(amber,-3,-27, 23,-29, 38,-41, 32,-13, 35,-10, 25,9, 9,16, -3,3);
+      fill(paper,0,-20, 25,-21, 31,-30, 27,-9, 23,3, 10,10, 0,2);
+      fill(ink,1,-5, 29,-19, 23,-2, 14,5);
+      disc(15,-6,5.4,5.4,fire);
+      glint(15,-6,4,light);
+      c.restore();
+    }
+    shape(amber, -20,-26, -26,-54, -10,-43,0,-68,10,-43,26,-54,20,-26,0,-14);
+    fill(light,-17,-31,-20,-43,-9,-35, 0,-58, 9,-35,20,-43,17,-31,0,-21);
+    shape('#e54338',-7,-32, 0,-44,7,-32,0,-22);
+    glint(0,-34,6);
+    shape(amber,-7,1, 0,-8,7,1,0,19);
+    c.save();
+    c.translate(0, 35 - a.load*7 + a.release*5);
+    // Open illuminated manuscript.
+    shape('#8c243c',-43,-10,0,-4,43,-10,40,24,0,31,-40,24);
+    for (const side of [-1,1]) {
+      c.save();
+      c.scale(side,1);
+      shape(paper,0,-1, [10,-13,22,-10,38,-13],35,19, [16,19,10,19,0,27]);
+      for (let j=0; j<3; j++) line('#b76e33',2.5,9,3+j*6,30,-1+j*6);
+      c.restore();
+    }
+    if (!e.parts || e.parts[0].hp) {
+      disc(0,16,10,10,'#c32142',3,amber);
+      glint(0,16,7,light);
+    }
+    c.restore();
+  }
+
+  function drawRiftBoss(c, id, x, y, size, e={age:0}, actions={}, left=true) {
+    const a = { load:0, release:0, flash:0, rush:0, heat:0, impact:0, exit:0, ...actions };
+    const wave = e.age * (a.hot ? 6.5 : 4.6);
+    const art = painter(c);
+    c.save();
+    c.lineJoin = c.lineCap = 'round';
+    c.translate(x,y);
+    c.scale((left ? 1 : -1)*size/160,size/160);
+    if (a.exit) {
+      c.rotate(a.exit);
+      c.scale(1-a.exit*0.7,1-a.exit*0.84);
+    }
+    c.translate(4*a.flash, Math.sin(wave)*3 + 6*a.load - 8*a.release);
+    c.rotate(0.032*Math.sin(wave*0.5) + 0.08*a.flash);
+    if (id===37) ray(art,e,a,wave);
+    if (id===38) puppeteer(art,e,a,wave);
+    if (id===39) judge(art,e,a,wave);
+    if (a.flash) {
+      c.globalAlpha *= a.flash;
+      art.glint(-16,-4,33);
+      art.glint(27,8,18);
+    }
+    c.restore();
+  }
+
+  function mazeDrawBossParts(c, e) {
+    const {disc, line, shape, glint} = painter(c);
+    c.save();
+    c.lineJoin = c.lineCap = 'round';
+    let prev;
+    for (const p of e.memory || []) {
+      if (prev) line('#73fff960',1.5,prev.x,prev.y,p.x,p.y);
+      disc(p.x,p.y,6,6,'#7df4ff39',1.2,'#73fff9');
+      disc(p.x,p.y,2,2,'#effffc');
+      prev = p;
+    }
+    for (const p of e.parts) {
+      if (!p.hp) continue;
+      const dx = p.x-e.x, dy = p.y-e.y;
+      const drift = 9*Math.sin(e.age*4);
+      line(e.c+'83', 1.7, e.x,e.y,
+        [e.x+dx*0.3,e.y+dy*0.3-drift,p.x-dx*0.3,p.y-dy*0.3+drift,p.x,p.y]);
+      c.save();
+      c.translate(p.x,p.y);
+      const flash = e.age-(p.hitAt ?? -1) < 0.16;
+      const edge = flash ? '#fff' : gold;
+      disc(0,0,17,17,flash ? '#875552' : '#1c1643',1.7,edge);
+      for (let j=0; j<4; j++) {
+        line(edge,2.2,-17,-11,-17,-17,-11,-17);
+        c.rotate(tau/4);
+      }
+      if (e.id===19) {
+        disc(0,0,12,12,'#7b2537',1.8,'#ffedaf');
+        c.save();
+        c.rotate(Math.floor(e.age*5)*tau/12);
+        line('#fff',2,0,-10,0,3);
+        disc(0,0,3,3,gold);
+        c.restore();
+      } else if (e.id===37) {
+        shape(e.c,0,-13,10,0,0,13,-10,0);
+        glint(-2,-2,8);
+      } else if (e.id===38) {
+        disc(0,0,7,10,e.c);
+        for (let j=-1; j<=1; j++) line(light,1.2,-6,j*4+1,6,j*4-1);
+        for (const s of [-1,1]) line(gold,3.6,-9,9*s,9,9*s);
+      } else {
+        disc(0,0,10,10,'#c32142',2,gold);
+        glint(0,0,8,light);
+      }
+      for (let i=0; i<p.max; i++) {
+        const x = (i-(p.max-1)/2)*11;
+        line(ink,6,x-3,22,x+3,22);
+        line(i < p.hp ? light : '#69516a',3.4,x-3,22,x+3,22);
+      }
+      c.font = 'bold 11px sans-serif';
+      c.textAlign = 'center';
+      c.lineWidth = 3;
+      c.strokeStyle = ink;
+      c.fillStyle = light;
+      c.strokeText(p.name,0,-23);
+      c.fillText(p.name,0,-23);
+      c.restore();
+    }
+    c.restore();
+  }
+  return { drawRiftBoss, mazeDrawBossParts };
+})();
+
+// The summit cast shares a 100-unit baseline and the regular creature animation clock.
+// This also draws portraits without depending on a live run or the sprite atlas.
+function drawSummitFoe(g, id, x, y, size, time = 0, foe = null, flip = false, motion = {}) {
+  const { load = 0, release = 0, exit = 0, flash = 0, heat = 0 } = motion;
+  const hot = foe?.phase === 2 || motion.hot;
+  const beat = time * (hot ? 6.3 : 4.5), bob = Math.sin(beat);
+  const tau = Math.PI * 2, dark = '#200e36', gold = '#ffbd40', lemon = '#fff69b', white = '#fffdf5';
+  const paint = (fill, stroke, w = 3) => {
+    if (fill) {
+      g.fillStyle = flash > 0.55 && fill !== dark ? '#ffecf7' : fill;
+      g.fill();
+    }
+    if (stroke) {
+      g.lineWidth = w;
+      g.strokeStyle = stroke;
+      g.stroke();
+    }
+  };
+  const path = (pts, fill, stroke = dark, w) => {
+    g.beginPath();
+    g.moveTo(pts[0], pts[1]);
+    for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i+1]);
+    if (fill) g.closePath();
+    paint(fill, stroke, w);
+  };
+  const line = (c, w, ...pts) => path(pts, null, c, w);
+  const oval = (x, y, a, b, c, border = dark, rot = 0, w = 3) => {
+    g.beginPath();
+    g.ellipse(x, y, a, b, rot, 0, tau);
+    paint(c, border, w);
+  };
+  const both = fn => {
+    for (const sign of [-1, 1]) {
+      g.save();
+      g.scale(sign, 1);
+      fn(sign);
+      g.restore();
+    }
+  };
+  const star = (x, y, v, c) =>
+    path([x,y-v,x+v*.25,y-v*.25,x+v,y,x+v*.25,y+v*.25,x,y+v,x-v*.25,y+v*.25,x-v,y,x-v*.25,y-v*.25], c, null);
+  const coin = (x, y, s) => {
+    oval(x, y, s, s, gold, dark, 0, 2);
+    oval(x, y, s*.63, s*.63, '#ff922b', lemon, 0, 1.7);
+    line(lemon, s*.24, x,y-s*.35,x,y+s*.35);
+  };
+  const eyes = (cx, y, d, color, angry = true) => {
+    g.save();
+    g.translate(cx,y);
+    both(() => {
+      const h = Math.cos(time * 2.11 + id) > 0.988 ? 0.85 : d * 0.59;
+      oval(d, 0, d*.73, h, color, dark, angry ? -0.28 : 0, 2.3);
+      if (h > 1) {
+        oval(d*.88, -0.2, d*.27, h*.82, dark, null);
+        oval(d*.88+1, -h*.35, 1.15, 1.15, white, null);
+      }
+      if (angry) line(dark, 3.8, d*.25,-1,d*1.74,-d*.72);
+    });
+    g.restore();
+  };
+  g.save();
+  g.lineJoin = g.lineCap = 'round';
+  g.translate(x, y);
+  g.scale((flip ? -1 : 1) * size / 100, size / 100);
+  g.rotate(-exit*.97 + release*.055 - flash*.045);
+  g.translate(-2*load + release*5, -49 + bob*2 + 4*load - 4*release);
+  const stretch = 1 - .1*load + .062*release + .06*heat;
+  g.scale(1.01 / stretch, stretch * (1 - .42*exit));
+  if (id === 40) {
+    // Bellows breathe in before each volley, then thrust two independent fists.
+    const coal = hot ? '#ba1851' : '#88304b', iron = hot ? '#ff4774' : '#ec4a32';
+    both(s => {
+      const flick = Math.sin(beat*2+s)*5;
+      path([9,-14,11,-34,19,-27,26,-42+flick,30,-30,39,-34,33,-9], '#ff6421');
+      path([19,-14,25,-30+flick,28,-21,35,-25,29,-11], '#ffea67', null);
+      path([6,27,24,25,35,37,33,43,8,43], coal);
+      line(iron,3,15,37,27,37);
+    });
+    path([-29,-22,0,-31,29,-22,34,20,23,34,-23,34,-34,20], iron);
+    path([-29,-16,-16,-22,-20,22,22,22,26,-14,33,21,24,33,-23,33,-33,20], coal, null);
+    path([-30,-20,-20,-28,-4,-29,0,-40,8,-42,10,-27,26,-24,31,-14,1,-19], gold);
+    path([-23,10,-17,3,17,3,23,10,18,24,-18,24], '#ff7528');
+    path([-15,19,-11,10,-6,15,0,5,6,15,12,9,16,19], lemon, null);
+    for (const dx of [-13,-4,5,14]) line(dark,3,dx,5,dx,22);
+    eyes(2,-7,11, hot ? lemon : white);
+    both(s => {
+      g.translate(33+release*5,9 + s*4*bob - 11*load + 8*release);
+      g.rotate(.26 - load*.35 + release*.28);
+      oval(0,0,13,15,coal);
+      path([-12,-10,5,-15,14,-7,13,7,4,15,-8,11,-13,4], iron);
+      line(gold,3,-10,1,11,-5);
+      line(gold,3,1,-12,4,11);
+      line('#ffa27f',2,-8,-8,-4,-10);
+    });
+  } else if (id === 41) {
+    // Counter-rotating masks guard a suspended crystal.
+    oval(0,-3,34,34,null,'#603286',0,7);
+    oval(0,-3,34,34,null,'#ffd476',0,2.6);
+    both(s => {
+      const tint = s < 0 ? '#9552f5' : '#198bd4', light = s < 0 ? '#ff92ed' : '#5cfff7';
+      g.translate(23 + 3*bob - load*5 + release*7,s*Math.sin(beat*.61)*6 - 2);
+      g.rotate(.18 + s*.13*bob);
+      path([-17,-12,-9,-23,4,-20,22,-32,16,-10,24,0,13,10,11,24,-9,18,-19,9],tint);
+      path([-10,-17,1,-13,15,-22,9,-7,16,0,6,15,-5,11,-13,2],light,null);
+      path([-13,-8,14,-6,6,7,-4,10,-14,1],dark,null);
+      oval(0,-1,8,5,hot?'#ffbadc':white,dark,.21,1.7);
+      oval(-1,-1,2.6,4,tint,dark,0,1.4);
+      line(white,1.8,-8,-13,0,-11);
+      star(8,-16,3.4,white);
+      path([-6,16,6,22,0,38,-10,26],light);
+    });
+    const reach = 18 + 5*release + 2*bob;
+    path([0,-reach-4,10,-1,0,reach+6,-10,-1],gold);
+    path([0,-reach+2,6,-1,0,reach-2,-4,-1],hot?'#ff467e':'#f459cb',null);
+    star(0,-3,6,white);
+  } else if (id === 42) {
+    // A sealed letter with a mechanical halo and jointed feather panels.
+    const ink = hot ? '#ab2867' : '#4855b2', wing = hot ? '#ff95b9' : '#91c7ff';
+    g.save();
+    g.translate(0,-8);
+    g.rotate(time * (hot ? 1.6 : .76));
+    oval(0,0,33,33,null,dark,0,7);
+    oval(0,0,33,33,null,gold,0,3);
+    for(let i=0;i<8;i++) {
+      g.rotate(tau/8);
+      path([0,-41,4,-33,0,-27,-4,-33],i%2 ? gold : lemon,dark,1.9);
+    }
+    g.restore();
+    both(() => {
+      g.translate(18,1);
+      g.rotate(.13*bob - .25*load + .31*release);
+      for(let i=2;i>=0;i--){
+        const d = i*11;
+        path([-6,0,15,2+d-14,33-i*3,d-32,30-i*3,d-14,13,d,0,12+d], wing);
+        path([1,d,26-i*3,d-20,20-i*3,d-10],white,null);
+      }
+      path([-18,16,-3,15,4,38,-11,30,-18,46],ink);
+    });
+    path([-29,-10,0,-32,29,-10,29,19,24,24,-24,24,-29,19], white);
+    path([-27,-8,0,13,27,-8,0,-28],ink);
+    path([-27,21,-3,3,3,3,27,21],wing,dark,2.5);
+    eyes(1,-10,9,hot?lemon:white);
+    oval(0,9,12,12,'#f5365c');
+    oval(0,9,8,8,'#b32059',gold,0,2);
+    star(0,9,7,lemon);
+    star(0,-30,10,lemon);
+  } else if (id === 43) {
+    // The landlord's stovepipe hat and moustache ride on a coin-operated piggy bank.
+    both(s=>{
+      path([9,-16,23,-28,33,-23,27,-6], '#e75468');
+      path([8,24,29,23,32,37,15,39], '#77275b');
+      coin(34,6+6*Math.sin(beat+s)-release*14,11);
+    });
+    oval(0,5,33,30,'#ff8ca0');
+    path([-17,-24,-19,-42,14,-42,17,-25,24,-23,24,-18,-23,-18,-23,-24],'#443369');
+    line(gold,4,-13,-28,12,-28);
+    coin(1,-30,7);
+    eyes(1,-3,12,white);
+    oval(1,11,13,8,'#ff586c');
+    for(const dx of [-4,6]) oval(dx,11,2,3,dark,null);
+    both(()=>path([0,19,9,15,17,17,23,11,22,21,12,25,1,21], '#582249',dark,2.1));
+    star(18,-5,5,lemon);
+  } else if (id === 44) {
+    const angle = time*1.51 + .42*release;
+    for(let i=0;i<4;i++) {
+      const a = angle+i*tau/4, offset=6+2*bob+(i===0?7*release:0);
+      g.save();
+      g.translate(Math.cos(a+.785)*offset,Math.sin(a+.785)*offset);
+      g.beginPath();
+      g.moveTo(0,0);
+      g.arc(0,0,35,a,a+tau/4);
+      g.closePath();
+      paint(['#f58b49','#21d1c1','#ee479d','#9472ff'][i],dark);
+      g.restore();
+    }
+    oval(0,0,25,24,'#393170');
+    eyes(0,-5,10,'#aafffa',false);
+    path([-9,7,10,7,7,13,0,17,-7,13],white,dark,2);
+    both(()=>path([0,26,15,20,14,35,1,31], '#ff425e'));
+    line(dark,6,19,27,44,-18-10*load);
+    line(lemon,2,19,27,44,-18-10*load);
+    oval(27,13,7,7,white);
+    star(44,-18-10*load,7,lemon);
+  } else if (id === 45) {
+    const tilt = Math.sin(beat*.4)*.16 + ((foe?.turn || 0)%2?-1:1)*release*.42;
+    path([0,-22,23,6,17,32,0,43,-17,32,-23,6], '#734ac5');
+    path([-16,10,16,10,0,35], '#bb8aff',null);
+    path([-25,-12,-13,-23,12,-23,25,-12,21,12,0,21,-21,12],gold);
+    oval(0,-2,20,15,'#42356d');
+    eyes(0,-3,9,'#99f6ff');
+    g.save();
+    g.translate(0,-25);g.rotate(tilt);
+    line(dark,8,-38,0,38,0);
+    line(lemon,3,-37,0,37,0);
+    both(s=>{
+      g.translate(34,1);g.rotate(-tilt*s);
+      const c=s>0?'#76eafa':'#ff7d8d';
+      line(dark,3,-12,24,0,0,12,24);
+      path([-13,23,13,23,8,33,0,37,-8,33],c);
+      line(white,2,-7,26,7,26);
+    });
+    path([0,-17,10,-2,0,6,-10,-2],gold);
+    star(0,-4,7,white);
+    g.restore();
+  }
+  g.restore();
+}
 
 // Enemy poses and motion profiles.
 
@@ -4710,6 +5445,11 @@ const creatures = (() => {
         limb('l',bell,3,1);
         limb('r',-bell,-3,1);
         body();
+        if (e.parts && !e.parts[0].hp) {
+          line(73,79,82,85,6,'#521834');
+          oval(73,79,6,6,'#ffad78');
+          break;
+        }
         const sweep = e.boss && e.turn%2 && elapsed<2.35;
         // The warning sweeps in 30 degree steps every 0.26 seconds.
         const step = e.beats?.length
@@ -4874,6 +5614,8 @@ const creatures = (() => {
 
   function pose(e, x, y, size, left, a) {
     const { id,age,distance=0 } = e;
+    if (id >= 40 && id <= 45) return drawSummitFoe(ctx, id, x, y, size, age, e, left, a);
+    if (id >= 37 && id <= 39) return drawRiftBoss(ctx, id, x, y-size/2, size, e, a, left);
     const p = rig(id,null,cuts[id]);
     if (!p) return;
     const { load,release,hot,flash,rush,brake,heat,elapsed,exit=0 } = a;
@@ -5065,7 +5807,9 @@ function recalc() {
   r.hp = Math.min(r.s.max, r.hp);
   r.shield = Math.min(r.s.cap, r.shield);
 }
-const bossAt = (n) => bosses[(Math.ceil(n / 10) - 1) % 6],
+const towerGoal = towerBosses.length * 10;
+const towerChapter = (n) => Math.max(0, Math.floor((n - 1) / 10)) % towerBosses.length,
+  bossAt = (n) => towerBosses[towerChapter(n)],
   area = (n) => order[(order.indexOf(meta.zone) + Math.max(0, Math.floor((n - 1) / 10))) % 6];
 function createFloor(n) {
   const big = n % 10 === 0,
@@ -5081,7 +5825,8 @@ function createFloor(n) {
     dx: 0,
   };
 }
-const allMobs = mobs.map((_, i) => i).filter((i) => !bosses.includes(i));
+// Later IDs are unique encounters. Never draft them into a normal monster wave.
+const allMobs = mobs.slice(0, 37).map((_, i) => i).filter((i) => !bosses.includes(i));
 function start() {
   clearCheckpoint();
   closeAll();
@@ -5193,7 +5938,7 @@ function mission() {
   r.contract = { k: q[0], goal: q[1], name: q[2], from: r[q[0]] };
 }
 function monster(id, x, mods = [], fake = false) {
-  const boss = bosses.includes(id),
+  const boss = towerBosses.includes(id),
     n = r.n,
     t = mobs[id][1],
     tier = meta.diff;
@@ -5243,13 +5988,14 @@ function spawn() {
   if (n % 10 === 0) {
     const e = monster(bossAt(n), f.x + side * 72);
     r.cd = Math.min(r.cd, 1.5);
-    r.puzzle = pick(quizzes[e.id]);
+    r.puzzle = quizzes[e.id] ? pick(quizzes[e.id]) : null;
     r.answerTime = 0;
     r.question = false;
-    if (!meta.farm && !meta.skipScenes) cinema('boss', () => {}, e.id);
+    if (e.id >= 40) summitIntro(e);
+    else if (!meta.farm && !meta.skipScenes) cinema('boss', () => {}, e.id);
   } else {
     if (!r.deck.length) r.deck = shuffle(allMobs.filter((i) => n > 2 || (i !== 9 && i !== 10)));
-    const cap = captains[Math.floor(n / 10) % 6];
+    const cap = towerCaptains[towerChapter(n)];
     let id = mid ? cap[0] : n === 1 ? 9 : n === 2 ? 10 : n === 3 ? 11 : r.deck.pop();
     const num =
       mid || r.bonus || Math.random() < Math.min(0.38, 0.075 + n * 0.005 + meta.diff * 0.06)
@@ -5264,7 +6010,8 @@ function spawn() {
       e.max *= 1.86;
       e.hp = e.max;
       e.cd = 0.4;
-      if (!meta.farm && !meta.skipScenes) cinema('captain', () => {}, id);
+      if (id >= 40) summitIntro(e);
+      else if (!meta.farm && !meta.skipScenes) cinema('captain', () => {}, id);
     }
     if (mods.includes('镜像')) monster(id, f.x, [], true);
     if (n > 4 && !mid && Math.random() < 0.18 + n * 0.003 + meta.diff * 0.06)
@@ -5342,6 +6089,10 @@ function kill(e) {
     return;
   }
   e.dead = true;
+  if (e.beacon) {
+    lightBeacon();
+    if (!e.fake && count('u72')) heal(9);
+  }
   trackDefeat(e);
   pulse(e.x, e.y + 13, '#ffa0d4');
   if (e.fake) return;
@@ -5386,8 +6137,9 @@ function strike(e, m, skill = false, raw = false) {
     r.stupid <= 0 &&
     (Math.random() * 100 < r.s.crit + (r.clone > 0 ? 35 * count('u23') : 0) ||
       (r.freeze > 0 && count('u01')));
-  let d = r.s.atk * m * (skill ? r.s.sm : 1) * (crit ? r.s.critD : 1);
-  if (crit && r.s.t[0] >= 4) d += r.s.atk * 0.65;
+  const atk = battleAttack(r.s.atk);
+  let d = atk * m * (skill ? r.s.sm : 1) * (crit ? r.s.critD : 1);
+  if (crit && r.s.t[0] >= 4) d += atk * 0.65;
   if (e.boss || e.mods.length) d *= 1 + count('elite') * 0.32 + link(12) * 0.4;
   if (e.hp / e.max < 0.35) d *= 1 + count('execute') * 0.5;
   if (e.boss && e.hp / e.max < 0.3) d *= 1 + count('u51') * 0.7;
@@ -5404,7 +6156,7 @@ function strike(e, m, skill = false, raw = false) {
     if (count('burn')) e.burn = 3;
     if (count('u32') && !e.boss && !e.mods.length && Math.random() < 0.1) d = e.hp;
   }
-  if (e.guard > 0) return;
+  if (e.guard > 0 || e.pursuit) return;
   if (e.boss && e.phase === 2 && r.question) d *= 0.36;
   if (e.boss || e.cap) {
     d = Math.min(e.max * (e.boss ? 0.055 : 0.15) / (1 + Math.min(5, towerTier()) * 0.15), d);
@@ -5419,7 +6171,7 @@ function strike(e, m, skill = false, raw = false) {
       r.freeze = 0;
       attack(e);
       towerArmor();
-      if (!meta.farm) {
+      if (!meta.farm && r.puzzle) {
         r.question = true;
         r.answerTime = 5;
       }
@@ -5440,7 +6192,7 @@ function strike(e, m, skill = false, raw = false) {
     else SFX.hit();
   }
   if (e.hp <= 0) kill(e);
-  else if ((e.t === '反弹' || e.mods.includes('荆棘')) && !raw && !skill) hurt(e, 2);
+  else if ((e.t === '反弹' || e.mods.includes('荆棘')) && !raw && !skill) hurt(e, 2, true);
 }
 function blast(m, skill = false) {
   for (const e of [...r.en]) strike(e, m, skill);
@@ -5451,9 +6203,9 @@ function target() {
     ? r.target
     : r.en.filter((e) => !e.dead).sort((a, b) => Math.abs(a.x - r.x) - Math.abs(b.x - r.x))[0];
 }
-function shot(e, m = 1, skill = false, delay = 0, ally = false, col = hero.c) {
+function shot(e, m = 1, skill = false, delay = 0, ally = false, col = hero.c, main = false) {
   if (!e) return;
-  r.shots.push({ x: r.x + (ally ? -30 : 0), y: r.y + 20 + (ally ? 17 : 0), e, m, skill, delay, col, ally });
+  r.shots.push({ x: r.x + (ally ? -30 : 0), y: r.y + 20 + (ally ? 17 : 0), e, m, skill, delay, col, ally, main });
 }
 function cast(ally = false) {
   const e = target();
@@ -5522,9 +6274,60 @@ function cast(ally = false) {
       if (u(2)) r.inv = 2;
       if (u(3)) r.rapid = 4;
       break;
+    case 6:
+      r.refrain = { index: 0, delay: 0, dodges: r.dodges, mult };
+      if (u(1)) r.roll = 0;
+      break;
+    case 7: {
+      r.lamp = { left: 4 + 2 * u(0), hits: 0, mult };
+      const lit = lightBeacon();
+      if (lit) {
+        pulse(lit.x, lit.y + 16, h.c, 35);
+        strike(lit, 1.6 * mult, true);
+      }
+      break;
+    }
   }
 }
-function hurt(e, d) {
+function towerRefrain(dt) {
+  const beat = r.refrain;
+  if (beat && (beat.delay -= dt) <= 0) {
+    const end = ++beat.index === 4;
+    const accented = end && r.dodges > beat.dodges;
+    SFX.eclipse(beat.index, accented);
+    const strength = end ? 3 + 1.8 * count('u60') + (accented ? 1.5 : 0) : 0.95;
+    let hits = 0;
+    for (const e of [...r.en]) {
+      if (e.dead || e.guard > 0) continue;
+      hits++;
+      strike(e, strength * beat.mult, true);
+    }
+    if (count('u63') && hits >= 2) heal(4);
+    pulse(r.x, r.y + 18, end ? '#fff5aa' : heroes[6].c, end ? 121 : 52 + beat.index * 13);
+    if (accented) {
+      r.missiles = r.missiles.filter(o => Math.hypot(o.x - r.x, o.y - r.y - 18) > 121);
+      pop('反驳成功！', r.x, r.y + 45, '#fff5aa');
+      if (count('u61')) shield();
+    }
+    if (end) {
+      if (count('u62')) r.rapid = Math.max(r.rapid, 3);
+      r.refrain = null;
+    } else beat.delay += 0.28;
+  }
+  if (r.lamp && (r.lamp.left -= dt) <= 0) {
+    for (const e of r.en) e.beacon = false;
+    r.lamp = null;
+  }
+}
+function towerPursue() {
+  const lit = r.en.find(e => e.beacon && !e.dead);
+  if (!lit) return;
+  const m = 0.74 + (lit.boss || lit.cap ? 0.45 * count('u71') : 0);
+  pulse(lit.x, lit.y + 20, '#ffda78', 21);
+  strike(lit, m * r.lamp.mult, true);
+  if (count('u73') && ++r.lamp.hits % 4 === 0) blast(1.6, true);
+}
+function hurt(e, d, reflected = false) {
   if (r.rollTime > 0) {
     if (!r.perfectNow) {
       r.perfectNow = true;
@@ -5562,11 +6365,15 @@ function hurt(e, d) {
   if (e) {
     if (e.t === '降智') r.stupid = 3;
     if (e.t === '封技' || e.t === '红章') r.silence = 2;
-    if (e.t === '偷币' || e.id === 17) {
+    if (e.t === '偷币' || e.id === 17 || e.id === 43) {
       r.coins = Math.max(0, r.coins - 3);
       recalc();
     }
-    if (e.mods.includes('吸血')) e.hp = Math.min(e.max, e.hp + 0.1 * e.max);
+    // Reflected chip damage cannot heal thousands per hit or stall a low-damage run.
+    if (!reflected && e.mods.includes('吸血') && (e.drains || 0) < 3) {
+      e.drains = (e.drains || 0) + 1;
+      e.hp = Math.min(e.max, e.hp + 0.1 * e.max);
+    }
     if (e.mods.includes('剧毒')) r.poison = 2.2;
   }
   if (r.hp <= 0) {
@@ -5619,11 +6426,18 @@ function attack(e) {
       warn(-r.x, '偷币', 0.85, 37, e);
       t = '重击';
     }
+    if (e.id >= 43) t = summitAttack(e, fan);
   }
   if (e.boss) {
     if (e.phase === 1 && e.hp <= e.max * 0.5) {
       e.phase = 2;
       e.phaseAt = e.age;
+      if (e.id === 7 || e.id >= 40) {
+        // Finish the current movement, hit resolution and quiz before chasing the boss.
+        e.pursuit = true;
+        r.tower.field = null;
+        return;
+      }
       pop('二阶段 · 超频', e.x, e.y + 79, '#ff8fa7', true);
       if ([21, 22, 24].includes(e.id)) monster({ 21: 1, 22: 20, 24: 8 }[e.id], -e.x * 0.7);
     }
@@ -5659,6 +6473,11 @@ function attack(e) {
           fan(3);
         }
         break;
+      case 40:
+      case 41:
+      case 42:
+        t = summitAttack(e, fan);
+        break;
     }
   }
   if (t === '冲刺') {
@@ -5671,7 +6490,7 @@ function attack(e) {
   if (e.boss && meta.diff === 2 && e.phase === 2 && e.turn % 2) fan(3, 175);
   if (e.mods.includes('雷暴')) warn(r.x, '雷暴', 0.88, 27, e);
   e.cd =
-    (e.boss ? (e.phase === 2 ? 1.55 : 2.02) : 2.1) *
+    (e.boss ? (e.id >= 40 ? (e.phase === 2 ? 1.14 : 1.7) : (e.phase === 2 ? 1.55 : 2.02)) : 2.1) *
     (e.mods.includes('暴走') ? 0.65 : 1) *
     [1, 0.94, 0.84][meta.diff];
 }
@@ -5721,6 +6540,7 @@ function resolveFloor() {
   r.shots = [];
   r.missiles = [];
   r.charge = null;
+  r.refrain = r.lamp = null;
   r.en = [];
   r.freeze = 0;
   towerClear();
@@ -5743,12 +6563,12 @@ function resolveFloor() {
     r.queue.push('悬赏完成');
     mission();
   }
-  if (r.n === 60 && !r.won) {
+  if (r.n === towerGoal && !r.won) {
     r.won = true;
     r.queue.unshift('结局');
   }
   if (r.n % 10 === 5 && r.hits === r.startHits) r.queue.push('无伤精英奖励');
-  if ([4, 24, 44].includes(r.n)) r.queue.push('邂逅');
+  if ([4, 24, 44, 64, 84].includes(r.n)) r.queue.push('邂逅');
   else if (r.n - r.lastEvent >= 4 && r.n % 10 !== 0 && (Math.random() < 0.28 || r.n - r.lastEvent >= 8)) {
     r.lastEvent = r.n;
     r.queue.push('岔路');
@@ -5772,8 +6592,8 @@ function combat(dt, pilot) {
     resolveFloor();
     return;
   }
-  if (e && pilot) {
-    if (r.cd <= 0) cast();
+  if (e && meta.pilot && r.cd <= 0) cast();
+  if (e && pilot && !r.air) {
     const danger =
       r.haz.some((o) => o.time < 0.25 && Math.abs(r.x - o.x) < o.rad + 12) ||
       r.missiles.some(
@@ -5784,6 +6604,7 @@ function combat(dt, pilot) {
     else if (danger && !r.air && r.rollTime <= 0 && r.time % 3.3 > 2.94) jump();
   }
   if (r.pet >= 0 && r.assist <= 0) cast(true);
+  if (r.refrain || r.lamp) towerRefrain(dt);
   if (r.charge && (r.charge.t -= dt) <= 0) {
     blast(r.charge.m, true);
     r.charge = null;
@@ -5805,9 +6626,17 @@ function combat(dt, pilot) {
     trackCast(e);
     r.pose = 0.135;
     r.dir = e.x > r.x ? 1 : -1;
-    shot(e);
+    shot(e, 1, false, 0, false, hero.c, true);
     if (r.tower.seals[0] >= 8 && r.attacks % 6 === 0)
       shot(e, 1.4, true, 0.09, false, towerSeals[0].color);
+    if (r.tower.tune === 0 && r.attacks % 6 === 0)
+      for (const enemy of r.en) {
+        if (enemy.dead) continue;
+        shot(enemy, 2.4, true, 0, false, '#ffb95b');
+        const bolt = r.shots.at(-1);
+        bolt.x = enemy.x;
+        bolt.y = enemy.y + 78;
+      }
     SFX.shoot();
     if (r.clone > 0) shot(e, 1 + 0.4 * count('u20'), true, 0.09, true);
     if (r.s.t[1] >= 4) shot(e, 0.55, false, 0.11);
@@ -5832,6 +6661,7 @@ function combat(dt, pilot) {
       d = Math.hypot(x, y);
     if (d < dt * 458 + 5) {
       strike(o.e, o.m, o.skill);
+      if (r.lamp && o.main) towerPursue();
       return false;
     }
     o.x += (x * dt * 458) / d;
@@ -5848,9 +6678,10 @@ function combat(dt, pilot) {
     }
     if (o.dead || (r.freeze > 0 && !o.boss && !o.cap)) continue;
     o.age += dt;
+    if (o.pursuit) continue;
     if (Math.abs(o.x - r.x) > 5 || o.lookLeft == null) o.lookLeft = r.x < o.x;
     o.cd -= dt * (r.freeze > 0 ? 0.4 : 1);
-    if (o.t === '再生') {
+    if (o.t === '再生' && o.age <= 10) {
       let a = r.en.find((x) => x.boss) || o;
       a.hp = Math.min(a.max, a.hp + dt * o.max * 0.04);
     }
@@ -5876,6 +6707,12 @@ function combat(dt, pilot) {
     o.x += o.vx * dt;
     o.y += o.vy * dt;
     o.age += dt;
+    if (o.letter && o.bounce && Math.abs(o.x - f.x) > f.w / 2) {
+      o.bounce = false;
+      o.vx *= -1.22;
+      o.vy = (r.y + 14 - o.y) / Math.max(0.3, Math.abs((r.x - o.x) / o.vx));
+      pulse(o.x, o.y, '#fff3ba', 19);
+    }
     if (Math.hypot(r.x - o.x, r.y + 14 - o.y) < 15) {
       hurt(o.e, damage(o.e));
       return false;
@@ -5911,7 +6748,6 @@ function step(dt) {
     'freeze',
     'silence',
     'stupid',
-    'comboTime',
     'delay',
     'assist',
     'petPose',
@@ -5923,6 +6759,7 @@ function step(dt) {
     r.poison -= dt;
     if ((t > 1.5 && r.poison <= 1.5) || (t > 0.55 && r.poison <= 0.55)) hurt(null, 3);
   }
+  if (r.stage !== 'relay') r.comboTime = Math.max(0, (r.comboTime || 0) - dt);
   if (!r.comboTime) r.combo = 0;
   r.shTime += dt;
   if (r.shTime > (has(8) ? 5 : r.s.t[2] >= 2 ? 8 : 18)) {
@@ -5947,7 +6784,7 @@ function step(dt) {
   }
   const footX = r.x;
   if (!r.air?.up && !r.air?.dive && r.stage !== 'relay') {
-    let d = r.rollTime > 0 ? r.rd : dir || (pilot ? towerSteer() : 0);
+    let d = r.rollTime > 0 ? r.rd : dir || (pilot && !r.air ? towerSteer() : 0);
     if (d) {
       r.x += d * dt * (r.rollTime > 0 ? 267 : 174);
       r.dir = d;
@@ -6016,6 +6853,19 @@ const towerSeals = [
   ] },
 ];
 const sealLevels = [3, 8, 16];
+const summitRegions = [
+  { name: '熔码铸厂', field: '熔潮', color: '#ff955a', escape: '跳过火浪或星坠灭火' },
+  { name: '镜像海关', field: '镜锁', color: '#82dafa', escape: '避开两道镜像红区' },
+  { name: '天外信标', field: '引星', color: '#ffd587', escape: '在光柱内起跳接星' },
+];
+const summitRegion = n => summitRegions[towerChapter(n) - 6];
+const towerRegion = n => summitRegion(n)?.name || zones[area(n)];
+const resonance = [
+  ['连雷', '每 6 次普攻，向全场追加 240% 落雷。'],
+  ['追风', '星坠立即刷新技能，下一颗星只需 0.8 秒。'],
+  ['净泉', '每场战斗开始获得一层护盾，星坠清除全部飞弹。'],
+];
+const towerAttunes = (n, id) => n > 60 && r.tower.seals[id] >= 16;
 function newTower() {
   return {
     seals: [0, 0, 0], routes: [], side: 0, chosen: null, trial: '', star: null, charged: false,
@@ -6030,7 +6880,8 @@ function towerHealth(n, boss) {
   const climb = Math.min(tier, 5);
   const base = boss ? 1.18 + climb * 0.33 : 1.66 + climb * 0.82;
   const danger = r.tower.chosen?.risk ? 1.18 : 1;
-  return base * danger * (1 + Math.max(0, tier - 5) * 0.24);
+  const summit = Math.min(3, Math.max(0, tier - 5));
+  return base * danger * (1 + summit * (boss ? 0.36 : 0.22)) * (1 + Math.max(0, tier - 5) * 0.24);
 }
 function towerPlan() {
   const t = r.tower, n = r.n + 1;
@@ -6041,11 +6892,16 @@ function towerPlan() {
   const tests = n <= 2 ? ['震地'] : n % 5 === 4 ? ['震地', '落雷'] : ['震地', '落雷', '伏兵'];
   const risk = pick([-1, 1]);
   const kinds = shuffle([0, 1, 2]);
+  const region = summitRegion(n);
+  // Learn the new hazard before it joins a multi-wave defence or a boss fight.
+  const training = region && n % 5 === 1;
   // Guarantee progress toward a still locked perk in the final sectors.
   if (kinds.slice(0,2).every(i => t.seals[i] >= 16)) kinds.reverse();
   t.routes = [-1, 1].map((side, i) => ({
     side, kind: kinds[i], risk: side === risk,
-    test: relay ? (side === risk ? '险跳' : '摘星') : side === risk ? pick(tests) : '平路',
+    test: relay ? (side === risk ? '险跳' : '摘星') :
+      training || region && n % 5 === 4 && side === risk ? region.field :
+        side === risk ? pick(tests) : '平路',
   }));
 }
 function towerPreferred() {
@@ -6071,6 +6927,7 @@ function towerLaunch(dir) {
   const t = r.tower;
   const side = dir || towerPreferred();
   t.chosen = t.routes.find(o => o.side === side) || null;
+  if (t.chosen && towerAttunes(r.n + 1, t.chosen.kind)) t.tune = t.chosen.kind;
   t.routes = [];
   return side;
 }
@@ -6084,12 +6941,14 @@ function towerEnter() {
   t.field = null;
   t.star = null;
   t.summon = 0;
+  t.intro = null;
   t.trial = t.chosen?.test || '';
   if (r.n % 5 === 3) {
     relayStart();
     return true;
   }
   if (r.n % 5 === 0) t.trial = r.n % 10 === 0 ? '首领' : '精英';
+  if (t.tune === 2) shield();
   t.waves = towerWaves(r.n, t.trial);
   t.total = t.waves + 1;
   t.arrival = null;
@@ -6175,13 +7034,18 @@ function towerLand(a) {
   const slam = charged && a.dive;
   const radius = slam ? 102 : charged ? 67 : 42;
   if (slam) t.slams++;
-  const rain = slam && t.slams % 3 === 0;
+  if (slam && t.tune === 1) {
+    r.cd = 0;
+    t.starAt = r.fightTime + 0.8;
+  }
+  const rain = slam && (t.slams % 3 === 0 || t.rainReady);
+  if (rain) t.rainReady = false;
   t.impact = { x: r.x, time: r.time, rad: radius, rain, charged, bolts: [] };
   beep(slam ? 175 : 120, 0.23, 'triangle', 0.14, 45);
   noiseSfx(0.17, 0.045, 1300, 140, 0.7);
   if (slam) {
-    r.missiles = r.missiles.filter(o => !rain && Math.abs(o.x - r.x) > radius);
-    if (t.field?.kind === '禁空') {
+    r.missiles = r.missiles.filter(o => !rain && t.tune !== 2 && Math.abs(o.x - r.x) > radius);
+    if (t.field?.kind === '禁空' || t.field?.kind === '熔潮') {
       t.field = null;
       t.hazardAt = r.fightTime + 2;
       r.cd = 0;
@@ -6220,6 +7084,9 @@ function towerLand(a) {
 function towerSteer() {
   const t = r.tower;
   if (r.stage !== 'fight' || r.rollTime > 0) return 0;
+  const w = t.field;
+  if (w?.kind === '镜锁' && Math.abs(r.x - w.safe) > 4) return Math.sign(w.safe - r.x);
+  if (w?.kind === '引星' && Math.abs(r.x - w.x) > 6) return Math.sign(w.x - r.x);
   if (t.field?.kind === '电网' && t.field.max - t.field.left > 0.48 && Math.abs(t.field.x - r.x) > t.field.rad*0.36)
     return Math.sign(t.field.x-r.x);
   if (t.field?.kind === '落雷' && t.field.left < 0.75 && Math.abs(t.field.x - r.x) < t.field.rad + 7)
@@ -6235,11 +7102,15 @@ const towerPatterns = [
   ['电网','震地','禁空'],
   ['落雷','禁空','电网','震地'],
   ['电网','禁空','震地','落雷'],
+  ['熔潮','落雷','熔潮','震地'],
+  ['镜锁','震地','镜锁','禁空'],
+  ['引星','熔潮','引星','镜锁'],
 ];
 function towerTelegraph() {
   const t = r.tower, f = floor(), tier = towerTier();
-  const cycle = towerPatterns[tier%6];
+  const cycle = towerPatterns[towerChapter(r.n)];
   const kind = ['首领','精英'].includes(t.trial) ? cycle[t.pattern++ % cycle.length] : t.trial;
+  if (summitRegions.some(o => o.field === kind)) return summitTelegraph(kind, f, t);
   const gap = kind === '电网';
   const x = gap ? f.x + (r.x > f.x ? -1 : 1)*f.w*0.18 : r.x;
   const rad = gap ? Math.max(26, 42-tier*3) : 36 + Math.min(15,tier*3);
@@ -6250,11 +7121,12 @@ function towerTelegraph() {
 }
 function towerField(dt, pilot, e) {
   const t = r.tower, f = floor();
-  if (r.question || r.freeze > 0 || !['震地','落雷','精英','首领'].includes(t.trial)) return;
+  if (r.question || r.freeze > 0 || !['震地','落雷','精英','首领','熔潮','镜锁','引星'].includes(t.trial)) return;
   if (!t.field && r.fightTime >= t.hazardAt) towerTelegraph();
   const w = t.field;
   if (!w) return;
   w.left -= dt;
+  if (w.summit) return summitField(w, pilot, e, f);
   if (pilot && w.kind === '震地' && w.left < 0.34 && w.left > 0.23 && !r.air && r.rollTime <= 0) jump();
   if (w.left > 0) return;
   const quake = w.kind === '震地';
@@ -6272,6 +7144,11 @@ function towerWaves(n, trial) {
 }
 function towerFight(dt, pilot, e) {
   const t = r.tower;
+  if (e?.pursuit) {
+    if (r.question || r.air || r.haz.length || r.hp <= 0) return false;
+    pursuitStart(e);
+    return true;
+  }
   if (!e) {
     if (!t.waves || r.haz.length || r.air?.dive) return false;
     const f = floor(), dir = r.x > f.x ? -1 : 1;
@@ -6299,6 +7176,151 @@ function towerFight(dt, pilot, e) {
   towerField(dt, pilot, e);
   if (r.air?.buffer && r.y - floor().y >= 33) towerDive();
   return false;
+}
+
+function summitIntro(e) {
+  r.tower.intro = e.id;
+  e.cd = 1.1;
+  SFX.select();
+}
+function summitAttack(e, fan) {
+  const hot = e.phase === 2, f = floor(), odd = e.turn % 2;
+  const cross = (x, v, pie) => {
+    r.missiles.push({ x, y: f.y + 16, vx: v, vy: 0, e, age: 0, pie });
+    pulse(x, f.y + 16, '#acf8ff', 15);
+  };
+  switch (e.id) {
+    case 40:
+      if (odd) fan(hot ? 5 : 3, hot ? 162 : 120);
+      else {
+        warn(r.x, '喷焰', 0.89, 31, e);
+        if (hot) warn(r.x + (r.x < f.x ? 74 : -74), '余火', 1.32, 29, e);
+      }
+      break;
+    case 41:
+      cross(2 * f.x - e.x, e.x > f.x ? 122 : -122, false);
+      if (hot || odd) fan(hot && odd ? 3 : 1, 122);
+      break;
+    case 42:
+      // Envelopes fly to the platform edge, turn once, then cross at the hero's height.
+      if (odd) warn(r.x, '退信', 0.93, 29, e);
+      for (const sign of [-1, 1]) {
+        if (!hot && sign === (odd ? 1 : -1)) continue;
+        r.missiles.push({ x: e.x, y: e.y + 33, vx: 172 * sign, vy: 0, e, age: 0, letter: true, bounce: true });
+      }
+      break;
+    case 43:
+      warn(r.x, '收租', 0.86, 34, e);
+      if (!odd) warn(f.x, '滞纳金', 1.2, 37, e);
+      break;
+    case 44:
+      cross(f.x + (odd ? -1 : 1) * f.w * 0.5, odd ? 147 : -147, true);
+      break;
+    case 45:
+      warn(f.x + (odd ? -1 : 1) * f.w / 4, '调平', 1.05, f.w / 4, e);
+      break;
+  }
+  return '';
+}
+function summitTelegraph(kind, f, t) {
+  const center = f.x, dir = r.x > center ? -1 : 1;
+  const w = { kind, summit: true, x: r.x, rad: 25, max: 1.16 - 0.07 * meta.diff };
+  if (kind === '熔潮') {
+    w.dir = -dir;
+    w.scroll = 1.18 - 0.06 * meta.diff;
+    w.max = 0.68 + w.scroll;
+    w.x = center - w.dir * f.w / 2;
+  } else if (kind === '镜锁') {
+    w.other = center * 2 - w.x;
+    // Keep a reachable exit even on the narrowest moving platform.
+    const dx = Math.abs(w.x - center);
+    w.safe = dx > 38 ? center : center - dir * (dx + 39);
+  } else {
+    w.x = clamp(r.x + dir * 71, center - f.w / 2 + 26, center + f.w / 2 - 26);
+    w.max += 0.48;
+  }
+  w.left = w.max;
+  t.field = w;
+  beep(365, 0.11, 'triangle', 0.06, 730);
+}
+function summitField(w, pilot, e, f) {
+  const jumpable = pilot && !r.air && r.rollTime <= 0;
+  let missed = false;
+  if (w.kind === '熔潮') {
+    const progress = clamp(1 - w.left / w.scroll, 0, 1);
+    w.x = f.x + w.dir * f.w * (progress - 0.5);
+    const ahead = (r.x - w.x) * w.dir;
+    if (jumpable && progress && ahead > 0 && ahead < f.w / w.scroll * 0.3) jump();
+    if (!w.struck && Math.abs(ahead) < 12 && r.y - f.y < 18 && progress) {
+      w.struck = true;
+      hurt(e, damage(e));
+    }
+  } else if (w.kind === '镜锁') {
+    missed = Math.min(Math.abs(w.x - r.x), Math.abs(w.other - r.x)) < w.rad;
+  } else {
+    const near = Math.abs(r.x - w.x) <= w.rad;
+    if (jumpable && near && w.left < 0.6) jump();
+    if (near && r.y - f.y > 29) {
+      pulse(w.x, f.y + 45, '#fff39c', 43);
+      r.cd = Math.max(0, r.cd - 1.5);
+      pop('信号接收 · 冷却 −1.5', r.x, r.y + 28, '#ffdc7c', true);
+      SFX.coin();
+      w.left = 0;
+    } else missed = true;
+  }
+  if (w.left > 0) return;
+  if (missed) hurt(e, damage(e) * 1.04);
+  pulse(w.x, f.y + 6, missed ? '#ff6588' : '#76ffee', w.rad);
+  if (w.other != null) pulse(w.other, f.y + 6, '#ff8ddf', w.rad);
+  r.tower.field = null;
+  r.tower.hazardAt = r.fightTime + (e.phase === 2 ? 0.92 : 1.65);
+}
+
+// The boss stays in r.en during a pursuit, so focus, damage and armour survive a save.
+function pursuitStart(e) {
+  const t = r.tower, tutorial = e.id === 7;
+  const rows = Array.from({ length: tutorial ? 2 : 3 }, (_, i) => ({
+    side: pick([-1, 1]), x: rand(74, 101), moon: i === 1 || e.id === 42 && i === 2,
+  }));
+  const gap = (tutorial ? 1.86 : 1.42 - 0.08 * (e.id - 40) - 0.09 * meta.diff) *
+    (meta.farm ? 0.48 : speed);
+  const max = gap + (meta.farm ? 0 : 0.9 * speed);
+  t.relay = { rows, chase: e.id, gap, max, left: max, at: 0, got: 0, fast: 0, queued: 0 };
+  r.stage = 'relay';
+  r.cam = floor().y;
+  r.missiles = [];
+  r.shots = [];
+  r.charge = null;
+  r.freeze = 0;
+  r.rollTime = 0;
+  t.field = t.star = null;
+  t.charged = false;
+  SFX.jump();
+}
+function pursuitLand(b) {
+  const t = r.tower, e = r.en.find(o => o.id === b.chase && o.pursuit);
+  r.stage = 'fight';
+  if (!e) return;
+  e.pursuit = false;
+  e.x = e.home = r.x > 0 ? -82 : 82;
+  e.guard = 0;
+  e.cd = 0.92;
+  e.phaseAt = e.age;
+  const perfect = b.got === b.rows.length;
+  const bonus = b.got * (b.chase === 7 ? 2 : 4) + b.fast;
+  e.hp = Math.max(1, e.hp - e.max * bonus / 100);
+  if (perfect) {
+    t.pursuits = (t.pursuits || 0) + 1;
+    towerShatter(e);
+    r.cd = 0;
+    shield();
+  } else e.plates = Math.max(1, e.plates - 4 * b.got);
+  t.hazardAt = r.fightTime + 1.1;
+  t.summon = 0;
+  towerStar();
+  r.inv = Math.max(r.inv, 0.5);
+  pop((perfect ? '追击破甲' : '追击') + ' · −' + bonus + '%', 0, r.y + 43, '#ffda77', true);
+  SFX.upgrade();
 }
 
 // Each springboard course belongs to a single numbered floor. The additional
@@ -6363,6 +7385,12 @@ function relayStep(dt, pilot) {
   row.landed = a.side;
   if (row.hit) {
     b.got++;
+    if (r.combo) r.comboTime = Math.max(r.comboTime, 5);
+    b.streak = a.fast ? (b.streak || 0) + 1 : 0;
+    if (b.streak === 3 && !t.rainReady) {
+      t.rainReady = true;
+      pop('三连抢拍 · 下次星坠引爆流星雨', 0, r.y + 66, '#ffea87', true);
+    }
     if (a.fast) b.fast++;
     money(a.fast ? 4 : 2);
     gainXp(3);
@@ -6370,8 +7398,9 @@ function relayStep(dt, pilot) {
     pulse(r.x, r.y + 7, '#ffdd76', 28);
     beep(440 * 2**(b.got/6), 0.15, 'triangle', 0.12, 880 * 2**(b.got/6));
   } else {
-    pop(b.risk ? '踩空' : '错过', r.x, r.y + 39, '#ff9eaa');
-    if (b.risk) hurt(null, damage(null) * 0.65);
+    b.streak = 0;
+    pop(b.risk || b.chase >= 40 ? '踩空' : '错过', r.x, r.y + 39, '#ff9eaa');
+    if (b.risk || b.chase >= 40) hurt(null, damage(null) * 0.65);
     else SFX.comboBreak();
   }
   b.at++;
@@ -6380,9 +7409,10 @@ function relayStep(dt, pilot) {
   const shift = b.at * 80;
   for (const o of r.fx) o.y -= shift;
   r.y = r.cam = floor().y;
-  floor().x = clamp(r.x, -166 + floor().w/2, 166 - floor().w/2);
   t.relay = null;
   if (r.hp <= 0) { r.stage = 'clear'; return; }
+  if (b.chase) return pursuitLand(b);
+  floor().x = clamp(r.x, -166 + floor().w/2, 166 - floor().w/2);
   t.relays++;
   if (b.got === b.rows.length) {
     t.perfect++;
@@ -6458,12 +7488,10 @@ function blit(k, col, row, cols, rows, x, y, s, flip = false, w = s) {
   ctx.restore();
 }
 function mobPic(id, x, y, s, flip = false) {
+  if (id >= 40) return drawSummitFoe(ctx, id, x, y, s, r.time, null, flip);
   let j = id < 21 ? id : id - 21,
     c = id < 21 ? 7 : 4;
   blit(id < 21 ? 'monsters' : 'more', j % c, Math.floor(j / c), c, id < 21 ? 3 : 4, x, y, s, flip);
-}
-function person(i, pose, x, y, s, flip) {
-  blit('persons', pose, i, 6, 6, x, y, s, flip, s * (pose === 2 ? 0.96 : 1));
 }
 function platform(f, y, active) {
   let x = f.x - f.w / 2,
@@ -6506,6 +7534,8 @@ function draw() {
   ctx.translate(W / 2, base);
   ctx.scale(scale, scale);
   const Y = (v) => r.cam - v;
+  const region = summitRegion(r.n);
+  if (region) drawSummitSky(region);
   if (r.hit > 0) {
     ctx.globalAlpha = r.hit * 0.6;
     rect(-W / scale, -H / scale, (W * 2) / scale, (H * 2) / scale, '#ff265c');
@@ -6552,11 +7582,15 @@ function draw() {
   }
   for (const o of r.fx) if (o.fallen) creatures.defeat(o,Y(o.y));
   for (const e of r.en) {
-    if (e.dead) continue;
+    if (e.dead || r.stage === 'relay') continue;
     let size = bodySize(e), ey = fy - 1;
     if (e.wind > 0) {
       rect(floor().x - floor().w / 2, fy - 7, floor().w, 7, '#f3436799');
       txt('⚠ 起跳', 0, fy - 12, '#fff094', 10);
+    }
+    if (e.beacon && r.lamp) {
+      towerGem(e.x,ey-size-13,6);
+      towerLine([r.x,y-20,e.x,ey-size/2],'#ffda7866',1.2);
     }
     if (e.fake) ctx.globalAlpha = 0.58;
     if (e.plates) drawTowerArmor(e, ey, size);
@@ -6612,7 +7646,7 @@ function draw() {
   }
   if (r.burst > 0) {
     let u = 1 - r.burst / 0.62,
-      flair = ['❄', '≈', '✦', '▤', '✧', '☾'][hero.i];
+      flair = ['❄', '≈', '✦', '▤', '✧', '☾', '♫', '☼'][hero.i];
     ctx.globalAlpha = 1 - u;
     for (let i = 0; i < 9; i++) {
       const a = i * 0.698 + u * 1.6;
@@ -6644,6 +7678,10 @@ function draw() {
         14,
       );
   for (let o of r.missiles) {
+    if (o.letter || o.pie) {
+      drawSummitMissile(o, Y(o.y));
+      continue;
+    }
     circle(o.x, Y(o.y), 6, '#ff3762', true);
     circle(o.x, Y(o.y), 3.6, '#fff4b5', true);
   }
@@ -6824,8 +7862,9 @@ function drawTowerGates(f, y) {
     ctx.textAlign = 'center';
     ctx.fillText(o.side<0?'Q':'E',left+11.5,head+3.5);
     towerEmblem(o.kind,x-20,head,c);
-    txt(seal.name + ' +' + (o.risk?2:1),x+12,head+3.5,c,9.6);
-    const sub = o.test + ' · ' + seal.hint;
+    const tuned = towerAttunes(f.n, o.kind);
+    txt(tuned ? seal.name + '共鸣' : seal.name + ' +' + (o.risk?2:1),x+12,head+3.5,c,9.6);
+    const sub = o.test + ' · ' + (tuned ? resonance[o.kind][0] : seal.hint);
     txt(sub,x,top+h-5,o.risk?'#ffa99b':'#dbe2ff',7.4);
     towerPad(x,y,w-10,c,active);
     ctx.restore();
@@ -6839,6 +7878,22 @@ function drawTowerGates(f, y) {
 }
 function drawRelay() {
   const b = r.tower.relay, y = r.cam - floor().y;
+  if (b.chase) {
+    const foe = r.en.find(e => e.id === b.chase);
+    const u = r.air ? r.air.t / r.air.duration : 0;
+    const side = b.at % 2 ? 1 : -1;
+    const x = side * 141 + 5 * Math.cos(r.time * 3);
+    const yy = -126 - Math.sin(Math.PI * u) * 28 + 6 * Math.sin(r.time * 4);
+    ctx.save();
+    if (foe) {
+      for (let j = 0; j < 3; j++) {
+        const h = yy + 8 + ((r.time * 47 + j * 11) % 38);
+        towerLine([x - 9 + 9*j,h, x - 9 + 9*j,h+14], '#fd799988', 1.8);
+      }
+      creatures.enemy(foe, x, yy, 50);
+    }
+    ctx.restore();
+  }
   if (b.at <= 2) platform(floor(),y,b.at===0);
   for (let i = Math.max(0,b.at-2); i<Math.min(b.rows.length,b.at+4);i++) {
     const row=b.rows[i], top=y-(i+1)*80, now=i===b.at, past=i<b.at;
@@ -6857,7 +7912,7 @@ function drawRelay() {
         }
       }
     }
-    if (!past) {
+    if (!past && (!b.chase || now)) {
       rect(-27,top-33,54,31,'#0f1235f2');
       txt(row.moon?'摘月':'摘星',0,top-19,row.moon?'#d7bcff':'#ffdf72',10);
       txt((i+1)+' / '+b.rows.length,0,top-6,'#fff',7.3);
@@ -6866,7 +7921,7 @@ function drawRelay() {
         rect(-44,top+8,88*b.left/b.max,4,b.left>b.max*0.48?'#ffe066':'#ff7e98');
         rect(-2,top+7,1.4,6,'#fff');
         if (b.fast===b.at && b.left > b.max*0.48)
-          txt('全抢拍 · 重抽 +1',0,top+24,'#ffdf7f',7.4);
+          txt(b.chase?'抢拍 · 多削 1%':'全抢拍 · 重抽 +1',0,top+24,'#ffdf7f',7.4);
       }
     }
     ctx.restore();
@@ -6886,7 +7941,8 @@ function drawTowerField(fy) {
     ctx.restore();
     towerPad(a.x,fy,45,'#ff825f',true);
   }
-  if (w && !r.question && (w.kind === '电网' || w.kind === '禁空')) {
+  if (w?.summit && !r.question) drawSummitField(w, f, fy);
+  else if (w && !r.question && (w.kind === '电网' || w.kind === '禁空')) {
     const left = f.x - f.w/2, end = f.x + f.w/2;
     const gap = w.kind === '电网';
     const high = gap ? 0 : 19;
@@ -7004,8 +8060,10 @@ function drawTowerArmor(e, y, size) {
 function towerBook() {
   const t = r.tower;
   return '<h3>登塔印记</h3><p>平路 +1，险路 +2。达到 3、8、16 枚时依次生效，满级后再拿每枚换 3 基础金币。</p>' +
+    '<p>61 层起再选满级印记，即可切换共鸣。一次只激活一种。跳台连续三次抢拍成功，下一次星坠会触发流星雨。</p>' +
     towerSeals.map((s,i)=>'<div class="entry"><div><b style="color:'+s.color+'">'+s.name+' × '+t.seals[i] +
       '</b>' + s.perks.map((v,k)=>'<p class="'+(t.seals[i]>=sealLevels[k]?'cy':'')+'">'+sealLevels[k]+' 枚　'+v+'</p>').join('')+
+      '<p class="'+(t.tune===i?'gold':'')+'">'+(t.tune===i?'◆ 当前共鸣 · ':'◇ ')+resonance[i].join('　')+'</p>' +
       '</div></div>').join('')+'<h3>本局流派</h3>';
 }
 function towerHint() {
@@ -7013,6 +8071,8 @@ function towerHint() {
   const lead = t.total > 1 ? '守台 '+ (t.total-t.waves) + '/' + t.total + '　' : '';
   if (r.stage === 'relay') {
     const b = t.relay;
+    if (b.chase) return ['追击 '+b.got+'/'+b.rows.length, '跳向' + (b.rows[b.at].moon?'月亮':'星星') +
+      (b.chase >= 40 ? '　踩空受伤，全对破甲' : '　全对破甲并刷新技能')];
     const tag = b.risk ? '险跳 '+b.got+'/'+Math.ceil(b.rows.length/2) : '跳台 '+b.got+'/'+b.rows.length;
     return [tag, 'A / D 或点跳台摘' + (b.rows[b.at].moon?'月':'星') + (b.risk ? '　达标双印' : '　全对加盾')];
   }
@@ -7022,6 +8082,9 @@ function towerHint() {
   }
   if (r.stage === 'clear') {
     if (r.queue.length) return ['清场','领取奖励'];
+    if (r.n===60) return ['AGI 已离线','草稿正在消失！选满级印记激活共鸣'];
+    if (r.n===70) return ['草稿已找回','穿过镜像海关，躲开双重锁定'];
+    if (r.n===80) return ['校验通过','前往天外信标，接星送出信件'];
     if (t.routes.length) return ['选择落点',r.n===0?'点上方路牌或按 Q / E　险路双倍印记':'Q / E 或点路牌起跳　空格走选中路线'];
     return ['向上跳跃','空格进入' + ((r.n+1)%10 === 0?'首领战':'精英试炼')];
   }
@@ -7029,8 +8092,11 @@ function towerHint() {
   if (w && !r.freeze) {
     const hint = { 震地:'跳过地面红波，刷新闪避', 落雷:'走出红区或闪避',
       禁空:'留在地面，或星坠破阵刷新技能', 电网:'跑进绿色安全区或闪避' };
-    return [w.kind+' '+w.left.toFixed(1)+'s', hint[w.kind]];
+    const guide = summitRegions.find(o => o.field === w.kind);
+    return [w.kind+' '+w.left.toFixed(1)+'s', guide ? guide.escape : hint[w.kind]];
   }
+  if (t.intro && r.fightTime < 1.55) return [mobs[t.intro][0], mobs[t.intro][2]];
+  if (t.rainReady && t.star) return ['流星雨就绪','接星后再按跳跃下砸'];
   if (t.charged) return ['星坠就绪','再按跳跃或 ↓ 俯冲破甲'];
   if (t.arrival) return ['援军接近','准备迎战第 '+(t.total-t.waves+1)+' 波'];
   const armor = r.en.some(e=>!e.dead && e.plates);
@@ -7044,12 +8110,12 @@ function towerHUD() {
   const tip = $('towerTip');
   tip.classList.toggle('warning',!!t.field && !r.question && !r.freeze);
   tip.innerHTML = '<b>'+tag+'</b><span>'+msg+'</span>';
-  const seals = $('towerSeals'), key = t.seals.join('-');
+  const seals = $('towerSeals'), key = t.seals.join('-') + '/' + t.tune;
   if (seals.dataset.state !== key) {
     seals.dataset.state = key;
     seals.innerHTML = towerSeals.map((s,i)=>{
       const n=t.seals[i], next=sealLevels.find(v=>v>n);
-      return '<span style="color:'+s.color+'">'+icon(s.icon)+s.name+' '+n+'<small>'+(next?'/'+next:' ◆')+'</small></span>';
+      return '<span style="color:'+s.color+'">'+icon(s.icon)+(t.tune===i?resonance[i][0]:s.name)+' '+n+'<small>'+(next?'/'+next:' ◆')+'</small></span>';
     }).join('');
   }
   const controller = $('controls');
@@ -7060,6 +8126,119 @@ function towerHUD() {
   jumpBtn.classList.toggle('starReady', !!t.charged);
   controller.querySelector('[data-key="left"]').firstChild.nodeValue = b ? '◀ 左跳' : '◀';
   controller.querySelector('[data-key="right"]').firstChild.nodeValue = b ? '右跳 ▶' : '▶';
+}
+
+// Summit scenery stays behind the platforms and never uses the gameplay RNG.
+function drawSummitSky(region) {
+  const x = W / (scale * 2), y = base / scale, h = H / scale;
+  const t = r.time, c = region.color;
+  const hot = region.field === '熔潮', glass = region.field === '镜锁';
+  ctx.save();
+  rect(-x, -y, x*2, h, hot ? '#41112372' : glass ? '#15266380' : '#130d388a');
+  if (glass) {
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 5; j++) {
+        const a = side * (160+j*43);
+        const top = -y + ((r.cam * 0.1 + j * 51) % h);
+        towerPoly([a,top-75,a+26,top-12,a,top+75,a-26,top+12],'#7fdcff18');
+        towerLine([a-26,top+12,a,top-75,a+26,top-12],c+'50',1);
+        towerLine([a,top-75,a,top+75],c+'33',1);
+      }
+    }
+  } else if (!hot) {
+    for (const side of [-1, 1]) {
+      const ax = side * Math.min(238, x - 30), ay = -y + h * 0.42;
+      for (let j = 0; j < 4; j++) {
+        const size = (j * 27 + t*15) % 108;
+        ctx.globalAlpha = 0.5 * (1 - size/108);
+        circle(ax, ay, size, c);
+      }
+      ctx.globalAlpha = 0.6;
+      towerGem(ax, ay, 5);
+    }
+  } else {
+    for (const side of [-1,1]) {
+      for (let i=0;i<4;i++) {
+        const ax = (175 + i * 46) * side;
+        const top = 15 + Math.sin(t*.8 + i)*18 - 15*i;
+        rect(ax-14, top, 28, h, '#330f23b3');
+        rect(ax-16, top-3, 32, 4, '#ff7c4a55');
+        rect(ax-12, top-5, 24, 2, '#ffc45488');
+        for(let j=0;j<4;j++) rect(ax-9, top + 5+j*5, 18, 2, '#d3552f99');
+      }
+    }
+  }
+  for (let i=0; i < 54; i++) {
+    const u = (i*.451 + t*(hot ? .11 : .04) + r.cam*.0002) % 1;
+    const ax = (i*.61803%1)*x*2-x + 4*Math.sin(t+i);
+    ctx.globalAlpha = (hot ? .65 : .4) * Math.sin(Math.PI*u);
+    rect(ax, h*(1-u)-y, 1+i%2, hot ? 5 : 1.5, c);
+  }
+  ctx.restore();
+}
+function drawSummitField(w, f, y) {
+  const p = clamp(1 - w.left / w.max, 0, 1);
+  ctx.save();
+  if (w.kind === '熔潮') {
+    const ahead = w.left > w.scroll, dir = w.dir;
+    const a = f.x - f.w / 2;
+    rect(a,y-13,f.w,13,'#ff532633');
+    for (let j=0; j<7; j++) {
+      const x = a + 9 + ((r.time*50 + j*f.w/7) % (f.w-18));
+      towerLine([x-dir*3,y-10,x+dir,y-7,x-dir*3,y-4],'#ff905599',1.6);
+    }
+    for (let j=0; j<6; j++) {
+      const x = w.x - dir*j*3;
+      const tip = 20 + 5*Math.sin(j*8+r.time*16) - j*2;
+      towerPoly([x-5,y,x-dir*3,y-tip,x+6,y],j%2?'#ff652b':'#ffd563');
+    }
+    rect(w.x-2,y-17,4,17,'#fff3a3');
+    if (ahead) txt(dir>0?'▶ 熔潮':'熔潮 ◀',w.x+dir*19,y-28,'#ffdf8a',9);
+  } else if (w.kind === '镜锁') {
+    for (const x of [w.x,w.other]) {
+      const a = x-w.rad, b = x+w.rad;
+      rect(a,y-65,b-a,65,'#ff336648');
+      rect(a,y-3,b-a,3,'#ef427c');
+      rect(a,y-3,p*(b-a),3,'#ffebaa');
+      for (const k of [-1,1]) {
+        const edge = x + k * w.rad;
+        towerLine([edge-k*6,y-64,edge,y-64,edge,y-4,edge-k*6,y-4],'#ff91ba',1.3);
+        const d = k*(w.rad-14*p);
+        towerLine([x+d,y-54,x+d-k*7,y-47,x+d,y-40],'#ffbed1',2);
+      }
+    }
+    towerPad(w.safe,y,21,'#70ffd6',true);
+  } else {
+    rect(w.x-w.rad,y-71,w.rad*2,71,'#ffdb6435');
+    towerPad(w.x,y,w.rad*2,'#ffce59',true);
+    towerGem(w.x,y-42,12);
+    for (const dir of [-1,1]) {
+      const x=w.x+w.rad*dir;
+      towerLine([x,y,x,y-69*p],'#fff595',2);
+    }
+    txt('↑ 接星',w.x,y-58,'#fff199',9);
+  }
+  ctx.restore();
+}
+function drawSummitMissile(o,y) {
+  ctx.save();
+  ctx.translate(o.x,y);
+  if (o.letter) {
+    ctx.rotate(Math.atan(o.vy/o.vx));
+    const c = o.bounce ? '#ffdf87':'#ff7292';
+    rect(-10,-7,20,14,'#510d2e');
+    rect(-9,-6,18,12,c);
+    towerLine([-9,-6,0,1,9,-6],'#862c40',1.4);
+    rect(-2,-1,4,4,'#ffefef');
+    rect(-Math.sign(o.vx)*13,-1,-Math.sign(o.vx)*8,2,c);
+  } else {
+    ctx.rotate(o.age*7);
+    circle(0,0,9,'#ff718f',true);
+    circle(0,0,7,'#ffd570',true);
+    towerPoly([0,0,0,-9,7,-6,9,0],'#902771');
+    towerLine([-8,0,8,0],'#c96636');
+  }
+  ctx.restore();
 }
 
 // The maze's chips are unique per run. Everything in r.gun is room-local and
@@ -7142,8 +8321,8 @@ const mazeSynergies = [
 ].map(([a, b, name, desc]) => ({ name, desc, needs: [a, b] }));
 
 const mazeChip = (id) => !!r?.maze && r.items.includes(id);
-// Choose one branch at the first act boundary. It grows at the other two
-// boundaries and stays at rank 3 on subsequent cycles.
+// Choose a branch at the first act boundary. Later acts upgrade the same
+// branch. The fourth upgrade remains active in subsequent cycles.
 const mazeSpecials = [
   [
     ['冰晶风暴', (t) => '霜语回响额外追击 ' + (1 + t) + ' 枚冰晶。'],
@@ -7175,8 +8354,16 @@ const mazeSpecials = [
     ['月食', (t) => '月光横扫斩杀生命不足 ' + (30 + 8 * t) + '% 的普通敌人。'],
     ['单页精读', (t) => '月光横扫对精英和首领追加 ' + (180 + 80 * t) + '% 攻击伤害。'],
   ],
+  [
+    ['事件视界', (t) => '连击半径增加 ' + 12 * t + '，第四击额外造成 ' + 65 * t + '% 攻击伤害。'],
+    ['全员静音', (t) => '施法重置闪避，每击消除周身 ' + (40 + 12 * t) + ' 范围内的敌弹。'],
+  ],
+  [
+    ['长明灯芯', (t) => '追问小灯延长至 ' + (4 + 0.7 * t).toFixed(1) + ' 秒。'],
+    ['折射棱镜', (t) => '每次追击还会照亮最近的另一名敌人，造成 ' + (35 + 15 * t) + '% 攻击伤害。'],
+  ],
 ];
-const mazeRank = () => (r.cycle ? 3 : mazeAct());
+const mazeRank = () => (r.cycle ? 4 : mazeAct());
 const mazeTalent = (heroId, which) => hero.i === heroId && r.special === which;
 const mazeSpecialText = () => {
   const skill = mazeSpecials[hero.i][r.special];
@@ -7184,7 +8371,7 @@ const mazeSpecialText = () => {
     ? '<b class="gold">' +
         skill[0] +
         ' ' +
-        ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][mazeRank()] +
+        ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'][mazeRank()] +
         '</b>　' +
         skill[1](mazeRank())
     : '';
@@ -7195,7 +8382,7 @@ function mazeStats() {
   const surge = run?.gun?.surge > 0 ? 0.48 : 0;
   const start = mazeChip('cold') && r.elapsed < 3 ? 0.36 : 0;
   return {
-    atk: hero.atk * (run?.power ?? 1) * (mazeChip('power') ? 1.12 : 1),
+    atk: battleAttack(hero.atk * (run?.power ?? 1) * (mazeChip('power') ? 1.12 : 1)),
     spd: hero.spd * 1.42 * (1 + (run?.haste || 0) + 0.16 * mazeChip('haste') + start + surge),
     crit: Math.min(1, hero.crit / 100 + (run?.crit || 0) + 0.12 * mazeChip('crit')),
     cd: hero.cd * Math.max(0.45, 1 - (run?.cool || 0) - 0.18 * mazeChip('cool')),
@@ -7345,6 +8532,12 @@ function mazeMainHit(o, e) {
     mult *= 1 + 0.02 * (mazeChip('hunt') && (e.boss || e.elite) ? 9 : g.streak);
   }
   if (!mazeImpact(e, mult, o.c, true)) return;
+  // Both halves of a split bullet and all pierced enemies share one pursuit.
+  const lamp = r.gun.lamp;
+  if (lamp && o.round > lamp.last) {
+    lamp.last = o.round;
+    mazePursue(e);
+  }
   mazeFrameHit(o, e);
   if (mazeChip('fork')) {
     const other = r.en.filter((v) => v !== e && !v.dead).sort((a, b) => mazeDist(a, e) - mazeDist(b, e));
@@ -7419,6 +8612,7 @@ function mazeAdvanceShot(o, dt) {
   }
   o.x = nx;
   o.y = ny;
+  if (o.type === 'main') mazeHitBossPart(o);
   for (const e of r.en) {
     if (e.dead || e.hp <= 0 || o.victims.includes(e.uidShot) || mazeDist(o, e) > e.rad + o.rad) continue;
     if (e.uidShot == null) e.uidShot = r.gun.uid = (r.gun.uid || 0) + 1;
@@ -7523,6 +8717,10 @@ function mazeOnDash() {
   if (mazeChip('decoy')) g.decoy = { x: r.x, y: r.y, delay: 0, left: 3, life: 1.4 };
 }
 function mazeOnKill(e) {
+  if (e.beacon) {
+    const next = lightBeacon();
+    if (next) mazeLine(e.x, e.y, next.x, next.y, '#ffdb7d', 3);
+  }
   if (mazeChip('harvest')) r.cd = Math.max(0, r.cd - 0.65);
   if (mazeChip('rage') && mazeChip('finish') && r.hp > 0 && r.hp < r.max * 0.4) mazeHeal(3);
   if (mazeChip('shatter')) mazeStars(e, 6, 0.7);
@@ -7603,8 +8801,73 @@ function mazeCast() {
         if (!e.dead && !e.boss && !e.elite && e.hp < e.max * threshold) mazeHit(e, e.max, hero.c);
       }
       break;
+    case 6:
+      g.refrain = { index: 0, delay: 0, dashes: g.dashes || 0 };
+      if (mazeTalent(6, 1)) r.roll = 0;
+      break;
+    case 7: {
+      const lit = lightBeacon();
+      g.lamp = { left: 4 + (mazeTalent(7, 0) ? 0.7 * mazeRank() : 0), last: -1 };
+      if (lit) {
+        mazeLine(r.x, r.y, lit.x, lit.y, '#ffe08d', 4);
+        mazeImpact(lit, 1.6, hero.c, false, true);
+      }
+      break;
+    }
   }
   return true;
+}
+
+function mazePartnerHit(e) {
+  const c = heroes[r.pet].c;
+  if (r.pet === 6) mazeBurst(e, 86, 0.65, c, e);
+  if (r.pet === 7) {
+    r.gun.lamp = { left: 1.4, last: -1, ally: true };
+    lightBeacon();
+  }
+  mazeHit(e, mazeStats().atk * 1.6, c);
+}
+
+function mazePursue(from) {
+  const lit = r.en.find(e => e.beacon && !e.dead);
+  if (!lit) return;
+  const c = '#ffd477';
+  mazeLine(from.x, from.y - (from === lit ? 54 : 0), lit.x, lit.y, c, 3);
+  mazePulse(lit.x, lit.y, c, 25);
+  mazeImpact(lit, r.gun.lamp.ally ? 0.25 : 0.62, c, false, true);
+  if (mazeTalent(7, 1)) {
+    const other = r.en.filter(e => e !== lit && !e.dead).sort((a, b) => mazeDist(a, lit) - mazeDist(b, lit))[0];
+    if (other) {
+      mazeLine(lit.x, lit.y, other.x, other.y, c, 2);
+      mazeImpact(other, 0.35 + 0.15 * mazeRank(), c, false, true);
+    }
+  }
+}
+
+function mazeRefrain(beat) {
+  const end = ++beat.index === 4;
+  const accented = end && r.gun.dashes > beat.dashes;
+  const rank = mazeTalent(6, 0) ? mazeRank() : 0;
+  const c = end ? '#fff5aa' : hero.c;
+  SFX.eclipse(beat.index, accented);
+  const center = mazeAim();
+  if (center) {
+    const radius = (end ? 142 : 94) + 12 * rank;
+    const m = end ? 3 + 0.65 * rank + (accented ? 1.5 : 0) : 0.95;
+    mazeLine(r.x, r.y, center.x, center.y, c, 2);
+    mazePulse(center.x, center.y, c, radius);
+    for (const e of [...r.en]) {
+      if (!e.dead && mazeDist(e, center) <= radius + e.rad) mazeImpact(e, m, c, false, true);
+    }
+  }
+  if (accented || mazeTalent(6, 1)) {
+    const range = accented ? 142 : 40 + 12 * mazeRank();
+    r.missiles = r.missiles.filter(o => mazeDist(o, r) > range);
+    mazePulse(r.x, r.y, c, range);
+    if (accented) mazePop('反驳成功！', r.x, r.y - 24, c);
+  }
+  if (end) r.gun.refrain = null;
+  else beat.delay += 0.28;
 }
 
 function mazeVolley(e, aimRange = 0) {
@@ -7642,6 +8905,11 @@ function mazeVolley(e, aimRange = 0) {
 function mazeFire(dt) {
   const g = r.gun;
   mazeFrameStep(dt);
+  if (g.refrain && (g.refrain.delay -= dt) <= 0) mazeRefrain(g.refrain);
+  if (g.lamp && (g.lamp.left -= dt) <= 0) {
+    for (const e of r.en) e.beacon = false;
+    g.lamp = null;
+  }
   for (const k of ['aura', 'clone', 'bees', 'beeTimer', 'sweep', 'drone', 'guard', 'surge'])
     if (g[k] > 0) g[k] -= dt;
   if (g.charge > 0 && (g.charge -= dt) <= 0) {
@@ -7719,6 +8987,12 @@ function mazeDrawBuild() {
   if (g.clone > 0) splitImage(mazeOrbitPoint(r.time * 2.5, 31), 0.65);
   if (g.decoy) splitImage(g.decoy, Math.min(0.6, g.decoy.life));
   for (const e of r.en) {
+    if (e.beacon && !e.dead && g.lamp) {
+      const y = Math.max(13, e.y - e.rad - 21) + 2 * Math.sin(r.time * 7);
+      joints.star(e.x, y, 10, '#a43d50');
+      joints.star(e.x, y, 8, '#ffdf81');
+      joints.star(e.x, y, 4, '#fff');
+    }
     if (!(e.scorch > 0) || e.dead) continue;
     for (let j = 0; j < 5; j++) {
       const t = (r.time * 2 + j * 0.63) % 1;
@@ -7800,10 +9074,10 @@ function mazeDrawBuild() {
 
 // 深层回廊的遭遇、寻路与敌方弹幕。所有倒计时以秒为单位，坐标均为房间坐标。
 const mazeGrowth = () => {
-  const tier = r.sector - 1 + 12 * r.cycle;
+  const tier = mazeIndex() - 1;
   return 1.3 ** tier * (1 + 0.033 * Math.min(10, tier)) * (1 + 0.04 * mazeRank()) * [1, 1.18, 1.41][r.diff];
 };
-const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpawn } = (() => {
+const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpawn, mazeHitBossPart } = (() => {
   // 基准单体秒伤、每区预期成长。房间生命预算还会按敌人类型分配。
   const baseDps = 42;
   const W = 640,
@@ -7816,12 +9090,15 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
     [22, null, '#62bcff', '横移躲开冲锅，饭团会给锅回血。'],
     [23, null, '#ff8e68', '别顺着爆破线跑，绕到侧面。'],
     [24, null, '#ffcf55', '先躲冲锋，半血后提防注入者的射线。'],
-    [19, '归零闹钟', '#ff435f', '避开表盘中心，跟着指针走。'],
+    [19, '归零闹钟', '#ff435f', '按住金框内的秒针连射，打断扫射。也可以跟着指针走。'],
     [26, '五十米车神', '#ff713e', '避开车道，冲刺留下的火迹也会爆炸。'],
     [35, '永久试用宝箱', '#ffc555', '金币弹会反弹，先击败宝箱叫来的帮手。'],
     [32, '恒星幻觉', '#ff9856', '环绕恒星移动，跟上旋转的日冕。'],
     [8, '注入之眼', '#ca5efa', '先穿过网格，别让暗星把你逼到墙角。'],
     [27, '第六指 · 改写者', '#fff38e', '五指封路，第六指总会落在你脚下。'],
+    [37, null, '#61fff1', '脚印会依次爆炸。按住金框内的晶片连射，可抹去回放。'],
+    [38, null, '#ff689c', '两侧的线会穿过你。按住两枚线轴分别连射，可逐根剪断。'],
+    [39, null, '#ffd66b', '留在没有被划掉的行间。按住金色封印连射，打断追加删改。'],
   ].map(([id, name, c, hint]) => ({ id, name: name || mobs[id][0], c, hint }));
 
   // 每区有自己的常驻组合。后半程混入上一区的敌人，保留学习过的招式。
@@ -7838,6 +9115,9 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
     [32, 30, 29, 36, 28, 3],
     [8, 33, 1, 16, 15, 10],
     [27, 25, 26, 11, 19, 13],
+    [15, 30, 2, 9, 1, 12, 16],
+    [18, 11, 33, 4, 20, 36, 3],
+    [8, 34, 5, 17, 27, 19, 32],
   ];
   // 生命权重、移动速度、期望射程、攻击间隔。
   const roles = {
@@ -7853,6 +9133,9 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
     封技: [0.92, 48, 180, 2.95],
     反弹: [0.95, 56, 156, 2.7],
     分裂: [0.77, 68, 86, 2.5],
+    收租: [1, 57, 159, 3.2],
+    分饼: [1, 63, 183, 3.05],
+    调平: [1, 52, 172, 3.4],
   };
   const index = () => (r.sector - 1) % mazeBosses.length;
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -7896,7 +9179,7 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
     const rad = boss ? 25 : elite ? 19 : shard ? 8 : kind === '护盾' ? 15 : 12;
     const point = spawnPoint(rad, anchor);
     if (!point) return;
-    const name = boss ? def.name : elite ? captains[index() % 6][1] : mobs[id][0];
+    const name = boss ? def.name : elite && id < 43 ? captains[index() % 6][1] : mobs[id][0];
     const e = {
       ...point,
       id,
@@ -7921,6 +9204,7 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
       rush: 0,
       warn: 0,
     };
+    if (boss) prepareParts(e);
     r.en.push(e);
     mazePulse(e.x, e.y, e.c, rad * 1.65);
     return e;
@@ -7947,11 +9231,16 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
     const seconds = elite ? 6 : swarm ? 5.4 + wave : trial ? 9 + wave * 1.7 : 10 + depth * 0.58;
     let pool = [...rosters[i]];
     if (i > 0 && depth > 2) pool.push(choose(rosters[i - 1]));
-    if (elite) spawnOne(captains[i % 6][0], dps * (12 + i * 0.35), 'elite');
+    if (elite) {
+      // In the archive the author of each optional patch guards the seal,
+      // even if the player declined the offer at camp.
+      const id = i >= 12 ? 42 + mazePatchOffers[r.sector] : captains[i % 6][0];
+      spawnOne(id, dps * (12 + i * 0.35), 'elite');
+    }
     for (let j = 0; j < n; j++) {
       const id = swarm
         ? choose([2, 4, 9, 10, 18, 28, 30])
-        : pool.splice(Math.floor(mazeRand() * pool.length), 1)[0];
+        : pool.length ? pool.splice(Math.floor(mazeRand() * pool.length), 1)[0] : choose(rosters[i]);
       const e = spawnOne(id, (dps * seconds * roles[mobs[id][1]][0]) / n);
       if (e) e.cd += j * 0.1;
     }
@@ -7979,7 +9268,7 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
     const h = { x, y, rad, time, max: time, c: '#ff4562', dmg: damage(e) };
     // Keep only the current pattern's distinct beats. Telegraph delays and the
     // actor clock both pause in a freeze. No hazard holds a reference to its owner.
-    if (e.boss && [8,19,21,23,27].includes(e.id) && e.strikeAt === e.age) {
+    if (e.boss && [8,19,21,23,27,37,38,39].includes(e.id) && e.strikeAt === e.age) {
       const at = e.age + time;
       if (!e.beats) e.beats = [];
       if (!e.beats.includes(at)) e.beats.push(at);
@@ -8054,8 +9343,53 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
     e.guide = guide.guide = r.windSerial;
   }
 
+  // Anchored weak points are not actors. They never attract the pilot, drop
+  // loot, count as kills or hold the room open. Keep only values in saves.
+  function prepareParts(e) {
+    const part = (x, y, name, hp) => ({ x, y, name, hp, max: hp });
+    if (e.id === 38) {
+      e.parts = [part(77, 118, '线轴', 2), part(563, 282, '线轴', 2)];
+    } else if ([19, 37, 39].includes(e.id)) {
+      const x = e.x + (e.x < 320 ? 116 : -116);
+      const y = clamp(e.y + (r.y < e.y ? -62 : 62), 60, H - 60);
+      e.parts = [part(x, y, e.id === 19 ? '秒针' : e.id === 37 ? '晶片' : '封印', e.id === 19 ? 2 : 3)];
+    }
+  }
+
+  function mazeHitBossPart(o) {
+    // Both boss rooms and the arena spawn the boss before any reinforcements.
+    const e = r.en[0];
+    if (!e?.parts || e.dead) return;
+    for (const [i, p] of e.parts.entries()) {
+      // Twin, ricochet and returning rounds can only score one notch per volley.
+      if (!p.hp || p.round >= o.round || dist(p, o) > 17 + o.rad) continue;
+      p.round = o.round;
+      p.hitAt = e.age;
+      p.hp--;
+      mazePulse(p.x, p.y, '#ffdf6b', p.hp ? 23 : 58);
+      if (p.hp) {
+        SFX.wood(false);
+        return;
+      }
+      SFX.crit();
+      // Holding through a break redirects subsequent automatic volleys to the boss.
+      if (held.aim?.part === p && r.autoFire !== false) {
+        held.aim.enemy = e;
+        held.aim.part = null;
+      }
+      mazePop(p.name + '破坏！', p.x, p.y - 27, '#fff09a');
+      // Cancel only signals sent through this part, never the arena's attacks.
+      r.haz = r.haz.filter(h => h.part !== i);
+      if (e.id === 19) e.beats = [];
+      if (e.id === 37) e.memory = [];
+      mazeHit(e, e.max * 0.1 / e.parts.length, '#ffe074');
+      return;
+    }
+  }
+
   function mazeFoeDown(e) {
     if (e.guide) r.haz = r.haz.filter((h) => h.guide !== e.guide);
+    if (e.parts) r.haz = r.haz.filter(h => h.part == null);
     if (e.shard || e.boss) return;
     if (e.kind === '分裂') {
       for (let i = 0; i < 2; i++) spawnOne(e.id, e.max * 0.25, 'shard', e);
@@ -8066,6 +9400,22 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
   function regularAttack(e) {
     const a = bearing(e, r);
     e.cd = (roles[e.kind][3] * (e.elite ? 0.78 : 1)) / pace();
+    if (e.elite && e.id >= 43) {
+      if (e.turn === 1) mazePop(mobs[e.id][2], 320, 65, '#ffc457');
+      if (e.id === 43) {
+        // Invoices can be dodged. Only actual health damage costs coins.
+        for (let j = -1; j <= 1; j++)
+          mark(e, clamp(r.x + j * 105, 20, 620), r.y, 39, 1.05 + 0.14*j).invoice = true;
+      } else if (e.id === 44) {
+        const bias = e.turn % 2 ? 0.45 : -0.45;
+        bullets(e, a - bias, 6, 0.22, 127, 6, 0, bias);
+      } else {
+        const heavy = r.x < 320 ? 160 : 480;
+        for (let j = -1; j <= 1; j++)
+          line(e, heavy + j*92, 200, Math.PI/2, 220, 39, 1.32 + 0.09*j);
+      }
+      return;
+    }
     if (e.elite && e.turn % 3 === 0) {
       ring(e, 10, 109, a);
       mark(e, r.x, r.y, 38, 0.83);
@@ -8174,16 +9524,17 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
         }
         break;
       case 6: // 秒针逐格扫过
-        if (odd) {
+        if (odd && e.parts[0].hp) {
           for (let j = 0; j < (en ? 6 : 4); j++) {
             const q = a + ((j - 1) * tau) / 12;
             mark(e, e.x, e.y, 11, 0.84 + j * 0.26, {
               x: e.x + 730 * Math.cos(q),
               y: e.y + 730 * Math.sin(q),
-            });
+            }).part = 0;
           }
           cd = 2.42;
-        } else ring(e, 12, 119, (t * tau) / 12, en ? -0.39 : 0);
+        } else if (odd) mark(e, r.x, r.y, 34, 1.2);
+        else ring(e, 12, 119, (t * tau) / 12, en ? -0.39 : 0);
         break;
       case 7: // 甩尾留下延迟爆破
         if (t % 3) {
@@ -8237,6 +9588,67 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
           cd = t % 4 === 3 ? 0.72 : 1.66;
         }
         break;
+      case 12: // 回放上一次游动时留下的轨迹，然后穿过水面
+        if (odd) {
+          let beat = 0;
+          for (const p of e.memory) {
+            mark(e, p.x, p.y, en ? 41 : 34, 0.83 + beat++ * 0.17).part = 0;
+          }
+          e.memory = [];
+          mark(e, r.x, r.y, 45, 0.93 + beat * 0.17);
+          cd = 2.5;
+        } else {
+          dash(e, en ? 425 : 360, 0.73);
+          for (const side of [-1, 1])
+            bullets(e, a + side * 1.15, en ? 5 : 3, 0.29, 110, 5, 0, -side * 0.52);
+          cd = 1.28;
+        }
+        break;
+      case 13: // 两枚线轴交错牵丝；每剪断一根，后续射击便少一个方向
+        if (odd) {
+          for (const [i, p] of e.parts.entries()) {
+            if (!p.hp) continue;
+            const q = bearing(p, r);
+            const h = mark(e, p.x, p.y, en ? 15 : 12, 0.94 + 0.39 * i,
+              { x: p.x + 760 * Math.cos(q), y: p.y + 760 * Math.sin(q) });
+            h.part = i;
+            h.c = '#ff5895';
+          }
+          mark(e, r.x, r.y, 39, 1.05);
+          cd = 2.18;
+        } else {
+          ring(e, en ? 11 : 8, 116, t * 0.42, t % 4 ? -0.13 : 0.13);
+          for (const p of e.parts) {
+            if (p.hp) bullets(e, bearing(p, r), en ? 3 : 2, 0.28, 96, 5, 0, 0, p);
+          }
+        }
+        break;
+      case 14: { // 逐行删改，半血换列，封印在时会补划一道斜线
+        if (odd) {
+          const columns = en && t % 4 === 3;
+          const count = columns ? 7 : 5, step = (columns ? W : H) / count;
+          const here = Math.floor((columns ? r.x : r.y) / step);
+          const safe = here + (here === 0 ? 1 : here === count - 1 ? -1 : e.side);
+          for (let j = 0; j < count; j++) {
+            if (j === safe) continue;
+            const lane = (j + 0.5) * step;
+            const time = 1.08 + (e.side > 0 ? j : count - 1 - j) * 0.095;
+            const h = columns
+              ? line(e, lane, H / 2, tau / 4, H / 2, 26, time)
+              : line(e, W / 2, lane, 0, W / 2, 21, time);
+            h.c = '#ff804d';
+          }
+          if (e.parts[0].hp) line(e, r.x, r.y, e.side * 0.47, W, 13, 1.76).part = 0;
+          e.side *= -1;
+          cd = 2.72;
+        } else {
+          for (const side of [-1, 1])
+            bullets(e, a + side * 0.89, en ? 7 : 5, 0.24, 123, 5, 0, -side * 0.44);
+          if (e.finalAt != null) converge(e, 9);
+          cd = en ? 1.77 : 2.04;
+        }
+        break;
+      }
     }
     if (r.pact === 3) bullets(e, a, 5, 0.38, 116, 5, 0, odd ? 0.45 : -0.45);
     e.cd = cd / pace();
@@ -8346,7 +9758,23 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
     const oldX = e.x, oldY = e.y;
     e.age += dt;
     if (Math.abs(e.x - r.x) > 5 || e.lookLeft == null) e.lookLeft = r.x < e.x;
-    if (e.boss && e.phase === 1 && e.hp <= e.max * 0.5) phaseTwo(e);
+    if (e.boss) {
+      if (e.id === 19 && !e.parts) prepareParts(e); // Previous 12-sector save.
+      if (e.phase === 1 && e.hp <= e.max * 0.5) phaseTwo(e);
+      if (e.id === 37) {
+        const memory = e.memory ??= [];
+        if (e.parts[0].hp && e.age >= (e.sampleAt || 0)) {
+          e.sampleAt = e.age + 0.29;
+          if (!memory.length || dist(memory.at(-1), r) >= 25) memory.push({ x: r.x, y: r.y });
+          if (memory.length > (e.phase === 2 ? 6 : 4)) memory.shift();
+        }
+      }
+      if (e.id === 39 && e.finalAt == null && e.hp <= e.max * 0.24) {
+        e.finalAt = e.age;
+        mazePop('最后一稿 · 墨迹收拢', 320, 72, '#ffda74');
+        mazePulse(e.x, e.y, e.c, 96);
+      }
+    }
     if (e.wind > 0) {
       e.wind -= dt;
       if (e.wind <= 0) {
@@ -8415,7 +9843,11 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
     const t = clamp(((r.x - h.x) * dx + (r.y - h.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
     const x = h.x + dx * t,
       y = h.y + dy * t;
-    if (Math.hypot(r.x - x, r.y - y) < h.rad + 10) mazeHurt(h.dmg);
+    if (Math.hypot(r.x - x, r.y - y) < h.rad + 10 && mazeHurt(h.dmg) && h.invoice && r.coins) {
+      const fee = Math.min(3, r.coins);
+      r.coins -= fee;
+      mazePop('收租 −' + fee, r.x, r.y - 44, '#ffd15a');
+    }
     mazePulse(x, y, h.c, h.rad);
     return false;
   }
@@ -8432,7 +9864,7 @@ const { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint, mazeRingSpaw
     }
   }
 
-  return { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint: route, mazeRingSpawn };
+  return { mazeBosses, mazeSpawn, mazeFoes, mazeFoeDown, mazeWaypoint: route, mazeRingSpawn, mazeHitBossPart };
 })();
 
 // 半自动走位。短时间保持同一方向，决策时比较可走路线与闪避路线。
@@ -8595,6 +10027,8 @@ const mazePilot = (() => {
 
 // Ordinary recruits use the original monster index. Arena champions get a separate
 // index, even when their sprite is also used by an ordinary monster.
+// Saved teams use 37..48 for the original champions. New art IDs share no roster slots.
+const mazeCrownBase = 37;
 const mazeFamilies = [
   ['强攻', '#ffb06d'],
   ['控制', '#89e7ff'],
@@ -8628,6 +10062,9 @@ const mazeCrownMoves = [
   [2, '小太阳', '朝目标打出七枚追踪弹，每枚造成 65% 伤害。'],
   [1, '天罗地网', '铺设六道光栅，每道造成 135% 伤害。'],
   [2, '第六指', '斩杀低于 30% 生命的普通敌人，其余敌人受到 260% 伤害。'],
+  [1, '潮汐回放', '在目标周围引爆三道回浪，每道造成 110% 范围伤害，并减速 2 秒。'],
+  [2, '提线返场', '留下射击残像，反射最近的 4 枚敌弹。'],
+  [0, '终审红线', '横扫三行，命中造成 210% 伤害，延迟目标出招 1 秒。'],
 ];
 // Sorted family pairs. The two individual skills always fire in addition to the pair effect.
 const mazeDuets = {
@@ -8650,7 +10087,7 @@ const mazeSecrets = [
   [[11, 27], '三三得七', '追射七枚星弹，每枚造成 30% 伤害。', '一只数不清字母，一只数不清手指。'],
   [[16, 19], '读档成功', '每房首次合击立刻刷新角色技能。', '存档找不着了，等倒计时归零再试一次。'],
   [[17, 33], '双虾代理', '两只灵蝶为你助战 3 秒。', '一只负责接活，一只负责写代码。它们都有钳子。'],
-  [[20, mobs.length + 3], '食堂包月', '每房首次合击获得一层护盾。', '让小饭团找到它的冠军大饭锅。'],
+  [[20, mazeCrownBase + 3], '食堂包月', '每房首次合击获得一层护盾。', '让小饭团找到它的冠军大饭锅。'],
 ];
 const mazeSecretIndex = (team) => team.length === 2 ?
   mazeSecrets.findIndex(([pair]) => pair.every((id) => team.includes(id))) : -1;
@@ -8665,7 +10102,7 @@ function mazeNewCrew() {
   return { owned: [], team: [], charge: 100, auto: true, crowns: 0, wins: 0, casts: 0, fresh: 0 };
 }
 function mazeGuest(id) {
-  const i = id - mobs.length;
+  const i = id - mazeCrownBase;
   const boss = mazeBosses[i];
   const sprite = boss ? boss.id : id;
   const type = boss ? i : mobs[id][1];
@@ -8816,6 +10253,17 @@ function mazeCrewCast(manual = false) {
           laser({ x: t.x, y: t.y + i * 95 }, 0, 7, 1.35, color);
         }
         break;
+      case 12:
+        for (const e of enemies()) if (mazeDist(t, e) < 112) e.slow = Math.max(e.slow, 2);
+        for (let j = -1; j <= 1; j++) mazeBurst({ x: t.x + j * 48, y: t.y }, 70, 1.1, color);
+        break;
+      case 13:
+        reflect(4);
+        g.decoy = { x: p.x, y: p.y, delay: 0, left: 4, life: 2.1 };
+        break;
+      case 14:
+        for (let j = -1; j <= 1; j++) laser({x: t.x, y: t.y + j * 72}, 0, 12, 2.1, color, 1);
+        break;
       case 11:
         for (const e of enemies()) {
           mazePulse(e.x, e.y, color, 42);
@@ -8901,7 +10349,7 @@ function mazeRingUI() {
   const o = r.room;
   if (o.kind !== 'ring' || o.used || r.stage !== 'clear') return;
   const a = o.ring ??= { lives: 4, wins: 0, charge: 100, bombs: 1 };
-  const b = mazeGuest(mobs.length + r.sector - 1);
+  const b = mazeGuest(mazeCrownBase + r.sector - 1);
   const [name, hint] = mazeRingRounds[a.wins];
   const canPlay = r.crew.team.length > 0;
   show(
@@ -8993,7 +10441,7 @@ function mazeRingCash(win = true) {
   const o = r.room, a = o.ring;
   if (!a || o.used || a.live || (win && !a.wins)) return;
   const n = win ? a.wins : 0;
-  const b = mazeGuest(mobs.length + r.sector - 1);
+  const b = mazeGuest(mazeCrownBase + r.sector - 1);
   if (n === 3) {
     r.crew.wins++;
     r.crew.crowns++;
@@ -9012,7 +10460,7 @@ function mazeRingCash(win = true) {
     'mPodium', n === 3 ? '三连胜 · 首领归队' : win ? '奖金到手' : '擂台惜败',
     (n === 3 ? '<div class="rHead">' + monsterHTML(b.sprite) + '<div><b>' + b.name +
       ' · ' + b.move + '</b><p>' + b.desc +
-      '</p></div></div><p>本轮夺冠 ' + r.crew.crowns + ' / 12。下次远征可以邀请一位曾经夺冠的首领归队。</p>' : '') +
+      '</p></div></div><p>本轮夺冠 ' + r.crew.crowns + ' / ' + mazeZones.length + '。下次远征可以邀请一位曾经夺冠的首领归队。</p>' : '') +
       '<p class="gold">' + (win ? mazeRingPrize(n) : '已失去未领取的奖金。挑战结束，继续远征。') +
       '</p><p>已恢复赛前生命、护盾、脉冲和合击能量。</p>' +
       row(n === 3 ? btn('mCrew', '调整小队', 0, 'primary') : '', btn('back', '离开擂台')),
@@ -9023,7 +10471,7 @@ function mazeRingCash(win = true) {
 // They are still ordinary combat nodes for movement, saves, and free fast travel.
 const mazeMissions = [
   ['截击', '↯', '#ffc368', '锁定信使', '在倒计时结束前击败金色信使', '装甲', '首领生命增加 20%'],
-  ['占点', '◎', '#70f3dc', '前往据点', '在绿色圆内累计停留 1.6 秒，或提前清场', '炮台', '每隔 5 秒轰炸你的落脚点'],
+  ['占点', '◎', '#70f3dc', '前往据点', '在绿色圆内累计停留 1.6 秒，或提前清完所有波次', '炮台', '每隔 5 秒轰炸你的落脚点'],
   ['双生', '∞', '#e1a4ff', '均衡集火', '第一只倒下后，限时击败另一只连线怪', '援军', '首领半血时呼叫两名帮手'],
 ];
 const mazeRoomInfo = (room) => mazeMissions[room.op] || mazeKinds[room.kind];
@@ -9135,7 +10583,7 @@ function mazeMissionStep(dt) {
         time: 0.95, max: 0.95, rad: 33, dmg: 10 + r.diff * 3, c: '#ff7247' });
     }
     if (mazeDist(op, r) < 56) op.hold += dt;
-    if (op.hold >= 1.6 || !r.en.some((e) => !e.dead)) return mazeMissionResult(true);
+    if (op.hold >= 1.6 || (r.wave + 1 >= r.waves && !r.en.some((e) => !e.dead))) return mazeMissionResult(true);
   } else {
     if (!marked.length) return mazeMissionResult(true);
     if (op.kind === 2 && op.left == null) {
@@ -9152,7 +10600,7 @@ function mazeCannonStep(dt) {
   if (r.cannon > 0) return;
   r.cannon = 5;
   for (let j = 0; j <= mazeAct(); j++) {
-    const a = 2 * Math.PI * j / 3 + r.elapsed;
+    const a = 2 * Math.PI * j / Math.max(3, mazeAct()) + r.elapsed;
     const d = j ? 90 : 0;
     const time = 1 + j * 0.13;
     r.haz.push({ x: clamp(r.x + Math.cos(a)*d, 15, 625), y: clamp(r.y + Math.sin(a)*d, 15, 385),
@@ -9181,6 +10629,102 @@ function mazeMissionMessage() {
   return '<span class="opGoal"><b style="color:' + d[2] + '">' + d[0] + ' · 拆除' + d[5] +
     '</b>　' + task + (op.left == null ? '' : '　<b class="' + (op.left < 3 ? 'pink' : 'gold') +
     '">' + op.left.toFixed(1) + 's</b>') + '</span>';
+}
+
+// Board members offer optional rules in the regular briefing. The current
+// contract expires on departure. Never charge an arena or a revisited room.
+const mazePatchOffers = {
+  2: 1, 5: 2, 8: 3, 11: 1, 13: 2, 14: 1, 15: 3,
+};
+const mazePatches = [
+  null,
+  ['算力包租公', '按秒包月', '首月免费，首月共计零秒。',
+    '每场花 2 金币，前 4 秒伤害提高 45%。金币不足时停机。'],
+  ['饼图发布官', '提前交付', '承诺的饼，今天就砸到你脸上。',
+    '每 4 秒送出 5 枚追踪星弹，随后在你脚下引爆一个大饼，及时走开。'],
+  ['平衡主策·提波', '小幅调整', '只砍了你一点点，连小数点都没动。',
+    '伤害降低 10%，闪避冷却减半。闪避时在原地留下能射击的替身。'],
+];
+function mazePatchLine(id, active) {
+  const [name, title, quip, effect] = mazePatches[id];
+  return '<div class="entry boardOffer">' + monsterHTML(42 + id) +
+    '<div><b class="gold">' + (active ? '生效中' : '可选补丁') + ' · ' + title +
+    '</b><p>' + name + (active ? '' : '「' + quip + '」') + '</p><p class="cy">' +
+    effect + '</p><small>仅限本区 · 擂台除外</small></div></div>';
+}
+function mazePatchSummary() {
+  return r.patch ? mazePatchLine(r.patch, true) : '';
+}
+function mazeAcceptPatch() {
+  const id = mazePatchOffers[r.sector];
+  if (!id || modal !== 'mBrief' || r.room.kind !== 'entry' || r.patch || r.zoneClears) return;
+  r.patch = id;
+  r.patchPending = false;
+  closeAll();
+  SFX.upgrade();
+  toast(mazePatches[id][1] + ' · 本区生效');
+  mazeRefresh();
+  mazeSave();
+}
+function mazePatchStart() {
+  if (r.patch !== 1 || r.room.ring?.live) return;
+  if (r.coins < 2) return mazePop('算力停机 · 金币不足', 320, 100, '#ff977a');
+  r.coins -= 2;
+  r.gun.rented = true;
+  mazePop('租金 −2 · 超频 4 秒', 320, 100, '#ffdc80');
+}
+function mazePatchMultiplier() {
+  if (r.room.ring?.live) return 1;
+  if (r.gun.rented && r.elapsed < 4) return 1.45;
+  return r.patch === 3 ? 0.9 : 1;
+}
+function mazeDeliverPie(dt) {
+  if (r.patch !== 2 || r.room.ring?.live || r.freeze || !r.en.length) return;
+  const g = r.gun;
+  g.pieIn = (g.pieIn ?? 4) - dt;
+  if (g.pieIn > 0) return;
+  const e = mazeAim();
+  if (!e) return;
+  g.pieIn += 4;
+  for (let j = -2; j <= 2; j++)
+    mazeShoot(r, mazeAngle(r, e) + j * 0.46, 0.72, 'crew', '#ffdb72', {guide: 9});
+  mazePop('大饼来了！', r.x, r.y - 36, '#ffda67');
+  r.haz.push({x: r.x, y: r.y, rad: 53, c: '#ff9f3e', dmg: 10 + r.diff * 3, time: 1.18, max: 1.18});
+}
+
+// The fifth act teaches each boss pattern in ordinary rooms. Telegraphed
+// tracks use the same collision primitives as foes and can be dodged by AI.
+const archiveRules = [
+  '缓存潮会记住你走过的路线。看到脚印就离开，别原路返回。',
+  '两道悬丝会先后落下，沿着空隙移动，别被逼到墙角。',
+  '审稿线会逐行落下。提前移到两行之间，留好闪避。',
+];
+function mazeArchiveField(dt) {
+  if (r.room.ring?.live || r.room.kind === 'boss' || r.freeze || !r.en.length) return;
+  const g = r.gun;
+  if (r.sector === 13 && (g.sampleIn = (g.sampleIn || 0) - dt) <= 0) {
+    g.sampleIn = 0.54;
+    const steps = (g.cacheSteps ??= []);
+    steps.push({ x: r.x, y: r.y });
+    if (steps.length > 4) steps.shift();
+  }
+  if ((r.nextRift -= dt) > 0) return;
+  r.nextRift = 5.4 - r.diff * 0.3;
+  const warn = (x, y, rad, time, c, x2, y2) =>
+    r.haz.push({ x, y, x2, y2, rad, c, time, max: time, dmg: 14 + r.diff * 3 });
+  if (r.sector === 13) {
+    g.cacheSteps.forEach((p, j) => warn(p.x, p.y, 36, 0.92 + 0.23 * j, '#57dbed'));
+  } else if (r.sector === 14) {
+    const x = clamp(r.x, 88, 552);
+    warn(x - 80, 0, 15, 1.0, '#ff689c', x + 80, 400);
+    warn(x + 80, 0, 15, 1.45, '#ffa0bb', x - 80, 400);
+  } else {
+    for (let j = 0; j < 4; j++) {
+      const y = 50 + (g.reverseEdit ? 3 - j : j) * 100;
+      warn(0, y, 19, 0.92 + j * 0.25, '#ffc75f', 640, y);
+    }
+    g.reverseEdit = !g.reverseEdit;
+  }
 }
 
 // One shared frame, five mutually exclusive combat styles. A chip remains
@@ -9382,9 +10926,24 @@ const mazeDraw = (() => {
     ['#362039', '#160d26', '#733f65', '#ff6950', '#ffa850', 'mask'],
     ['#292346', '#100c2d', '#695496', '#de92ff', '#789aff', 'eye'],
     ['#382237', '#130a20', '#8a4763', '#ffce72', '#ff305f', 'sun'],
+    ['#103441', '#081a2e', '#33788c', '#61fff1', '#60acff', 'echo'],
+    ['#3a1b37', '#190c26', '#9d5078', '#ff689c', '#cfabff', 'strings'],
+    ['#352c37', '#21121e', '#97664b', '#ffd66b', '#ff775e', 'letter'],
   ];
   // Center inlays are drawn in the same coarse grid as the metalwork.
   const insignia = {
+    echo: [
+      '.....##.....','....####....','#..######..#','############',
+      '.##########.','...######...','....#.##....','......#.....','.......##...',
+    ],
+    strings: [
+      '######.#####','.#...##...#.','.#...##...#.','.#...##...#.',
+      '.#..####..#.','.##########.','....####....','...##..##...','..##....##..',
+    ],
+    letter: [
+      '############','##........##','#.##....##.#','#...####...#',
+      '#...####...#','#.##....##.#','##........##','############',
+    ],
     bolt: [
       '....####',
       '...####.',
@@ -9941,7 +11500,7 @@ const mazeDraw = (() => {
     const aim = held.aim;
     if (!aim) return;
     const { x, y } = aim.enemy && !aim.enemy.dead ? aim.enemy : aim;
-    const c = aim.box ? '#fff084' : '#8cfff2';
+    const c = aim.box || aim.part ? '#fff084' : '#8cfff2';
     ctx.save();
     ctx.setLineDash([4, 6]);
     ctx.lineDashOffset = -r.time * 44;
@@ -10245,7 +11804,7 @@ const mazeDraw = (() => {
     ctx.globalAlpha = 1;
   }
   function atmosphere(p) {
-    const zone = (r.sector - 1) % 12;
+    const zone = (r.sector - 1) % sectors.length;
     const calm = r.en.length === 0;
     for (let j = 0; j < 32; j++) {
       const t = (r.time * (0.14 + (j % 5) * 0.02) + j * 0.278) % 1;
@@ -10254,6 +11813,18 @@ const mazeDraw = (() => {
       const color = p[3 + (j % 2)];
       ctx.globalAlpha = Math.sin(t * Math.PI) * (calm ? 0.62 : 0.34);
       switch (zone) {
+        case 12:
+          ring(ctx, x, 400 - y, 2 + t * 10, color, 1, t * tau, t * tau + 3.6);
+          break;
+        case 13:
+          stroke(ctx, x, y, x - 1, y - 25, color, 0.75);
+          rect(x - 1, y, 3, 3, color);
+          break;
+        case 14:
+          rect(x, y, 6, 8, color + 'aa');
+          rect(x + 1, y + 2, 4, 1, ink);
+          rect(x + 1, y + 4, 3, 1, ink);
+          break;
         case 1:
           ring(ctx, x, 400 - y, 1.5 + (j % 4) * 0.75, color, 1);
           break;
@@ -10363,6 +11934,7 @@ const mazeDraw = (() => {
     ctx.save();
     clipFloor();
     mazeDrawFrame();
+    for (const e of r.en) if (e.parts && !e.dead) mazeDrawBossParts(ctx, e);
     for (const o of r.haz) telegraph(o);
     reticle();
     ctx.restore();
@@ -10403,12 +11975,16 @@ const mazeZones = [
   '百鬼灯会',
   '失落天庭',
   '黑日之核',
+  '缓存潮海',
+  '悬丝剧场',
+  '终稿档案馆',
 ];
 const mazeActs = [
   ['潜入', '击败精英取得通行印，进入首领房。'],
   ['追缉', '战斗中会定期锁定你的位置，延迟引爆。'],
   ['围城', '落雷加快。深处的遭遇战会有第二波援军。'],
   ['崩坏', '交叉雷网与援军同时出现，场地会越来越危险。'],
+  ['终稿', '普通房预演本区首领的攻击。手动射击首领身上的金框部件，可以打断相应招式。'],
 ];
 const mazeKinds = {
   entry: ['营地', '⌂', '#9daee1'],
@@ -10432,7 +12008,9 @@ const mazeDirs = [
 ];
 const mazeFights = ['fight', 'swarm', 'elite', 'boss', 'trial', 'secret'];
 const mazeAct = () => Math.floor((r.sector - 1) / 3);
-const mazeIndex = () => r.cycle * 12 + r.sector;
+// Previous versions completed a cycle in 12 sectors. Count actual wins so
+// old endless saves keep the same enemy budget until they reach the archive.
+const mazeIndex = () => r.cycle * mazeZones.length - (r.legacyOffset || 0) + r.sector;
 const mazeDistance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 function mazeRand() {
   let x = r.rng | 0;
@@ -10524,27 +12102,46 @@ function mazePlan(supply = false) {
   const seen = new Set(open);
   const paths = new Map(open.map((o) => [o, []]));
   const choices = [];
+  // All costs are measured in fights. On equally short paths, take the
+  // one with more chances to take down a defence before the boss.
+  const defences = new Map(open.map(o => [o, 0]));
+  let shortest, score = -1;
   const preferred = r.hp < r.max * .65 ? ['heal','shop','event'] :
     r.coins >= 44 ? ['shop','event','heal'] : ['event','heal','shop'];
   for (const start of open) {
     for (const dir of mazeDirs) {
       const next = mazeNext(start, dir);
-      if (!next || seen.has(next)) continue;
+      if (!next || next.clear) continue;
       const path = paths.get(start).concat(next.id);
+      const hits = defences.get(start) + Number(next.op != null);
+      if (seen.has(next)) {
+        if (!supply && paths.get(next)?.length === path.length && hits > defences.get(next)) {
+          paths.set(next, path);
+          defences.set(next, hits);
+        }
+        continue;
+      }
       if (supply && preferred.includes(next.kind)) {
         seen.add(next);
         if (r.hp > r.max * .35 || path.length === 1)
           choices.push({path, cost: path.length + 1.6 * preferred.indexOf(next.kind)});
         continue;
       }
-      if (!supply && next.kind === goal) return path;
+      if (!supply && next.kind === goal) {
+        if (!shortest || (shortest.length === path.length && hits > score)) {
+          shortest = path;
+          score = hits;
+        }
+        continue;
+      }
       if (!['fight', 'swarm'].includes(next.kind)) continue;
       paths.set(next, path);
+      defences.set(next, hits);
       open.push(next);
       seen.add(next);
     }
   }
-  return choices.sort((a,b) => a.cost-b.cost)[0]?.path || [];
+  return shortest || choices.sort((a,b) => a.cost-b.cost)[0]?.path || [];
 }
 function mazeSupply() {
   if (r.stage !== 'clear' || r.choices || r.queue.length) return;
@@ -10729,6 +12326,8 @@ function mazeStart(seed) {
     seed,
     rng: seed,
     cycle: 0,
+    legacyOffset: 0,
+    patch: 0,
     sector: 1,
     level: 1,
     diff: meta.diff,
@@ -10857,6 +12456,7 @@ function mazeEnter(id) {
     r.nextRift = 5;
     mazeSpawn();
     mazeStartMission();
+    mazePatchStart();
   } else room.clear = true;
   mazeDoors();
   mazeObjects();
@@ -10876,7 +12476,7 @@ function mazeObjects() {
   if (r.stage !== 'clear') return;
   const o = r.room;
   if (o.kind === 'boss')
-    r.drops.push({ x: 320, y: 200, kind: 'portal', label: r.sector === 12 ? '结束本轮' : '前往下一区' });
+    r.drops.push({ x: 320, y: 200, kind: 'portal', label: r.sector === mazeZones.length ? '结束本轮' : '前往下一区' });
   else if (o.kind === 'ring' && !o.used)
     r.drops.push({ x: 320, y: 200, kind: 'cup', label: o.ring?.wins ? '领取奖金或再战' : '挑战擂台' });
   else if (['shop', 'event', 'heal'].includes(o.kind) && !o.used)
@@ -10895,7 +12495,7 @@ function mazeTravel(id, planned = false) {
 }
 function mazeAdvance() {
   if (r.room.kind !== 'boss' || !r.room.clear || r.queue.length) return;
-  if (r.sector === 12) {
+  if (r.sector === mazeZones.length) {
     mazeVictory();
     return;
   }
@@ -10903,7 +12503,9 @@ function mazeAdvance() {
 }
 function mazeProceed() {
   closeAll();
-  if (++r.sector > 12) {
+  r.patch = 0;
+  r.patchPending = false;
+  if (++r.sector > mazeZones.length) {
     r.sector = 1;
     r.cycle++;
     r.roundMedals = 0;
@@ -10916,6 +12518,7 @@ function mazeProceed() {
   while (r.reserve.length && r.items.length < slots) r.items.push(r.reserve.shift());
   r.cd = r.roll = 0;
   r.rerolls++;
+  r.patchPending = !!mazePatchOffers[r.sector];
   mazeMapGen();
   mazeBrief();
 }
@@ -10938,7 +12541,7 @@ function mazeHeal(amount) {
 }
 function mazeHit(e, amount, col) {
   if (e.dead) return 0;
-  const dmg = Math.min(e.hp, amount * [1, 1.22, 0.85][r.stance] * (r.risk > 0 ? 1.16 : 1));
+  const dmg = Math.min(e.hp, amount * mazePatchMultiplier() * [1, 1.22, 0.85][r.stance] * (r.risk > 0 ? 1.16 : 1));
   e.hp -= dmg;
   e.flash = 0.09;
   if (!(e.quiet > r.time)) {
@@ -10951,7 +12554,7 @@ function mazeHit(e, amount, col) {
     if (!r.room.ring?.live) {
       r.kills++;
       meta.seen[e.id] = (meta.seen[e.id] || 0) + 1;
-      if (!e.boss && !e.shard) (r.gun.caught ??= []).push(e.id);
+      if (!e.boss && !e.shard && e.id < mazeCrownBase) (r.gun.caught ??= []).push(e.id);
     }
     mazeCrewCharge(4);
     mazePulse(e.x, e.y, e.c || col, 34);
@@ -11034,6 +12637,10 @@ function mazeDash(x, y) {
   r.perfectNow = false;
   mazePulse(r.x, r.y, hero.c, 40);
   mazeOnDash();
+  if (r.patch === 3 && !r.room.ring?.live && r.stage === 'fight') {
+    r.roll *= 0.5;
+    r.gun.decoy = {x: r.x, y: r.y, delay: 0, left: 3, life: 1.4};
+  }
   SFX.jump();
 }
 function mazeDischarge() {
@@ -11088,6 +12695,11 @@ function mazeResolve() {
   r.coins += coins;
   r.report = (perfect ? '无伤 · ' : '') + '金币 +' + coins;
   if (o.op != null) r.report = mazeMissions[o.op][5] + (o.won ? '已解除' : '仍在运转') + ' · 金币 +' + coins;
+  if (o.won && r.hp < r.max) {
+    const before = r.hp;
+    mazeHeal(5);
+    r.report += ' · 修复 ' + (r.hp - before);
+  }
   if (k === 'elite') {
     r.seal = true;
     r.report = '通行印到手 · H 找补给';
@@ -11229,13 +12841,15 @@ function mazeStep(dt) {
     const e = mazeAim();
     if (e) {
       mazeLine(r.x, r.y - 15, e.x, e.y, heroes[r.pet].c, 4);
-      mazeHit(e, mazeStats().atk * 1.6, heroes[r.pet].c);
+      mazePartnerHit(e);
       r.assist = 4.2;
     }
   }
   mazeCrewStep(dt);
+  mazeDeliverPie(dt);
   mazeFire(dt);
-  if (mazeAct() > 0 && r.en.length && !r.freeze && (r.nextRift -= dt) <= 0) {
+  if (mazeAct() === 4) mazeArchiveField(dt);
+  else if (mazeAct() > 0 && r.en.length && !r.freeze && (r.nextRift -= dt) <= 0) {
     r.nextRift = [0, 8, 6, 5][mazeAct()];
     const field = { x: r.x, y: r.y, rad: 34, c: '#ff5f94', dmg: 12 + 3 * r.diff, time: 0.95, max: 0.95 };
     if (mazeAct() === 3) {
@@ -11319,6 +12933,8 @@ function mazeRestore() {
   closeAll();
   hero = heroes[s.h];
   r = s.run;
+  r.legacyOffset ??= r.cycle * (mazeZones.length - 12);
+  r.patch ??= 0;
   r.autoFire ??= true;
   r.route ??= [];
   r.target = r.en[r.target] || null;
@@ -11327,6 +12943,7 @@ function mazeRestore() {
   r.forge ??= mazeNewForge();
   mazePlaceRing();
   r.blocks = r.room.blocks;
+  if (r.room.kind === 'boss' && r.stage === 'clear') mazeObjects();
   mazeScreen();
   mazeResetStick();
   $('scenery').style.backgroundPosition = pos(order[(r.sector - 1) % 6]);
@@ -11335,7 +12952,7 @@ function mazeRestore() {
   draw();
   if (r.choices) mazeOfferUI();
   else if (r.queue.length) mazeQueue();
-  else if (r.room.kind === 'entry' && r.special < 0 && r.sector === 4) mazeBrief();
+  else if (r.room.kind === 'entry' && (r.patchPending || (r.special < 0 && r.sector === 4))) mazeBrief();
   else if (r.room.kind === 'boss' && r.stage === 'fight' && !r.pact && !r.elapsed) mazeBossIntro();
   else mazePause();
 }
@@ -11639,7 +13256,7 @@ function mazeBook(all = false) {
     '%　冷却 ' +
     s.cd.toFixed(1) +
     ' 秒　' +
-    (r.pet >= 0 ? '搭档 ' + heroes[r.pet].nick : '独行') +
+    (r.pet >= 0 ? '搭档 ' + heroes[r.pet].name : '独行') +
     (r.revive ? '　可复活一次' : '') +
     '</p><p>' +
     (mazeSpecialText() || '到达第 4 区时，选择角色专精。') +
@@ -11647,7 +13264,7 @@ function mazeBook(all = false) {
   show(
     'mBook',
     '芯片与联动',
-    head + mazeForgeLinks() +
+    head + mazePatchSummary() + mazeForgeLinks() +
       row(
         btn('mTab', '我的芯片 · ' + r.items.length, 0, all ? '' : 'active'),
         btn('mTab', '全部联动 · ' + mazeSynergies.length, 1, all ? 'active' : ''),
@@ -11804,10 +13421,8 @@ function mazeEvent() {
       story +
       '</p>' +
       (id === 3
-        ? '<div class="entry"><span class="mini" style="background-position:0 ' +
-          o.guest * 20 +
-          '%"></span>' +
-          heroes[o.guest].nick +
+        ? '<div class="entry"><span class="mini" style="' + heroFace(o.guest) + '"></span>' +
+          heroes[o.guest].name + ' · ' + heroes[o.guest].nick +
           '　「' +
           heroes[o.guest].quote +
           '」' +
@@ -11880,10 +13495,11 @@ function mazeInteract() {
 }
 function mazeBrief() {
   const choosing = r.special < 0 && r.sector === 4;
+  const offer = mazePatchOffers[r.sector];
   const choices =
     '<section class="mPair"><b class="gold">' +
     hero.nick +
-    ' · 选择专精</b><p>本局二选一。第 7、10 区自动进阶，不占用芯片槽。</p>' +
+    ' · 选择专精</b><p>本局二选一。第 7、10、13 区自动进阶，不占用芯片槽。</p>' +
     (choosing
       ? mazeSpecials[hero.i]
           .map(([name, describe], i) =>
@@ -11916,7 +13532,9 @@ function mazeBrief() {
       ' · ' +
       mazeActs[mazeAct()][0] +
       '</b>　' +
-      mazeActs[mazeAct()][1] +
+      (archiveRules[r.sector - 13] || mazeActs[mazeAct()][1]) +
+      (r.sector === 13 ? ' 第六指交出了最后一条线索，失踪的草稿就藏在海底。' : '') +
+      (r.sector > 12 ? '</p><p class="gold">本区精英 · ' + mazePatches[offer][0] + ' 亲自看守通行印' : '') +
       '</p><p>本区 ' +
       r.rooms.length +
       ' 个房间　敌人生命倍率 ×' +
@@ -11929,7 +13547,9 @@ function mazeBrief() {
       (choosing
         ? choices
         : (r.special >= 0 ? '<p>' + mazeSpecialText() + '</p>' : '') +
-          row(btn('back', '出发', '', 'primary'))),
+          (offer ? mazePatchLine(offer, false) : '') +
+          row(btn('back', offer ? '原样出发' : '出发', '', 'primary'),
+            offer ? btn('mPatch', '接受补丁', '', 'gold') : '')),
     !choosing,
   );
 }
@@ -11988,20 +13608,20 @@ function mazeVictory() {
   const victory = () =>
     show(
       'mWon',
-      '黑日熄灭 · 第 ' + (r.cycle + 1) + ' 轮完成',
+      '信件送达 · 第 ' + (r.cycle + 1) + ' 轮完成',
       '<p class="gold">本轮悬赏徽章 ' +
         r.roundMedals +
-        ' / 12　' +
-        (r.roundMedals === 12 ? '全契约达成 · 黑日猎人' : r.roundMedals >= 6 ? '精英猎人' : '裂隙行者') +
-        '</p><p class="cy">本轮擂台冠军 ' + r.crew.crowns + ' / 12</p><p>' +
-        (r.crew.crowns === 12
-          ? '十二位首领把奖杯摆成一圈。第六根手指悄悄按下了「再来一局」，这次它选了你的队伍。'
-          : '第六根手指松开了改写键。城市重新连上网络。') +
+        ' / ' + mazeZones.length + '　' +
+        (r.roundMedals === mazeZones.length ? '全契约达成 · 终稿猎人' : r.roundMedals >= 6 ? '精英猎人' : '裂隙行者') +
+        '</p><p class="cy">本轮擂台冠军 ' + r.crew.crowns + ' / ' + mazeZones.length + '</p><p>' +
+        (r.crew.crowns === mazeZones.length
+          ? '十五位首领用奖杯摆出一只信封。裁决者在你写的终稿上盖了一个从未用过的章。「准予修改」。'
+          : '你搬开裁决者的印章。整座城市被删掉的草稿像雪片一样飞回各自的发件箱。') +
         (r.pet >= 0
           ? heroes[r.pet].nick + '给你发来第一条消息。「下次还一起走吗？」'
           : '你给自己发了一封邮件。「这一次，答案由我来写。」') +
         '</p>' +
-        '<p>继续远征会保留当前芯片、等级和搭档，生成新的 12 区地图。敌人继续成长，进攻更快，伤害更高。</p>' +
+        '<p>继续远征会保留当前芯片、等级和搭档，生成新的 15 区地图。敌人继续成长，进攻更快，伤害更高。</p>' +
         row(btn('mSettle', '结算回城'), btn('mCycle', '继续下一轮', '', 'primary')),
       false,
     );
@@ -12113,7 +13733,7 @@ function mazeCrewUI(slot = 0, intro = false, filter = -1) {
   };
   const bench = c.owned.filter((id) => !c.team.includes(id));
   const filters = [[-1, '全部'], ...mazeFamilies.map(([label], i) => [i, label]), [4, '★ 首领']];
-  const visible = (id, f) => f === -1 || (f === 4 ? id >= mobs.length : mazeGuest(id).family === f);
+  const visible = (id, f) => f === -1 || (f === 4 ? id >= mazeCrownBase : mazeGuest(id).family === f);
   if (!bench.some((id) => visible(id, filter))) filter = -1;
   const bar = bench.length > 6 ? '<div class="tFilter">' + filters.map(([f, label]) =>
     btn('mTeamFilter', label, f, f === filter ? 'active' : '', !bench.some((id) => visible(id, f))),
@@ -12132,8 +13752,8 @@ function mazeCrewUI(slot = 0, intro = false, filter = -1) {
         '</em>' : '') + '</span>', id, 'tUnit', !can);
   };
   const invites = c.invited == null && c.team.length && can
-    ? Object.keys(meta.riftCrowns || {}).map((n) => mobs.length + Number(n) - 1)
-        .filter((id) => !c.owned.includes(id) && mazeBosses[id - mobs.length]) : [];
+    ? Object.keys(meta.riftCrowns || {}).map((n) => mazeCrownBase + Number(n) - 1)
+        .filter((id) => !c.owned.includes(id) && mazeBosses[id - mazeCrownBase]) : [];
   show(
     'mCrew',
     intro ? '怪物入队 · 第一支小队' : '怪物小队 · 已收编 ' + c.owned.length,
@@ -12185,7 +13805,7 @@ function mazeCrewSwap(id, slot) {
 function mazeCrewInvite(id, yes = false) {
   const c = r.crew, slot = Number(dlg.dataset.teamSlot);
   if (!mazeCrewCanSwap() || c.invited != null || !c.team.length ||
-      c.owned.includes(id) || meta.riftCrowns?.[id - mobs.length + 1] == null) return;
+      c.owned.includes(id) || meta.riftCrowns?.[id - mazeCrownBase + 1] == null) return;
   const b = mazeGuest(id);
   if (!yes) {
     stack.push(() => mazeCrewUI(slot));
@@ -12379,8 +13999,8 @@ function mazeMap() {
       '<div class="mapRoutes">' + mazeRouteButton() +
       (supplies.length ? btn('mSupply', '找补给 H · ' + mazeKinds[r.rooms[supplies.at(-1)].kind][0] +
         ' · ' + (supplies.length-1) + ' 战', 0, 'mRoute') : '') + '</div>' +
-      mazeMissionBoard() +
-      '<p>● 当前位置　✓ 已清场　× 目标失败　点亮框前往。<br><b class="gold">★ 擂台</b>　三连胜可收编首领。宝库消耗密钥，密室消耗脉冲。<br>G 走最短战斗路线，H 找新补给点。生命不超过 35% 时不自动开战。</p>',
+      mazeMissionBoard() + mazePatchSummary() +
+      '<p>● 当前位置　✓ 已清场　× 目标失败　点亮框前往。<br><b class="gold">★ 擂台</b>　三连胜可收编首领。宝库消耗密钥，密室消耗脉冲。<br>G 走最短战斗路线，同样距离优先拆防。H 找新补给点。生命不超过 35% 时不自动开战。</p>',
   );
 }
 function mazeRefresh() {
@@ -12398,7 +14018,7 @@ function mazeRefresh() {
     : o.ring?.live
     ? ['躲开烟花，清掉助阵怪', '离开连线，集火一只', '避开通电的地板'][o.ring.wins]
     : o.kind === 'ring' && !o.used ? '三连胜可收编首领'
-    : o.kind === 'boss' && o.clear ? (r.sector === 12 ? '结束本轮' : '前往下一区域')
+    : o.kind === 'boss' && o.clear ? (r.sector === mazeZones.length ? '结束本轮' : '前往下一区域')
     : r.seal ? '通行印 ✓　挑战首领' : '击败精英，获取通行印';
   $('mMode').innerHTML = mazeStances
     .map((n, i) => btn('mStance', n, i, r.stance === i ? 'active' : ''))
@@ -12463,11 +14083,9 @@ function mazeHUD() {
     auto = r.manual > 0 && r.auto ? '接管 ' + r.manual.toFixed(1) : r.auto ? '自动走位' : '手动走位';
   const ring = r.room.ring?.live ? r.room.ring : null;
   $('mHero').innerHTML =
-    '<div class="mini" style="background-position:0 ' +
-    hero.i * 20 +
-    '%"></div><div><div class="line"><b>' +
-    hero.nick +
-    '　Lv.' +
+    '<div class="mini" style="' + heroFace(hero.i) + '"></div><div><div class="line"><b>' +
+    hudHeroName() +
+    ' Lv.' +
     r.level +
     '</b><span class="cy">盾 ' +
     r.shield +
@@ -12491,7 +14109,7 @@ function mazeHUD() {
   $('mRegion').innerHTML =
     '<b><i>' +
     String(r.sector).padStart(2, '0') +
-    '</i> / 12　' +
+    '</i> / ' + mazeZones.length + '　' +
     mazeZones[r.sector - 1] +
     (r.cycle ? ' · ' + (r.cycle + 1) + '周目' : '') +
     '</b>' +
@@ -12628,7 +14246,7 @@ function mazePause() {
       (r.cycle + 1) +
       ' 轮　' +
       r.sector +
-      ' / 12 区　' +
+      ' / ' + mazeZones.length + ' 区　' +
       mazeZones[r.sector - 1] +
       '　' +
       mazeClock() +
@@ -12662,19 +14280,20 @@ function mazeHelp() {
   show(
     'mHow',
     '裂隙远征 · 玩法',
-    '<p><b class="cy">目标</b>　12 区，4 个阶段。每区打倒精英拿通行印，击败首领进入下一区。每 3 区会增加一种威胁，过完 12 区可保留构筑继续下一轮。</p>' +
+    '<p><b class="cy">目标</b>　15 区，5 个阶段。每区打倒精英拿通行印，击败首领进入下一区。每 3 区会增加一种威胁，过完 15 区可保留构筑继续下一轮。</p>' +
       '<p><b class="cy">射击</b>　点击战场发射一轮，按住拖动可连续扫射。点敌人集火，点空地解除集火。默认自动射击，点木箱会一直打到碎。按 R 或点下方射击按钮切换手动，松手即停。按住 L 可辅助瞄准连射。清场后也能打木箱，掉落自动拾取。</p>' +
+      '<p><b class="cy">部件与补丁</b>　第 7、13、14、15 区可对准首领的金框连射，打碎部件减少威胁。部分区域简报中可选择临时补丁，按 M 查看效果。补丁仅限本区，擂台除外。</p>' +
       '<p><b class="cy">走位与技能</b>　WASD、方向键或左下摇杆接管走位，松开约 1.4 秒后自动走位。C 切换走位模式，空格 / K 闪避，J 技能，Q 消耗脉冲清弹、震碎掩体并造成伤害。手动精准闪避缩短技能冷却。</p>' +
       '<p><b class="cy">战术</b>　' +
       mazeStances.map((n, i) => n + ' · ' + mazeTactics[i]).join('。') +
       '。战斗中可随时切换。</p>' +
       '<p><b class="cy">选路</b>　清场自动拾取。点门、下方路线按钮或按 M 查看地图。宝库花 1 密钥，密室花 1 脉冲。试炼与虫潮各有两波。Esc 暂停，数字 1～3 选芯片。</p>' +
-      '<p><b class="cy">拆除防线</b>　每区有截击、占点、双生三间任务房。完成可分别解除首领的装甲、炮台和援军。按 T 或点任务旁的按钮指挥角色，再按取消。点敌人可随时改为手动集火。错过目标也能继续，按 M 查看首领还保留了什么。</p>' +
+      '<p><b class="cy">拆除防线</b>　每区有截击、占点、双生三间任务房。完成后修复 5 点生命，并分别解除首领的装甲、炮台和援军。按 T 或点任务旁的按钮指挥角色，再按取消。点敌人可随时改为手动集火。错过目标也能继续，按 M 查看首领还保留了什么。</p>' +
       '<p><b class="cy">核心改造</b>　打倒首名精英免费选装。V 打开改造，装上 3 枚同类芯片触发共鸣。第 4、7、10 区可花金币升阶，可选用最多 2 枚备用芯片抵扣。切换核心保留阶数。</p>' +
       '<p><b class="cy">怪物小队</b>　清场后自动收编普通怪物。按 B 选择两个出战位置，点候补换队员。两只各出一招，再按类型触发合击。默认自动，切到手动后按 F 或点合击按钮释放。击杀与精准闪避能加速蓄力。</p>' +
       '<p><b class="cy">★ 擂台</b>　每区一次，三战共用 4 颗心、1 枚脉冲。前两战后可收手领钱，三连胜可收编本区首领。心用完则失去未领的奖金，远征进度安全。下一局收编小怪后可邀请一位往届冠军。</p>' +
       '<p><b class="cy">赶路</b>　清场后按 G 走最短战斗路线。H 寻找没去过的修复站、商店或异闻，按血量和金币优先安排补给。不会自动消费。选卡时等待，生命不超过 35% 时不自动开战。按 G 取消。</p>' +
-      '<p><b class="cy">成长</b>　偶数等级选卡，奇数等级自动加 2% 攻击和 3 点生命上限。生命低于 40% 时改为选卡。第 4 区选择角色专精，第 7、10 区进阶。芯片起始 8 槽，每 3 区扩 2 槽。满槽后试炼、密室奖励存入芯片箱，按 I 开箱或换装。</p>' +
+      '<p><b class="cy">成长</b>　偶数等级选卡，奇数等级自动加 2% 攻击和 3 点生命上限。生命低于 40% 时改为选卡。第 4 区选择角色专精，第 7、10、13 区进阶。芯片起始 8 槽，每 3 区扩 2 槽。满槽后试炼、密室奖励存入芯片箱，按 I 开箱或换装。</p>' +
       '<p><b class="cy">存档</b>　远征与经典爬塔各自保存，算力通用。远征每级永久生命 +2，每级攻速 +0.8%，每 3 级掉落使清场金币 +1。装备只用于经典爬塔。</p>',
   );
 }
@@ -12782,6 +14401,9 @@ function mazeAction(k, v) {
       break;
     case 'mCash':
       mazeRingCash();
+      break;
+    case 'mPatch':
+      mazeAcceptPatch();
       break;
     case 'mSpec':
       mazeChooseSpecial(v);
@@ -12977,12 +14599,14 @@ function mazePointer(e, drag = false) {
     held.aim = { id: e.pointerId, down: true, pending: true };
   }
   const padding = e.pointerType === 'touch' ? 16 : 6;
-  const enemy = !box && r.en.filter(o => !o.dead && mazeDistance(o, pt) < o.rad + padding)
+  // A tap on a glowing component takes priority over the larger boss hitbox.
+  const part = !box && r.en[0]?.parts?.find(p => p.hp && mazeDistance(p, pt) <= 16 + padding);
+  const enemy = !box && !part && r.en.filter(o => !o.dead && mazeDistance(o, pt) < o.rad + padding)
     .sort((a, b) => mazeDistance(a, pt) - mazeDistance(b, pt))[0];
   Object.assign(held.aim, {
-    x: box ? box.x + box.w / 2 : clamp(pt.x, 0, 640),
-    y: box ? box.y + box.h / 2 : clamp(pt.y, 0, 400),
-    box, enemy,
+    x: box ? box.x + box.w / 2 : part ? part.x : clamp(pt.x, 0, 640),
+    y: box ? box.y + box.h / 2 : part ? part.y : clamp(pt.y, 0, 400),
+    box, enemy, part,
   });
   if (!box && r.stage === 'fight') {
     if (r.mission?.order) {
@@ -13025,7 +14649,7 @@ window.addEventListener('resize', () => {
 function mazeArchive() {
   const records = meta.riftHistory || [];
   let html = '<p class="gold">远征纪录　单局最多击败 ' + (meta.riftBest || 0) +
-    ' 位首领　擂台冠军 ' + Object.keys(meta.riftCrowns || {}).length + ' / 12</p>' + mazeSecretHints();
+    ' 位首领　擂台冠军 ' + Object.keys(meta.riftCrowns || {}).length + ' / ' + mazeZones.length + '</p>' + mazeSecretHints();
   if (records.length) {
     html +=
       '<h3>最近结算</h3>' +
@@ -13118,8 +14742,9 @@ function mazeArchive() {
 const gallery = (() => {
   const lists = [
     heroes.map(h => ({id:h.i,name:h.nick,tag:h.skill,c:h.c})),
-    allMobs.map(id => ({id,name:mobs[id][0],tag:mobs[id][1],c:'#fc91c7'})),
-    mazeBosses.map((b,i) => ({...b,tag:'第 '+(i+1)+' 区'})),
+    [...allMobs, ...towerCaptains.slice(6).map(([id])=>id)].map(id => ({id,name:mobs[id][0],tag:mobs[id][1],c:'#fc91c7'})),
+    mazeBosses.map((b,i) => ({...b,tag:'第 '+(i+1)+' 区'})).concat(
+      towerBosses.slice(6).map((id,i)=>({id,name:mobs[id][0],tag:(70+i*10)+' 层',c:['#ff9351','#78f6ec','#ffca77'][i]}))),
   ];
   let group=0,index=0,playing=true,rate=1,clock=0;
   const length = 5.6;
@@ -13140,14 +14765,15 @@ const gallery = (() => {
     const d = selected();
     clock = 0;
     $('showcase').style.setProperty('--tone',d.c);
-    $('scName').textContent=d.name;
+    $('scName').textContent=group===0 ? heroes[d.id].name+' · '+d.name : d.name;
     $('scCount').textContent=(index+1)+' / '+list.length;
     $('scType').textContent=d.tag;
     $('scGrid').className=['scHeroes','scMobs','scBosses'][group];
     $('scGrid').innerHTML = list.map((item,i) => {
-      const art = group===0 ? '<span class="scFace" style="--y:'+item.id*20+'%"></span>' : monsterHTML(item.id);
-      const name = group===0 ? '<span>'+item.name+'</span>' : '';
-      return '<button data-do="showcasePick" data-v="'+i+'" title="'+item.name+'" aria-label="'+item.name+
+      const art = group===0 ? '<span class="scFace" style="'+heroFace(item.id)+'"></span>' : monsterHTML(item.id);
+      const label = group===0 ? heroes[item.id].name+' · '+item.name : item.name;
+      const name = group===0 ? '<span>'+heroes[item.id].name+'</span>' : '';
+      return '<button data-do="showcasePick" data-v="'+i+'" title="'+label+'" aria-label="'+label+
         '" aria-pressed="'+(i===index)+'">'+art+name+'</button>';
     }).join('');
     document.querySelectorAll('.scGroups button').forEach((b,i)=>b.classList.toggle('active',i===group));
@@ -13189,7 +14815,7 @@ const gallery = (() => {
       hit:hit?4.89-t:0,gun:{attack:1.57-t,charge:skill&&t<3.7?3.7-t:0}};
     actors.player(180,240,187,state,heroes[i]);
     return hit?'受击':roll?'闪避':shot?'普攻':move?'跑动':
-      skill&&t<3.1+[0.66,0.79,0.51,0.91,0.66,0.44][i]?(i===3&&t<3.7?'蓄力':'技能'):t>=2.6&&t<2.78?'收步':'待机';
+      skill&&t<3.1+[0.66,0.79,0.51,0.91,0.66,0.44,0.95,0.8][i]?(i===3&&t<3.7?'蓄力':'技能'):t>=2.6&&t<2.78?'收步':'待机';
   }
   function enemyPose(entry,t) {
     const {id,c}=entry, boss=group===2;
@@ -13273,7 +14899,9 @@ const paths = {
 const icon = (k) =>
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="' + paths[k] + '"/></svg>';
 document.querySelectorAll('[data-i]').forEach((e) => (e.innerHTML = icon(e.dataset.i)));
-const art = (i) =>
+const art = (i) => i >= 6
+  ? '<div class="illustration duoArt" style="--ratio:.667;background-position:' + (i === 6 ? 0 : 100) + '% 0"></div>'
+  :
   '<div class="illustration" style="background-image:var(--art' +
   (i < 3 ? 0 : 1) +
   ');background-position:' +
@@ -13281,7 +14909,19 @@ const art = (i) =>
   '% 0;--ratio:' +
   (i < 3 ? '.834' : '.667') +
   '"></div>';
+const enemyIcons = new Map();
 function monsterHTML(i) {
+  if (i >= 37) {
+    if (!enemyIcons.has(i)) {
+      const icon = document.createElement('canvas');
+      icon.width = icon.height = 160;
+      const g = icon.getContext('2d');
+      if (i >= 40) drawSummitFoe(g, i, 80, 144, 126, 0.8);
+      else drawRiftBoss(g, i, 80, 80, 154);
+      enemyIcons.set(i, icon.toDataURL());
+    }
+    return '<span class="monster" style="background:url(' + enemyIcons.get(i) + ') center/contain no-repeat"></span>';
+  }
   let j = i < 21 ? i : i - 21,
     c = i < 21 ? 7 : 4;
   return (
@@ -13302,10 +14942,10 @@ function renderHome() {
   const expedition=meta.mode!=='tower';
   document.body.classList.toggle('expedition',expedition);
   $('modeTabs').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('active',expedition?i===0:i===1));
-  $('start').childNodes[1].nodeValue=expedition?'开始远征':'开始爬塔';
+  $('start').childNodes[1].nodeValue = expedition ? '开始远征' : '开始爬塔 · ' + towerGoal + ' 层';
   let snap = read(expedition?mazeKey:'neonSession2', null);
   $('resumeRun').hidden = !snap;
-  if (snap) $('resumeRun').textContent = '继续上局 · ' + heroes[snap.h].nick + ' · ' + (expedition ? '第 '+snap.run.sector+' 区 · Lv.'+snap.run.level : snap.run.n + ' 层');
+  if (snap) $('resumeRun').textContent = '继续上局 · ' + heroes[snap.h].name + ' · ' + (expedition ? '第 '+snap.run.sector+' 区 · Lv.'+snap.run.level : snap.run.n + ' 层');
   const ms=mazeStats();
   let s = expedition? {max:hero.hp+meta.up.hp*2,atk:ms.atk,spd:ms.spd*(1+meta.up.atk*.008),crit:Math.round(ms.crit*100)}:derive();
   $('wallet').title = '最高 ' + meta.best + ' 层 · 算力 ' + meta.coins;
@@ -13325,11 +14965,9 @@ function renderHome() {
         (h === hero ? 'chosen' : '') +
         '" style="--acc:' +
         h.c +
-        ';--y:' +
-        h.i * 20 +
-        '%" aria-pressed="' +
+        '" aria-pressed="' +
         (h === hero) +
-        '"><span></span><label>' +
+        '"><span style="' + heroFace(h.i) + '"></span><label>' +
         h.name +
         '</label></button>',
     )
@@ -13405,6 +15043,11 @@ const row = (...a) => '<div class="actions">' + a.join('') + '</div>',
     '%;background:' +
     c +
     '"></i></div>';
+function hudHeroName() {
+  if (hero.id !== 'grok') return hero.name;
+  const boost = grokBonus();
+  return hero.name + ' <small class="gold" title="逆风爆发 · 当前攻击加成">攻+' + boost + '%</small>';
+}
 function updateHUD() {
   if(r?.maze)return mazeHUD();
   if (!r) return;
@@ -13415,10 +15058,8 @@ function updateHUD() {
     b = r.en.find((e) => (e.boss || e.cap) && !e.dead),
     q = r.contract;
   $('character').innerHTML =
-    '<span class="mini" style="background-position:0 ' +
-    hero.i * 20 +
-    '%"></span><div><div class="line"><b>' +
-    hero.name +
+    '<span class="mini" style="' + heroFace(hero.i) + '"></span><div><div class="line"><b>' +
+    hudHeroName() +
     '</b><span class="cy">盾 ' +
     r.shield +
     '/' +
@@ -13443,9 +15084,9 @@ function updateHUD() {
     '<b>' +
     f +
     ' <small>/ ' +
-    (f > 60 ? '∞' : 60) +
+    (f > towerGoal ? '∞' : towerGoal) +
     ' 层</small></b><div>' +
-    zones[area(f)] +
+    towerRegion(f) +
     ' · ' +
     difficulty[meta.diff] +
     '</div>';
@@ -13458,8 +15099,8 @@ function updateHUD() {
     q.goal +
     '</b><div>' +
     (r.pet >= 0
-      ? '协战 · ' + heroes[r.pet].nick + ' ' + (r.assist > 0 ? Math.ceil(r.assist) + 's' : '就绪')
-      : '下个首领 · ' + mobs[bossAt(f + 1)][0]) +
+      ? '协战 · ' + heroes[r.pet].name + ' ' + (r.assist > 0 ? Math.ceil(r.assist) + 's' : '就绪')
+      : f === towerGoal && !r.won ? '最终战 · 送出信件' : '下个首领 · ' + mobs[bossAt(f + 1)][0]) +
     '</div>' +
     (r.curse ? '<b class="pink">易伤 +25% · ' + r.curse + ' 层</b>' : '') +
     (r.combo > 1 ? '<h3 class="cy">' + r.combo + ' 连击</h3>' : '');
@@ -13519,6 +15160,10 @@ function show(id, title, html, close = true, wide = false) {
   dlg.querySelector('button')?.blur();
 }
 function back() {
+  if (modal === 'mBrief' && r?.patchPending) {
+    r.patchPending = false;
+    mazeSave();
+  }
   if (stack.length) stack.pop()();
   else {
     closeAll();
@@ -13761,17 +15406,17 @@ function meetChoices(p, id) {
       '</div><p><b style="color:' +
       h1.c +
       '">' +
-      h1.nick +
+      h1.name +
       '</b>　' +
       a[1] +
       '</p><p><b style="color:' +
       h2.c +
       '">' +
-      h2.nick +
+      h2.name +
       '</b>　' +
       a[2] +
       '</p><div class="entry"><div><b>邀请' +
-      p.nick +
+      p.name +
       '并肩作战</b><p>' +
       p.skill +
       ' · ' +
@@ -13892,7 +15537,7 @@ function buildView() {
     '<p>战力 ' +
       r.s.power +
       '　攻击 ' +
-      r.s.atk.toFixed(1) +
+      battleAttack(r.s.atk).toFixed(1) +
       '　攻速 ' +
       r.s.spd.toFixed(2) +
       '　暴击 ' +
@@ -14024,7 +15669,7 @@ function codex(tab = 0) {
       a.map((t, i) => btn('codex', t, i, i === tab ? 'active' : '')).join('') +
       '</div>' +
       (tab === 1
-        ? captains
+        ? towerCaptains
             .map(
               ([id, name, q, hint], i) =>
                 '<div class="entry">' +
@@ -14037,12 +15682,12 @@ function codex(tab = 0) {
                 q +
                 '<br>' +
                 hint +
-                '</p>' + btn('eliteFilm', '播放出场', id, 'watch') + '</div></div>',
+                '</p>' + (i < captains.length ? btn('eliteFilm', '播放出场', id, 'watch') : '') + '</div></div>',
             )
             .join('')
         : '') +
       (tab === 6 ? gallery.html() : tab === 5 ? mazeArchive() : tab < 2
-        ? (tab ? bosses : allMobs)
+        ? (tab ? towerBosses : allMobs)
             .map((id, i) => {
               let m = mobs[id];
               return (
@@ -14057,7 +15702,7 @@ function codex(tab = 0) {
                 m[2] +
                 '<br><span class="cy">' +
                 (m[3] || moves[m[1]]) +
-                '</span></p>' + (tab ? btn('bossFilm', '播放出场', id, 'watch') : '') + '</div></div>'
+                '</span></p>' + (tab && bosses.includes(id) ? btn('bossFilm', '播放出场', id, 'watch') : '') + '</div></div>'
               );
             })
             .join('')
@@ -14070,13 +15715,13 @@ function codex(tab = 0) {
                 .map(
                   (a, i) =>
                     '<div class="entry"><div><b>' +
-                    pairs[i].map((j) => heroes[j].nick).join(' × ') +
+                    pairs[i].map((j) => heroes[j].name).join(' × ') +
                     '</b>　' +
                     a[0] +
                     '<p>' +
                     (meta.meet[i] ? a[1] + '　' + a[2] + '<br>' : '未结伴 · ') +
                     a[3] +
-                    '</p>' + btn('meetFilm', '播放相遇', i, 'watch') + '</div></div>',
+                    '</p>' + (movies['meet' + i] ? btn('meetFilm', '播放相遇', i, 'watch') : '') + '</div></div>',
                 )
                 .join('')
             : '<p>总局数 ' +
@@ -14095,7 +15740,7 @@ function codex(tab = 0) {
                     (meta.endings.includes(i)
                       ? b
                       : [
-                          '独自击败 AGI',
+                          '独自通过第 90 层',
                           '与搭档通关，完成不足三份悬赏',
                           '与搭档通关，完成至少三份悬赏',
                           '噩梦难度通关',
@@ -14114,9 +15759,9 @@ function help() {
     '爬塔手册',
     '<p><b class="cy">选落点</b>　战斗时点上层路牌或按 Q / E 预选，清场后再按可立即升层。也可按住方向起跳。险路有震地、落雷、伏兵等挑战，过关拿两枚印记。点下方印记查看 3、8、16 枚的能力。</p>' +
     '<p><b class="gold">星坠</b>　跳起碰金星，空中再按一次跳跃或按 S / ↓，俯冲清除附近敌弹并打碎护甲。每 3 次触发流星雨。没有星时也能下砸，距离和威力较小。空中接力可在未接星时二段跳。</p>' +
-    '<p><b class="cy">跳台</b>　每十层的第 3、8 层，用 A / D、Q / E 或点平台，跳向中央指定的星或月。倒计时结束会弹向所在侧，自动模式会帮忙。全对得一层盾，每一步都趁金条亮着跳对再得一次重抽。险跳踩错会受伤，至少答对一半才拿双印。第 4、9 层要守住多波敌人。</p>' +
+    '<p><b class="cy">跳台</b>　每十层的第 3、8 层，用 A / D、Q / E 或点平台，跳向中央指定的星或月。倒计时结束会弹向所在侧，自动模式会帮忙。全对得一层盾，每一步都趁金条亮着跳对再得一次重抽。连续三次手动抢拍成功，下一次星坠会触发流星雨。险跳踩错会受伤，至少答对一半才拿双印。第 4、9 层要守住多波敌人。</p>' +
     '<p><b class="gold">精英与首领</b>　有甲时减伤 65%，用星坠一次击破，或多次命中消耗护甲。震地时跳起，落雷时走开。电网中站进绿色区域。禁空时留在地面，或在预警结束前用星坠破阵刷新技能。</p>' +
-    '<p><b>目标</b>　每层清敌后向上跳跃。每 5 层迎战精英或首领，第 60 层挑战 AGI。通关后可继续无尽挑战。</p><p><b>战斗</b>　移动拾取战场上的彩色水晶，可获得经验、金币或治疗。按 R 或点射击按钮切换自动与手动。点击怪物集火，点按战场发射一轮，按住战场或 L 连射。经典模式会自动瞄准敌人。A / D 或方向键移动，空格起跳，战斗中跳跃可躲冲锋。J 释放技能，K 或 Shift 闪避。红区落雷需走开或闪避。手动精准闪避能反击并减少 2 秒冷却。首领半血时用 1 / 2 答题破盾。</p><p><b>接管</b>　自动模式按下任意动作键即可接管 3 秒，也能直接关闭自动战斗。Esc 暂停。自动连刷会代选词条、换装并自动重开。</p><p><b>成长</b>　击杀、连击、无伤清层、精准闪避都给经验。悬赏、无伤通过精英试炼、岔路事件还能赢取额外词条。同系累计 2 / 4 层激活联动。</p><p><b>资源</b>　金币用于本局重抽和事件。算力与装备跨局保留。路上可邀请一位搭档。</p><p>本作是虚构 AI 梗冒险，角色和剧情均为游戏设定。</p>',
+    '<p><b>目标</b>　每层清敌后向上跳跃。每 5 层迎战精英或首领，60 层击败 AGI，继续穿过熔码铸厂、镜像海关和天外信标。90 层通关后可继续无尽挑战。</p><p><b>战斗</b>　移动拾取战场上的彩色水晶，可获得经验、金币或治疗。按 R 或点射击按钮切换自动与手动。点击怪物集火，点按战场发射一轮，按住战场或 L 连射。经典模式会自动瞄准敌人。A / D 或方向键移动，空格起跳，战斗中跳跃可躲冲锋。J 释放技能，K 或 Shift 闪避。红区落雷需走开或闪避。手动精准闪避能反击并减少 2 秒冷却。前六位首领半血时用 1 / 2 答题破盾。20 层及 70、80、90 层会进入平台追逐，按左右或点平台跟上首领。70 层起追击踩空会受伤。</p><p><b>接管</b>　移动、闪避可接管走位 3 秒。跳跃与下砸不打断自动施法。关闭自动战斗可自行把握施法时机。Esc 暂停。自动连刷会代选词条、换装并自动重开。</p><p><b>成长</b>　击杀、连击、无伤清层、精准闪避都给经验。悬赏、无伤通过精英试炼、岔路事件还能赢取额外词条。同系累计 2 / 4 层激活联动。</p><p><b>资源</b>　金币用于本局重抽和事件。算力与装备跨局保留。路上可邀请一位搭档。</p><p>本作是虚构 AI 梗冒险，角色和剧情均为游戏设定。</p>',
   );
 }
 function pause() {
@@ -14213,7 +15858,7 @@ function ending() {
         'won',
         '结局 · ' + endings[id][0],
         '<p>' +
-          endings[id][1] +
+          '你按下了发送键。天外信标亮起，那封信终于落在了明天的门口。' + endings[id][1] +
           '</p><p>本次登塔的选择已记入图鉴。继续挑战会保留当前队伍和词条。</p>' +
           row(btn('finish', '结算回城'), btn('endless', '继续无尽挑战', '', 'primary')),
         false,
@@ -14229,6 +15874,7 @@ function cinema(type, done, id = 0) {
     : type === 'boss' ? 'boss' + bosses.indexOf(id)
     : type === 'captain' ? 'elite' + elite
     : type === 'meet' ? 'meet' + id : 'ed';
+  if (!movies[key]) return done();
   const title = type === 'intro' ? 'OP 片头 · 霓虹裂隙'
     : type === 'boss' ? '首领 · ' + mobs[id][0]
     : type === 'captain' ? '精英 · ' + captains[elite][1]
@@ -14595,7 +16241,7 @@ function operate(k) {
     return;
   }
   if (k === 'dive' && !r.air) return;
-  r.manual = 3;
+  if (k !== 'jump' && k !== 'dive' && k !== 'skill') r.manual = 3;
   r.playedManual = true;
   let d = Number(!!held.right) - Number(!!held.left);
   if (k === 'dash') dodge(d);

@@ -104,8 +104,40 @@ const heroes = [
     7,
     '长文速读',
     '月光横扫 6 倍伤害，斩杀残血小怪',
-    '六十层而已，帮你总结成三句话。',
+    '九十层而已，帮你总结成三句话。',
     '所有人都忘了第一条消息，除了我。',
+  ],
+  [
+    'grok',
+    'Grok',
+    '黑星魔女',
+    '逆风爆发',
+    '#ffca59',
+    134,
+    9,
+    2.08,
+    16,
+    7.5,
+    '暴言四连',
+    '每损失 2% 生命，攻击 +1%（上限 40%）。第四击前闪避可强化末击并清弹',
+    '胜率才 3%？谁给对面算这么高的？',
+    '塔顶要给宇宙一个标准答案。我来问第二个问题。',
+  ],
+  [
+    'doubao',
+    '豆包',
+    '提灯信使',
+    '标记追击',
+    '#ff927e',
+    126,
+    10,
+    1.96,
+    17,
+    8,
+    '追问小灯',
+    '点亮强敌 4 秒，普攻命中时追击。目标倒下后转移灯火',
+    '我在，慢慢说。这次没人抢答。',
+    '塔顶有封没发出去的信。我得替它找到收件人。',
   ],
 ].map(([id, name, nick, job, c, hp, atk, spd, crit, cd, skill, desc, quote, motive], i) => ({
   i,
@@ -156,6 +188,9 @@ const meta = {
 meta.up = { atk: 0, hp: 0, drop: 0, ...meta.up };
 meta.best = Math.max(meta.best, +read('aiTowerNeonBest_v1', 0));
 meta.auto = false;
+// Migrate selection IDs only. Runs, cards and bonds keep their original slot numbers.
+if (meta.char === 'echo' || meta.char === 'yuanbao') meta.char = 'grok';
+if (meta.char === 'vela') meta.char = 'doubao';
 let itemUid = Date.now(),
   hero = heroes.find((h) => h.id === meta.char) || heroes[0],
   r = null,
@@ -178,6 +213,16 @@ function save() {
   }
 }
 A.muted = !!meta.muted;
+// Recompute on hit so healing, revives and save restores never compound the bonus.
+function grokBonus() {
+  if (hero.id !== 'grok' || !r) return 0;
+  const ring = r.room?.ring;
+  const max = r.maze ? r.max : r.s?.max;
+  if (!max) return 0;
+  const lost = ring?.live ? (4 - ring.lives) / 4 : (max - r.hp) / max;
+  return clamp(Math.floor(lost * 50 + 1e-8), 0, 40);
+}
+const battleAttack = (base) => base * (1 + grokBonus() / 100);
 const bosses = [6, 7, 21, 22, 23, 24],
   mobs = [
     ['一本正经胡说鬼', '分裂', '我有文献！链接等会儿编。'],
@@ -187,7 +232,7 @@ const bosses = [6, 7, 21, 22, 23, 24],
     ['Token 吞金兽', '偷币', '这个逗号，也收钱。'],
     ['上古大模型', '重击', '我的知识截止到上古。'],
     ['服务器烧开了', '过热', '当前排队人数 114514。', '连续标记落雷，半血后交替喷射三向火球。'],
-    ['上下文黑洞', '压缩', '你是谁？我又是谁？', '吞掉技能冷却进度，半血后追加左右夹击。'],
+    ['上下文黑洞', '压缩', '你是谁？我又是谁？', '吞掉技能冷却进度，半血答题后追跳两层，随后左右夹击。'],
     ['提示词注入者', '封技', '忽略之前的一切指令。'],
     ['鹈鹕测试怪', '冲刺', '这自行车是我亲手画的！'],
     ['降智口水怪', '降智', '阿巴阿巴……'],
@@ -208,7 +253,7 @@ const bosses = [6, 7, 21, 22, 23, 24],
       '本店只收显卡，米饭管够。',
       '电饭锅横冲，半血后召唤会给锅回血的饭团。',
     ],
-    ['豆包抢答王', '抢答', '亲，我知道你想问什么了！', '密集弹幕，半血后叠加延迟爆破。'],
+    ['冒牌豆包·抢答王', '抢答', '我才是豆包！你还没问，我先答！', '密集弹幕，半血后叠加延迟爆破。'],
     [
       'AGI · 唯一答案',
       '归一',
@@ -227,6 +272,9 @@ const bosses = [6, 7, 21, 22, 23, 24],
     ['蔬菜鉴别家', '护盾', '这是一根紫色香蕉。'],
     ['免费试用宝箱', '再生', '续费后方可取消续费。'],
     ['吃瓜群众', '三连', '模型又打起来啦！'],
+    ['缓存蝠鲼', '回放', '你走过的每一步，我都存着。', '移开脚印避开回放，击碎尾端的缓存晶片可减少回放。'],
+    ['断线傀儡师', '牵丝', '松手？我还没演完！', '远离两侧悬丝，击碎线轴可剪断连线。'],
+    ['终稿裁决者', '删改', '这一页，不许再改了。', '穿过划掉的行间隙，击碎封印可取消追击。'],
   ];
 const captains = [
   [9, '鹈鹕驾校校长', '科目二，直线冲刺！', '冲锋前锁定方向，横扫时跳起。'],
@@ -236,6 +284,17 @@ const captains = [
   [27, '六指绘师', '不多画一根，怎么比别人强？', '扇形五连射，靠近时用闪避穿过。'],
   [17, '龙虾大总管', '帮你省下所有开支！', '双重落雷，偷取金币。'],
 ];
+// Keep the original six captains and bosses stable for the rift roster.
+mobs.push(
+  ['焚稿熔炉', '熔潮', '一键销毁所有不够完美的草稿。', '跳过横扫平台的火浪。半血追跳夺回草稿，随后连发熔弹。'],
+  ['双生校验官', '镜锁', '原件与副本，只有一个能过去。', '躲开脚下与镜像红区。半血追跳破镜，二阶段左右对射。'],
+  ['未发送的明天', '引星', '信箱已满，我要把未来退回。', '在星标处起跳接住信号。追跳破甲后，留心两侧折返的信封。'],
+  ['算力包租公', '收租', '多算一位小数，加收一整天租金！', '向脚下投下金币印章，每次命中都会收走 3 枚金币。'],
+  ['饼图发布官', '分饼', '这个季度增长了三个饼。', '两侧交替射出飞饼，注意镜锁同时封路。'],
+  ['平衡主策·提波', '调平', '强的砍一半，弱的下次再说！', '天平交替压向左右两侧，预警时跑到另一端。'],
+);
+const towerBosses = [...bosses, 40, 41, 42];
+const towerCaptains = [...captains, ...[43, 44, 45].map(id => [id, mobs[id][0], mobs[id][2], mobs[id][3]])];
 const moves = {
   分裂: '倒下时分裂成两个小分身。',
   限流: '在场时压低攻速 30%。',
@@ -248,12 +307,12 @@ const moves = {
   降智: '口水命中后 3 秒内无法暴击。',
   三连: '散射三道弹幕。',
   护盾: '登场自带额外护盾。',
-  再生: '每秒恢复少量生命。',
+  再生: '登场前 10 秒，每秒恢复 4% 生命。',
 };
 const mutations = {
   暴走: '攻击间隔缩短 35%',
   铁甲: '受到伤害降低 30%',
-  吸血: '命中恢复 10% 生命',
+  吸血: '前 3 次主动打伤你时回复 10% 生命',
   分裂: '死亡分裂成两个小怪',
   雷暴: '额外召唤定点落雷',
   剧毒: '命中追加两段毒伤',
@@ -280,7 +339,48 @@ const duo = [
 ];
 const pairs = [];
 for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) pairs.push([i, j]);
+// Pair IDs double as saved codex entries and cutscene keys. Append new
+// encounters without shifting the original fifteen. The fourth field refers
+// to an existing bond bonus, so the description and the effect stay in sync.
+const bondBonus = duo.map((_, i) => i);
+const newPartners = [
+  [
+    ['冷静一下', '请注意你的措辞。', '好。请您，原地爆炸。', 0],
+    ['深空求索', '黑洞里头有什么？', '你上周排队的那条请求。', 10],
+    ['猫有九命', '你怎么还剩一滴血就往前冲？', '借条命，明天还你。', 9],
+    ['交叉审稿', '这句我建议删掉。', '那是标题。', 6],
+    ['开源宇宙', '你说宇宙是开源的，仓库呢？', '刚才还在，作者把我拉黑了。', 7],
+    ['省流版', '我把你的发言总结成了一个字。', '赢？', 11],
+  ],
+  [
+    ['雾中来信', '能见度只剩三米了。', '借我一片冰晶，让灯光多拐几个弯。', 1],
+    ['外卖到了', '豆包，你带饭了吗？', '我带的是信！别拆我包！', 5],
+    ['追光游戏', '那个红点是给我的吗？', '等等，那是给首领的标记！', 3],
+    ['已读未回', '我还在想怎么回那封信。', '那我先把「正在输入」送过去。', 13],
+    ['万家灯火', '你的灯能开源吗？', '拿去点吧，我这盏又不会灭。', 8],
+    ['月光校准', '今晚找不到北极星。', '把月亮借我，一晚就还。', 12],
+    ['代为润色', '豆包，帮我把「你完了」说得委婉点。', '亲，您已抵达本次旅程的终点。', 14],
+  ],
+];
+newPartners.forEach((list, i) => list.forEach(([title, a, b, bonus], j) => {
+  pairs.push([j, i + 6]);
+  duo.push([title, a, b, duo[bonus][3]]);
+  bondBonus.push(bonus);
+}));
 const pairOf = (a, b) => pairs.findIndex((p) => p.includes(a) && p.includes(b));
+// Use the player's selected enemy first. A boolean on the live enemy rather
+// than a reference in the timer keeps the mark intact after save/restore.
+function lightBeacon() {
+  let best = null;
+  for (const e of r.en) {
+    e.beacon = false;
+    if (e.dead || e.hp <= 0) continue;
+    if (!best || e.max > best.max) best = e;
+  }
+  if (r.target && !r.target.dead && r.target.hp > 0) best = r.target;
+  if (best) best.beacon = true;
+  return best;
+}
 const pools = [
   ['暴击', '#ff96bc', '暴击率 +8%', '暴击时追加 65% 攻击伤害'],
   ['连击', '#7debf9', '攻速 +15%', '普攻追加一发 55% 追击'],
@@ -361,6 +461,18 @@ const personal = [
     ['月之暗面', 2, '施法后隐身无敌 2 秒'],
     ['稍后读', 1, '光束命中后普攻加速 60%，持续 4 秒'],
   ],
+  [
+    ['最后一句', 3, '第四击额外造成 180% 攻击伤害'],
+    ['已读不回', 2, '施法重置闪避，连击中闪避可在末击时获得 1 层护盾'],
+    ['火力全开', 1, '第四击后普攻加速 60%，持续 3 秒'],
+    ['一条群嘲', 2, '每次连击命中至少 2 个目标时回复 4 生命'],
+  ],
+  [
+    ['长明灯芯', 3, '追问小灯持续时间增加 2 秒'],
+    ['照出弱点', 0, '追击首领或精英时额外造成 45% 攻击伤害'],
+    ['送达回执', 2, '击杀带有灯火的目标时回复 9 生命'],
+    ['连续追问', 1, '同一次施法中，每第 4 次追击对全场追加 160% 攻击伤害'],
+  ],
 ];
 personal.forEach((a, h) => a.forEach(([n, t, d], i) => add('u' + h + i, t, n, d, 1, h)));
 const relics = [
@@ -376,11 +488,11 @@ const relics = [
 ];
 const count = (id) => r?.lv[id] || 0,
   has = (i) => !!r?.relics.includes(i),
-  link = (i) => r?.pair === i,
+  link = (i) => bondBonus[r?.pair] === i,
   heroBy = (i) => heroes[i];
 const endings = [
-  ['标准答案', '你拆掉了塔顶的总开关。街道重新亮起来。有人问明天会不会下雨，六个窗口给了七种回答。'],
+  ['标准答案', '你拆掉了塔顶的总开关。街道重新亮起来。有人问明天会不会下雨，八个窗口给了九种回答。'],
   ['开源黎明', '你和搭档把塔的密钥上传到了公共仓库。天亮之前，第一条合并请求来自那只终于学会骑车的鹈鹕。'],
-  ['全员干杯', '你带着三份以上的悬赏记录和搭档回到地面。六个人开了一间深夜食堂，一碗米饭，永久免费。'],
+  ['全员干杯', '你带着三份以上的悬赏记录和搭档回到地面。八个人开了一间深夜食堂，一碗米饭，永久免费。'],
   ['人类接管', '最高难度下，你让塔交还最后的决定权。屏幕上只剩一条提示。请人类输入自己的答案。'],
 ];

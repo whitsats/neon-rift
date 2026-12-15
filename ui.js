@@ -20,7 +20,9 @@ const paths = {
 const icon = (k) =>
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="' + paths[k] + '"/></svg>';
 document.querySelectorAll('[data-i]').forEach((e) => (e.innerHTML = icon(e.dataset.i)));
-const art = (i) =>
+const art = (i) => i >= 6
+  ? '<div class="illustration duoArt" style="--ratio:.667;background-position:' + (i === 6 ? 0 : 100) + '% 0"></div>'
+  :
   '<div class="illustration" style="background-image:var(--art' +
   (i < 3 ? 0 : 1) +
   ');background-position:' +
@@ -28,7 +30,19 @@ const art = (i) =>
   '% 0;--ratio:' +
   (i < 3 ? '.834' : '.667') +
   '"></div>';
+const enemyIcons = new Map();
 function monsterHTML(i) {
+  if (i >= 37) {
+    if (!enemyIcons.has(i)) {
+      const icon = document.createElement('canvas');
+      icon.width = icon.height = 160;
+      const g = icon.getContext('2d');
+      if (i >= 40) drawSummitFoe(g, i, 80, 144, 126, 0.8);
+      else drawRiftBoss(g, i, 80, 80, 154);
+      enemyIcons.set(i, icon.toDataURL());
+    }
+    return '<span class="monster" style="background:url(' + enemyIcons.get(i) + ') center/contain no-repeat"></span>';
+  }
   let j = i < 21 ? i : i - 21,
     c = i < 21 ? 7 : 4;
   return (
@@ -49,10 +63,10 @@ function renderHome() {
   const expedition=meta.mode!=='tower';
   document.body.classList.toggle('expedition',expedition);
   $('modeTabs').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('active',expedition?i===0:i===1));
-  $('start').childNodes[1].nodeValue=expedition?'开始远征':'开始爬塔';
+  $('start').childNodes[1].nodeValue = expedition ? '开始远征' : '开始爬塔 · ' + towerGoal + ' 层';
   let snap = read(expedition?mazeKey:'neonSession2', null);
   $('resumeRun').hidden = !snap;
-  if (snap) $('resumeRun').textContent = '继续上局 · ' + heroes[snap.h].nick + ' · ' + (expedition ? '第 '+snap.run.sector+' 区 · Lv.'+snap.run.level : snap.run.n + ' 层');
+  if (snap) $('resumeRun').textContent = '继续上局 · ' + heroes[snap.h].name + ' · ' + (expedition ? '第 '+snap.run.sector+' 区 · Lv.'+snap.run.level : snap.run.n + ' 层');
   const ms=mazeStats();
   let s = expedition? {max:hero.hp+meta.up.hp*2,atk:ms.atk,spd:ms.spd*(1+meta.up.atk*.008),crit:Math.round(ms.crit*100)}:derive();
   $('wallet').title = '最高 ' + meta.best + ' 层 · 算力 ' + meta.coins;
@@ -72,11 +86,9 @@ function renderHome() {
         (h === hero ? 'chosen' : '') +
         '" style="--acc:' +
         h.c +
-        ';--y:' +
-        h.i * 20 +
-        '%" aria-pressed="' +
+        '" aria-pressed="' +
         (h === hero) +
-        '"><span></span><label>' +
+        '"><span style="' + heroFace(h.i) + '"></span><label>' +
         h.name +
         '</label></button>',
     )
@@ -152,6 +164,11 @@ const row = (...a) => '<div class="actions">' + a.join('') + '</div>',
     '%;background:' +
     c +
     '"></i></div>';
+function hudHeroName() {
+  if (hero.id !== 'grok') return hero.name;
+  const boost = grokBonus();
+  return hero.name + ' <small class="gold" title="逆风爆发 · 当前攻击加成">攻+' + boost + '%</small>';
+}
 function updateHUD() {
   if(r?.maze)return mazeHUD();
   if (!r) return;
@@ -162,10 +179,8 @@ function updateHUD() {
     b = r.en.find((e) => (e.boss || e.cap) && !e.dead),
     q = r.contract;
   $('character').innerHTML =
-    '<span class="mini" style="background-position:0 ' +
-    hero.i * 20 +
-    '%"></span><div><div class="line"><b>' +
-    hero.name +
+    '<span class="mini" style="' + heroFace(hero.i) + '"></span><div><div class="line"><b>' +
+    hudHeroName() +
     '</b><span class="cy">盾 ' +
     r.shield +
     '/' +
@@ -190,9 +205,9 @@ function updateHUD() {
     '<b>' +
     f +
     ' <small>/ ' +
-    (f > 60 ? '∞' : 60) +
+    (f > towerGoal ? '∞' : towerGoal) +
     ' 层</small></b><div>' +
-    zones[area(f)] +
+    towerRegion(f) +
     ' · ' +
     difficulty[meta.diff] +
     '</div>';
@@ -205,8 +220,8 @@ function updateHUD() {
     q.goal +
     '</b><div>' +
     (r.pet >= 0
-      ? '协战 · ' + heroes[r.pet].nick + ' ' + (r.assist > 0 ? Math.ceil(r.assist) + 's' : '就绪')
-      : '下个首领 · ' + mobs[bossAt(f + 1)][0]) +
+      ? '协战 · ' + heroes[r.pet].name + ' ' + (r.assist > 0 ? Math.ceil(r.assist) + 's' : '就绪')
+      : f === towerGoal && !r.won ? '最终战 · 送出信件' : '下个首领 · ' + mobs[bossAt(f + 1)][0]) +
     '</div>' +
     (r.curse ? '<b class="pink">易伤 +25% · ' + r.curse + ' 层</b>' : '') +
     (r.combo > 1 ? '<h3 class="cy">' + r.combo + ' 连击</h3>' : '');
@@ -266,6 +281,10 @@ function show(id, title, html, close = true, wide = false) {
   dlg.querySelector('button')?.blur();
 }
 function back() {
+  if (modal === 'mBrief' && r?.patchPending) {
+    r.patchPending = false;
+    mazeSave();
+  }
   if (stack.length) stack.pop()();
   else {
     closeAll();
@@ -508,17 +527,17 @@ function meetChoices(p, id) {
       '</div><p><b style="color:' +
       h1.c +
       '">' +
-      h1.nick +
+      h1.name +
       '</b>　' +
       a[1] +
       '</p><p><b style="color:' +
       h2.c +
       '">' +
-      h2.nick +
+      h2.name +
       '</b>　' +
       a[2] +
       '</p><div class="entry"><div><b>邀请' +
-      p.nick +
+      p.name +
       '并肩作战</b><p>' +
       p.skill +
       ' · ' +
@@ -639,7 +658,7 @@ function buildView() {
     '<p>战力 ' +
       r.s.power +
       '　攻击 ' +
-      r.s.atk.toFixed(1) +
+      battleAttack(r.s.atk).toFixed(1) +
       '　攻速 ' +
       r.s.spd.toFixed(2) +
       '　暴击 ' +
@@ -771,7 +790,7 @@ function codex(tab = 0) {
       a.map((t, i) => btn('codex', t, i, i === tab ? 'active' : '')).join('') +
       '</div>' +
       (tab === 1
-        ? captains
+        ? towerCaptains
             .map(
               ([id, name, q, hint], i) =>
                 '<div class="entry">' +
@@ -784,12 +803,12 @@ function codex(tab = 0) {
                 q +
                 '<br>' +
                 hint +
-                '</p>' + btn('eliteFilm', '播放出场', id, 'watch') + '</div></div>',
+                '</p>' + (i < captains.length ? btn('eliteFilm', '播放出场', id, 'watch') : '') + '</div></div>',
             )
             .join('')
         : '') +
       (tab === 6 ? gallery.html() : tab === 5 ? mazeArchive() : tab < 2
-        ? (tab ? bosses : allMobs)
+        ? (tab ? towerBosses : allMobs)
             .map((id, i) => {
               let m = mobs[id];
               return (
@@ -804,7 +823,7 @@ function codex(tab = 0) {
                 m[2] +
                 '<br><span class="cy">' +
                 (m[3] || moves[m[1]]) +
-                '</span></p>' + (tab ? btn('bossFilm', '播放出场', id, 'watch') : '') + '</div></div>'
+                '</span></p>' + (tab && bosses.includes(id) ? btn('bossFilm', '播放出场', id, 'watch') : '') + '</div></div>'
               );
             })
             .join('')
@@ -817,13 +836,13 @@ function codex(tab = 0) {
                 .map(
                   (a, i) =>
                     '<div class="entry"><div><b>' +
-                    pairs[i].map((j) => heroes[j].nick).join(' × ') +
+                    pairs[i].map((j) => heroes[j].name).join(' × ') +
                     '</b>　' +
                     a[0] +
                     '<p>' +
                     (meta.meet[i] ? a[1] + '　' + a[2] + '<br>' : '未结伴 · ') +
                     a[3] +
-                    '</p>' + btn('meetFilm', '播放相遇', i, 'watch') + '</div></div>',
+                    '</p>' + (movies['meet' + i] ? btn('meetFilm', '播放相遇', i, 'watch') : '') + '</div></div>',
                 )
                 .join('')
             : '<p>总局数 ' +
@@ -842,7 +861,7 @@ function codex(tab = 0) {
                     (meta.endings.includes(i)
                       ? b
                       : [
-                          '独自击败 AGI',
+                          '独自通过第 90 层',
                           '与搭档通关，完成不足三份悬赏',
                           '与搭档通关，完成至少三份悬赏',
                           '噩梦难度通关',
@@ -861,9 +880,9 @@ function help() {
     '爬塔手册',
     '<p><b class="cy">选落点</b>　战斗时点上层路牌或按 Q / E 预选，清场后再按可立即升层。也可按住方向起跳。险路有震地、落雷、伏兵等挑战，过关拿两枚印记。点下方印记查看 3、8、16 枚的能力。</p>' +
     '<p><b class="gold">星坠</b>　跳起碰金星，空中再按一次跳跃或按 S / ↓，俯冲清除附近敌弹并打碎护甲。每 3 次触发流星雨。没有星时也能下砸，距离和威力较小。空中接力可在未接星时二段跳。</p>' +
-    '<p><b class="cy">跳台</b>　每十层的第 3、8 层，用 A / D、Q / E 或点平台，跳向中央指定的星或月。倒计时结束会弹向所在侧，自动模式会帮忙。全对得一层盾，每一步都趁金条亮着跳对再得一次重抽。险跳踩错会受伤，至少答对一半才拿双印。第 4、9 层要守住多波敌人。</p>' +
+    '<p><b class="cy">跳台</b>　每十层的第 3、8 层，用 A / D、Q / E 或点平台，跳向中央指定的星或月。倒计时结束会弹向所在侧，自动模式会帮忙。全对得一层盾，每一步都趁金条亮着跳对再得一次重抽。连续三次手动抢拍成功，下一次星坠会触发流星雨。险跳踩错会受伤，至少答对一半才拿双印。第 4、9 层要守住多波敌人。</p>' +
     '<p><b class="gold">精英与首领</b>　有甲时减伤 65%，用星坠一次击破，或多次命中消耗护甲。震地时跳起，落雷时走开。电网中站进绿色区域。禁空时留在地面，或在预警结束前用星坠破阵刷新技能。</p>' +
-    '<p><b>目标</b>　每层清敌后向上跳跃。每 5 层迎战精英或首领，第 60 层挑战 AGI。通关后可继续无尽挑战。</p><p><b>战斗</b>　移动拾取战场上的彩色水晶，可获得经验、金币或治疗。按 R 或点射击按钮切换自动与手动。点击怪物集火，点按战场发射一轮，按住战场或 L 连射。经典模式会自动瞄准敌人。A / D 或方向键移动，空格起跳，战斗中跳跃可躲冲锋。J 释放技能，K 或 Shift 闪避。红区落雷需走开或闪避。手动精准闪避能反击并减少 2 秒冷却。首领半血时用 1 / 2 答题破盾。</p><p><b>接管</b>　自动模式按下任意动作键即可接管 3 秒，也能直接关闭自动战斗。Esc 暂停。自动连刷会代选词条、换装并自动重开。</p><p><b>成长</b>　击杀、连击、无伤清层、精准闪避都给经验。悬赏、无伤通过精英试炼、岔路事件还能赢取额外词条。同系累计 2 / 4 层激活联动。</p><p><b>资源</b>　金币用于本局重抽和事件。算力与装备跨局保留。路上可邀请一位搭档。</p><p>本作是虚构 AI 梗冒险，角色和剧情均为游戏设定。</p>',
+    '<p><b>目标</b>　每层清敌后向上跳跃。每 5 层迎战精英或首领，60 层击败 AGI，继续穿过熔码铸厂、镜像海关和天外信标。90 层通关后可继续无尽挑战。</p><p><b>战斗</b>　移动拾取战场上的彩色水晶，可获得经验、金币或治疗。按 R 或点射击按钮切换自动与手动。点击怪物集火，点按战场发射一轮，按住战场或 L 连射。经典模式会自动瞄准敌人。A / D 或方向键移动，空格起跳，战斗中跳跃可躲冲锋。J 释放技能，K 或 Shift 闪避。红区落雷需走开或闪避。手动精准闪避能反击并减少 2 秒冷却。前六位首领半血时用 1 / 2 答题破盾。20 层及 70、80、90 层会进入平台追逐，按左右或点平台跟上首领。70 层起追击踩空会受伤。</p><p><b>接管</b>　移动、闪避可接管走位 3 秒。跳跃与下砸不打断自动施法。关闭自动战斗可自行把握施法时机。Esc 暂停。自动连刷会代选词条、换装并自动重开。</p><p><b>成长</b>　击杀、连击、无伤清层、精准闪避都给经验。悬赏、无伤通过精英试炼、岔路事件还能赢取额外词条。同系累计 2 / 4 层激活联动。</p><p><b>资源</b>　金币用于本局重抽和事件。算力与装备跨局保留。路上可邀请一位搭档。</p><p>本作是虚构 AI 梗冒险，角色和剧情均为游戏设定。</p>',
   );
 }
 function pause() {
@@ -960,7 +979,7 @@ function ending() {
         'won',
         '结局 · ' + endings[id][0],
         '<p>' +
-          endings[id][1] +
+          '你按下了发送键。天外信标亮起，那封信终于落在了明天的门口。' + endings[id][1] +
           '</p><p>本次登塔的选择已记入图鉴。继续挑战会保留当前队伍和词条。</p>' +
           row(btn('finish', '结算回城'), btn('endless', '继续无尽挑战', '', 'primary')),
         false,
@@ -976,6 +995,7 @@ function cinema(type, done, id = 0) {
     : type === 'boss' ? 'boss' + bosses.indexOf(id)
     : type === 'captain' ? 'elite' + elite
     : type === 'meet' ? 'meet' + id : 'ed';
+  if (!movies[key]) return done();
   const title = type === 'intro' ? 'OP 片头 · 霓虹裂隙'
     : type === 'boss' ? '首领 · ' + mobs[id][0]
     : type === 'captain' ? '精英 · ' + captains[elite][1]
@@ -1342,7 +1362,7 @@ function operate(k) {
     return;
   }
   if (k === 'dive' && !r.air) return;
-  r.manual = 3;
+  if (k !== 'jump' && k !== 'dive' && k !== 'skill') r.manual = 3;
   r.playedManual = true;
   let d = Number(!!held.right) - Number(!!held.left);
   if (k === 'dash') dodge(d);
