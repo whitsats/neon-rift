@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.DisplayCutout;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -30,13 +31,23 @@ import java.util.Map;
 
 /**
  * Offline WebView shell for Neon Rift.
+ *
  * The whole static site is packed into APK assets and served from
  * https://appassets.androidplatform.net/ through WebViewAssetLoader.
  * The app declares no INTERNET permission, so it never reaches the online site.
  *
- * The shell also injects a small CSS block into index.html (in memory only, the
- * asset file is untouched) so the home screen fits a phone in landscape without
- * scrolling. The game's own responsive rules are kept for the arena and dialogs.
+ * Shell-only additions (the site/ files and the game logic stay untouched):
+ *  - CSS injected into index.html in memory: one-screen landscape home layout,
+ *    locked page scrolling and safe-area variables.
+ *  - Real window insets (display cutout + system bars, in CSS px) are passed to
+ *    that CSS through window.__neonSetSafeArea so UI sits inside the safe area
+ *    while the game background still fills the whole screen.
+ *  - A tiny in-memory hook at the end of the game script exposes { r, held,
+ *    hold, operate } to the shell. The page's own click shooting, keyboard,
+ *    menus and dialogs are not changed.
+ *  - Injected touch joystick script: left half moves the hero (WASD / left-right
+ *    + jump/dive), right half aims and auto-fires while pushed. Two fingers can
+ *    be used at once. The game's native click shooting still works on taps.
  */
 public class MainActivity extends Activity {
 
@@ -44,22 +55,42 @@ public class MainActivity extends Activity {
     private static final String ASSET_DOMAIN = "appassets.androidplatform.net";
     private static final String START_URL = "https://" + ASSET_DOMAIN + "/index.html";
 
+    /** Safe area in CSS pixels: left, top, right, bottom. */
+    private final int[] safeArea = new int[]{0, 0, 0, 0};
+
+    /** Lets the page read the current safe area at any time (JS bridge). */
+    public class ShellBridge {
+        @android.webkit.JavascriptInterface
+        public String getSafeArea() {
+            synchronized (safeArea) {
+                return safeArea[0] + "," + safeArea[1] + "," + safeArea[2] + "," + safeArea[3];
+            }
+        }
+    }
+    private boolean pageReady = false;
+
     /**
-     * Landscape phone fit: the site's desktop layout needs about 690px of height
-     * for the home screen, but phones in landscape are only ~360-430 CSS px tall.
-     * This block keeps the two-column splash, puts the 8 characters in one row and
-     * compacts the lobby so everything fits in one screen. It also locks page
-     * scrolling and overscroll. Only the shell adds this; site/ is not modified.
+     * Landscape phone fit + safe-area wiring + joystick visuals.
+     * Values for --neon-sa-* are filled in per request from the real window insets.
      */
-    private static final String SHELL_CSS = """
-            html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+    private static final String SHELL_CSS_TEMPLATE = """
+            :root { --neon-sa-left: __SAL__px; --neon-sa-top: __SAT__px; --neon-sa-right: __SAR__px; --neon-sa-bottom: __SAB__px; }
+            html, body { height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }
+            header { top: calc(3vh + var(--neon-sa-top, 0px)); left: max(2vw, var(--neon-sa-left, 0px)); right: max(2vw, var(--neon-sa-right, 0px)); }
+            #hud #character, #hud #goal, #hud #gameBtns { left: calc(2.5vw + var(--neon-sa-left, 0px)); }
+            #hud #character, #hud #level, #hud #right { top: calc(2.6vh + var(--neon-sa-top, 0px)); }
+            #hud #right { right: calc(2.5vw + var(--neon-sa-right, 0px)); }
+            #hud #controls { left: calc(2.5vw + var(--neon-sa-left, 0px)); right: calc(2.5vw + var(--neon-sa-right, 0px)); bottom: calc(4vh + var(--neon-sa-bottom, 0px)); }
+            #rift #mTop { top: calc(10px + var(--neon-sa-top, 0px)); left: calc(1.5vw + var(--neon-sa-left, 0px)); right: calc(1.5vw + var(--neon-sa-right, 0px)); }
+            #rift #mBottom { bottom: calc(10px + var(--neon-sa-bottom, 0px)); left: calc(1.5vw + var(--neon-sa-left, 0px)); right: calc(1.5vw + var(--neon-sa-right, 0px)); }
+            #rift #mRail { right: calc(1.5vw + var(--neon-sa-right, 0px)); }
             @media (orientation: landscape) and (max-height: 620px), (orientation: landscape) and (max-width: 780px) {
               #home { height: 100dvh; min-height: 0; overflow: hidden; }
               #splash {
                 display: grid;
                 width: 100%;
                 height: 100dvh; min-height: 0;
-                padding: 48px max(0px, env(safe-area-inset-right)) 2px max(0px, env(safe-area-inset-left));
+                padding: calc(48px + var(--neon-sa-top, 0px)) var(--neon-sa-right, 0px) calc(2px + var(--neon-sa-bottom, 0px)) var(--neon-sa-left, 0px);
                 align-items: center;
                 grid-template-columns: minmax(0, 1fr) minmax(0, 56vw);
                 gap: 1.5%;
@@ -89,16 +120,284 @@ public class MainActivity extends Activity {
               #riftInfo { font-size: 11px; }
               #start { min-height: 34px; font-size: 16px; letter-spacing: 2px; gap: 10px; }
               #resumeRun { padding: 4px; font-size: 12px; }
-              header { top: 6px; left: max(2vw, env(safe-area-inset-left)); right: max(2vw, env(safe-area-inset-right)); }
+              header { top: calc(6px + var(--neon-sa-top, 0px)); left: max(2vw, var(--neon-sa-left, 0px)); right: max(2vw, var(--neon-sa-right, 0px)); }
               .currency { font-size: 11px; padding: 4px 8px; }
               .currency b { font-size: 13px; }
               .ico, header button.under { height: 30px; min-width: 30px; font-size: 11px; }
+              #rift #mTop { top: calc(2px + var(--neon-sa-top, 0px)); }
+              #rift #mBottom { bottom: calc(2px + var(--neon-sa-bottom, 0px)); }
             }
             @media (orientation: landscape) and (max-width: 780px) {
               #splash { grid-template-columns: minmax(0, 1fr) minmax(0, 62vw); }
               nav button { font-size: 11px; padding: 5px 7px; gap: 3px; }
               #home .portrait label { font-size: 9px; }
             }
+            .neon-joy { position: fixed; width: 92px; height: 92px; margin: -46px 0 0 -46px; display: none; pointer-events: none; z-index: 9999; --jc: #5cfaf9; opacity: .86; filter: drop-shadow(0 0 5px rgba(0,0,0,.55)); }
+            .neon-joy.right { --jc: #ff71be; }
+            .neon-joy > b { position: absolute; inset: 0; background: var(--jc); opacity: .9; clip-path: polygon(25% 0,75% 0,75% 6%,94% 6%,94% 25%,100% 25%,100% 75%,94% 75%,94% 94%,75% 94%,75% 100%,25% 100%,25% 94%,6% 94%,6% 75%,0 75%,0 25%,6% 25%,6% 6%,25% 6%); }
+            .neon-joy > b:after { content: ''; position: absolute; inset: 3px; background: rgba(8,10,30,.44); clip-path: polygon(25% 0,75% 0,75% 6%,94% 6%,94% 25%,100% 25%,100% 75%,94% 75%,94% 94%,75% 94%,75% 100%,25% 100%,25% 94%,6% 94%,6% 75%,0 75%,0 25%,6% 25%,6% 6%,25% 6%); }
+            .neon-joy > i { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; background: var(--jc); opacity: .82; clip-path: polygon(25% 0,75% 0,75% 6%,94% 6%,94% 25%,100% 25%,100% 75%,94% 75%,94% 94%,75% 94%,75% 100%,25% 100%,25% 94%,6% 94%,6% 75%,0 75%,0 25%,6% 25%,6% 6%,25% 6%); }
+            .neon-joy.on { opacity: 1; }
+            """;
+
+    /** Injected at the end of the game IIFE (in memory only). */
+    private static final String SHELL_HOOK_JS =
+            "window.__neonRiftShell={get r(){return r},get held(){return held},hold:hold,operate:operate};";
+
+    /** Joystick + safe area runtime, injected as its own script before </body>. */
+    private static final String SHELL_JS = """
+            (function () {
+              if (window.__neonTouchControls) return;
+              window.__neonTouchControls = true;
+              var R = 46, ACT = 12, DEAD = 0.27;
+              var cvs = document.getElementById('game');
+              var arena = document.getElementById('arena');
+              var dlgEl = document.getElementById('modal');
+              var home = document.getElementById('home');
+
+              function playing() {
+                var S = window.__neonRiftShell;
+                if (!S) return null;
+                var r = S.r;
+                if (!r || r.ended) return null;
+                if (!arena || arena.hidden) return null;
+                if (home && !home.hidden) return null;
+                if (dlgEl && dlgEl.open) return null;
+                return r;
+              }
+
+              function makeStick(kind) {
+                var el = document.createElement('div');
+                el.className = 'neon-joy ' + kind;
+                el.innerHTML = '<b></b><i></i>';
+                document.body.appendChild(el);
+                return { el: el, knob: el.querySelector('i') };
+              }
+              function place(st, x, y, kx, ky, on) {
+                st.el.style.left = x + 'px';
+                st.el.style.top = y + 'px';
+                st.el.style.display = 'block';
+                st.el.style.transform = 'translate(' + kx + 'px,' + ky + 'px)';
+                st.el.classList.toggle('on', !!on);
+              }
+              function hide(st) {
+                st.el.style.display = 'none';
+                st.el.classList.remove('on');
+              }
+
+              var L = { ui: makeStick('left'), id: null, active: false, ox: 0, oy: 0, nx: 0, ny: 0, mag: 0, up: false, down: false };
+              var Rt = { ui: makeStick('right'), id: null, active: false, ox: 0, oy: 0, nx: 0, ny: 0, mag: 0, prevTarget: null, target: null, setKeyL: false };
+
+              var autoFirePref = null; // null: shell default (manual, joystick/click fires); true/false: player pressed the in-game toggle
+              var lastRun = null;
+
+              function releaseLeft() {
+                var S = window.__neonRiftShell;
+                var h = S && S.held;
+                if (h) {
+                  h.KeyA = false; h.KeyD = false; h.KeyW = false; h.KeyS = false;
+                  h.left = false; h.right = false;
+                }
+                L.up = false; L.down = false; L.nx = 0; L.ny = 0; L.mag = 0;
+              }
+              function releaseRight() {
+                var S = window.__neonRiftShell;
+                var h = S && S.held, r = S && S.r;
+                if (h) {
+                  if (h.aim && h.aim.id === 'neon-right') delete h.aim;
+                  if (Rt.setKeyL) h.KeyL = false;
+                }
+                if (r && !r.maze && Rt.target && r.target === Rt.target) {
+                  r.target = (Rt.prevTarget && !Rt.prevTarget.dead) ? Rt.prevTarget : null;
+                }
+                Rt.setKeyL = false; Rt.target = null; Rt.prevTarget = null; Rt.nx = 0; Rt.ny = 0; Rt.mag = 0;
+              }
+              function cancelL() {
+                if (L.active) releaseLeft();
+                L.id = null; L.active = false; L.up = false; L.down = false;
+                hide(L.ui);
+              }
+              function cancelR() {
+                releaseRight();
+                Rt.id = null; Rt.active = false;
+                hide(Rt.ui);
+              }
+
+              function onDown(e) {
+                if (e.pointerType === 'mouse') return;
+                if (e.target !== cvs) return;
+                var r = playing();
+                if (!r) return;
+                var leftSide = e.clientX < window.innerWidth / 2;
+                if (leftSide) {
+                  if (L.id !== null) return;
+                  L.id = e.pointerId; L.active = false; L.ox = e.clientX; L.oy = e.clientY; L.nx = 0; L.ny = 0; L.mag = 0;
+                  place(L.ui, e.clientX, e.clientY, 0, 0, false);
+                } else {
+                  if (r.stage !== 'fight') return;
+                  if (Rt.id !== null) return;
+                  Rt.id = e.pointerId; Rt.active = false; Rt.ox = e.clientX; Rt.oy = e.clientY; Rt.nx = 0; Rt.ny = 0; Rt.mag = 0;
+                  Rt.prevTarget = r.target || null; Rt.target = null; Rt.setKeyL = false;
+                  place(Rt.ui, e.clientX, e.clientY, 0, 0, false);
+                }
+              }
+              function onMove(e) {
+                var side = L.id === e.pointerId ? L : (Rt.id === e.pointerId ? Rt : null);
+                if (!side) return;
+                var dx = e.clientX - side.ox, dy = e.clientY - side.oy;
+                var dist = Math.hypot(dx, dy);
+                var S = window.__neonRiftShell;
+                if (!side.active) {
+                  if (dist > 3 && S && S.held && S.held.aim && S.held.aim.id === e.pointerId) delete S.held.aim;
+                  if (dist < ACT) return;
+                  side.active = true;
+                }
+                var m = Math.min(1, dist / R);
+                var k = dist > 0 ? m * R / dist : 0;
+                side.mag = m; side.nx = dx / R; side.ny = dy / R;
+                place(side.ui, side.ox, side.oy, dx * k, dy * k, true);
+                if (e.cancelable) e.preventDefault();
+              }
+              function onUp(e) {
+                if (L.id === e.pointerId) cancelL();
+                if (Rt.id === e.pointerId) cancelR();
+              }
+
+              window.addEventListener('pointerdown', onDown, true);
+              window.addEventListener('pointermove', onMove, true);
+              window.addEventListener('pointerup', onUp, true);
+              window.addEventListener('pointercancel', onUp, true);
+              window.addEventListener('blur', function () { cancelL(); cancelR(); });
+
+              // Remember when the player uses the game's own 自动射击/手动射击 button.
+              document.addEventListener('click', function (e) {
+                var b = e.target && e.target.closest ? e.target.closest('[data-do="fireAuto"]') : null;
+                if (!b) return;
+                var S = window.__neonRiftShell;
+                if (S && S.r) autoFirePref = S.r.autoFire !== false;
+              });
+              window.addEventListener('keydown', function (e) {
+                if (e.code !== 'KeyR') return;
+                setTimeout(function () {
+                  var S = window.__neonRiftShell;
+                  if (S && S.r) autoFirePref = S.r.autoFire !== false;
+                }, 0);
+              });
+
+              function tick() {
+                requestAnimationFrame(tick);
+                var S = window.__neonRiftShell;
+                if (!S) return;
+                var rr = S.r;
+                if (rr) {
+                  if (rr !== lastRun) {
+                    lastRun = rr;
+                    rr.autoFire = autoFirePref === null ? false : autoFirePref;
+                  }
+                } else {
+                  lastRun = null;
+                }
+                var r = playing();
+                if (!r) {
+                  if (L.id !== null || Rt.id !== null || L.active || Rt.active) { cancelL(); cancelR(); }
+                  return;
+                }
+                var h = S.held, maze = !!r.maze;
+
+                if (L.active) {
+                  var nx = L.nx, ny = L.ny;
+                  if (maze) {
+                    h.KeyA = nx < -DEAD; h.KeyD = nx > DEAD; h.KeyW = ny < -DEAD; h.KeyS = ny > DEAD;
+                  } else {
+                    h.left = nx < -DEAD; h.right = nx > DEAD;
+                    if (r.stage === 'relay') {
+                      // Classic tower springboard relay: holding left/right hops every row.
+                      L.up = false; L.down = false;
+                      if (!r.air) {
+                        if (nx < -0.45) S.operate('left');
+                        else if (nx > 0.45) S.operate('right');
+                      }
+                    } else {
+                      var up = ny < -0.5, down = ny > 0.5;
+                      if (up && !L.up) { L.up = true; S.operate('jump'); }
+                      if (!up) L.up = false;
+                      if (down && !L.down) { L.down = true; S.operate('dive'); }
+                      if (!down) L.down = false;
+                    }
+                  }
+                }
+
+                if (Rt.active) {
+                  if (r.stage === 'fight' && Rt.mag > DEAD) {
+                    var rx = Rt.nx, ry = Rt.ny;
+                    var len = Math.hypot(rx, ry) || 1, dx = rx / len, dy = ry / len;
+                    if (maze) {
+                      var aim = h.aim;
+                      if (!aim || aim.id !== 'neon-right') {
+                        aim = { id: 'neon-right', down: true, pending: false, enemy: null, box: null, part: null, x: r.x, y: r.y };
+                        h.aim = aim;
+                      }
+                      aim.down = true; aim.pending = false; aim.enemy = null; aim.box = null; aim.part = null;
+                      aim.x = Math.max(0, Math.min(640, r.x + dx * 320));
+                      aim.y = Math.max(0, Math.min(400, r.y + dy * 320));
+                    } else {
+                      var best = null, bestDot = -Infinity;
+                      if (r.en) {
+                        for (var i = 0; i < r.en.length; i++) {
+                          var e = r.en[i];
+                          if (!e || e.dead) continue;
+                          var ex = e.x - r.x, ey = -(e.y - r.y);
+                          var d = Math.hypot(ex, ey) || 1;
+                          var dot = (ex / d) * dx + (ey / d) * dy;
+                          if (dot > bestDot) { bestDot = dot; best = e; }
+                        }
+                      }
+                      if (best) { r.target = best; Rt.target = best; }
+                      h.KeyL = true; Rt.setKeyL = true;
+                    }
+                  } else {
+                    if (Rt.setKeyL && h) { h.KeyL = false; Rt.setKeyL = false; }
+                    if (maze && h && h.aim && h.aim.id === 'neon-right') delete h.aim;
+                  }
+                }
+              }
+              requestAnimationFrame(tick);
+
+              // Real window insets from the Android shell -> CSS variables.
+              window.__neonSetSafeArea = function (l, t, r, b) {
+                var s = document.documentElement.style;
+                s.setProperty('--neon-sa-left', l + 'px');
+                s.setProperty('--neon-sa-top', t + 'px');
+                s.setProperty('--neon-sa-right', r + 'px');
+                s.setProperty('--neon-sa-bottom', b + 'px');
+                fitHome();
+              };
+              try {
+                var sa = window.NeonShell && window.NeonShell.getSafeArea();
+                if (sa) {
+                  var p = sa.split(',');
+                  window.__neonSetSafeArea(+p[0], +p[1], +p[2], +p[3]);
+                }
+              } catch (err) {}
+              function fitHome() {
+                var lobby = document.querySelector('.lobby');
+                var splash = document.getElementById('splash');
+                if (!lobby || !splash || !home || home.hidden) return;
+                lobby.style.zoom = '';
+                var cs = getComputedStyle(splash);
+                var avail = splash.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+                var need = lobby.getBoundingClientRect().height;
+                if (avail > 0 && need > avail + 0.5) {
+                  lobby.style.zoom = Math.max(0.6, Math.floor((avail / need) * 100) / 100);
+                }
+              }
+              var fitCount = 0;
+              window.addEventListener('resize', function () { fitCount = 0; fitHome(); });
+              setInterval(function () {
+                fitCount++;
+                if (fitCount % 20 === 0) fitHome();
+              }, 100);
+            })();
             """;
 
     private WebView webView;
@@ -115,7 +414,10 @@ public class MainActivity extends Activity {
             WebView.setWebContentsDebuggingEnabled(true);
         }
 
+        installInsetsListener();
+
         webView = new WebView(this);
+        webView.addJavascriptInterface(new ShellBridge(), "NeonShell");
         webView.setBackgroundColor(Color.parseColor("#0B0C26"));
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setVerticalScrollBarEnabled(false);
@@ -148,9 +450,15 @@ public class MainActivity extends Activity {
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 WebResourceResponse response = assetLoader.shouldInterceptRequest(request.getUrl());
                 if (response != null && isIndexPage(request.getUrl())) {
-                    return injectShellCss(response);
+                    return injectShell(response);
                 }
                 return response;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                pageReady = true;
+                applySafeAreaToPage();
             }
 
             @Override
@@ -174,6 +482,66 @@ public class MainActivity extends Activity {
         webView.loadUrl(START_URL);
     }
 
+    private void installInsetsListener() {
+        View decor = getWindow().getDecorView();
+        decor.setOnApplyWindowInsetsListener((v, insets) -> {
+            int l = 0, t = 0, r = 0, b = 0;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                android.graphics.Insets bars = insets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars());
+                l = bars.left;
+                t = bars.top;
+                r = bars.right;
+                b = bars.bottom;
+            } else {
+                l = insets.getSystemWindowInsetLeft();
+                t = insets.getSystemWindowInsetTop();
+                r = insets.getSystemWindowInsetRight();
+                b = insets.getSystemWindowInsetBottom();
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                DisplayCutout cutout = insets.getDisplayCutout();
+                if (cutout != null) {
+                    l = Math.max(l, cutout.getSafeInsetLeft());
+                    t = Math.max(t, cutout.getSafeInsetTop());
+                    r = Math.max(r, cutout.getSafeInsetRight());
+                    b = Math.max(b, cutout.getSafeInsetBottom());
+                }
+            }
+            float density = getResources().getDisplayMetrics().density;
+            int sl = Math.round(l / density);
+            int st = Math.round(t / density);
+            int sr = Math.round(r / density);
+            int sb = Math.round(b / density);
+            boolean changed;
+            synchronized (safeArea) {
+                changed = sl != safeArea[0] || st != safeArea[1] || sr != safeArea[2] || sb != safeArea[3];
+                if (changed) {
+                    safeArea[0] = sl;
+                    safeArea[1] = st;
+                    safeArea[2] = sr;
+                    safeArea[3] = sb;
+                }
+            }
+            if (changed) {
+                Log.d(TAG, "safe area css px L/T/R/B = " + sl + "/" + st + "/" + sr + "/" + sb);
+                applySafeAreaToPage();
+            }
+            return insets;
+        });
+    }
+
+    private void applySafeAreaToPage() {
+        if (webView == null || !pageReady) {
+            return;
+        }
+        String js;
+        synchronized (safeArea) {
+            js = "window.__neonSetSafeArea&&window.__neonSetSafeArea("
+                    + safeArea[0] + "," + safeArea[1] + "," + safeArea[2] + "," + safeArea[3] + ")";
+        }
+        webView.evaluateJavascript(js, null);
+    }
+
     private static boolean isIndexPage(Uri url) {
         if (url == null || !ASSET_DOMAIN.equals(url.getHost())) {
             return false;
@@ -184,10 +552,11 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Reads the packaged index.html, inserts the shell CSS before </head> and
-     * returns the modified HTML. The file in assets is never changed.
+     * Reads the packaged index.html, inserts shell CSS, the tiny state hook and
+     * the joystick script in memory, and returns the modified HTML.
+     * The file in assets is never changed.
      */
-    private static WebResourceResponse injectShellCss(WebResourceResponse response) {
+    private WebResourceResponse injectShell(WebResourceResponse response) {
         byte[] raw;
         try (InputStream in = response.getData()) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -198,20 +567,51 @@ public class MainActivity extends Activity {
             }
             raw = out.toByteArray();
         } catch (Exception e) {
-            Log.w(TAG, "Could not read index.html for CSS injection", e);
+            Log.w(TAG, "Could not read index.html for shell injection", e);
             return response;
         }
 
         String html = new String(raw, StandardCharsets.UTF_8);
+        // Lock the page zoom so double-taps never zoom the game canvas.
+        html = html.replaceAll(
+                "<meta name=\"viewport\" content=\"[^\"]*\"",
+                "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover\"");
+        int saL, saT, saR, saB;
+        synchronized (safeArea) {
+            saL = safeArea[0]; saT = safeArea[1]; saR = safeArea[2]; saB = safeArea[3];
+        }
+        String css = SHELL_CSS_TEMPLATE
+                .replace("__SAL__", String.valueOf(saL))
+                .replace("__SAT__", String.valueOf(saT))
+                .replace("__SAR__", String.valueOf(saR))
+                .replace("__SAB__", String.valueOf(saB));
+
         int headEnd = html.indexOf("</head>");
-        byte[] body = raw;
         if (headEnd >= 0) {
-            String injected = html.substring(0, headEnd)
-                    + "<style id=\"neon-shell\">" + SHELL_CSS + "</style>"
+            html = html.substring(0, headEnd)
+                    + "<style id=\"neon-shell\">" + css + "</style>"
                     + html.substring(headEnd);
-            body = injected.getBytes(StandardCharsets.UTF_8);
         }
 
+        // Hook: append to the end of the game IIFE (just before its closing "})();").
+        int scriptStart = html.indexOf("<script>", Math.max(0, headEnd));
+        if (scriptStart >= 0) {
+            int scriptEnd = html.indexOf("</script>", scriptStart);
+            int hookPos = scriptEnd > 0 ? html.lastIndexOf("})();", scriptEnd) : -1;
+            if (hookPos > scriptStart) {
+                html = html.substring(0, hookPos) + SHELL_HOOK_JS + html.substring(hookPos);
+            }
+        }
+
+        // Joystick runtime script, after the game script.
+        int bodyEnd = html.lastIndexOf("</body>");
+        if (bodyEnd >= 0) {
+            html = html.substring(0, bodyEnd)
+                    + "<script id=\"neon-shell-js\">" + SHELL_JS + "</script>"
+                    + html.substring(bodyEnd);
+        }
+
+        byte[] body = html.getBytes(StandardCharsets.UTF_8);
         Map<String, String> headers = new HashMap<>();
         headers.put("Cache-Control", "no-store");
         return new WebResourceResponse("text/html", "utf-8", 200, "OK", headers,
