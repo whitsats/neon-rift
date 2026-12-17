@@ -133,6 +133,7 @@ public class MainActivity extends Activity {
               #home .portrait label { font-size: 9px; }
             }
             #rift #mStick { display: none !important; }
+            #msg { max-width: calc(100vw - var(--neon-sa-left, 0px) - var(--neon-sa-right, 0px) - 16px); }
             .neon-joy { position: fixed; width: 96px; height: 96px; display: none; pointer-events: none; z-index: 9998; --jc: #5cfaf9; opacity: .72; filter: drop-shadow(0 0 5px rgba(0,0,0,.55)); transition: opacity .12s; }
             .neon-joy.left { left: calc(var(--neon-sa-left, 0px) + 14px); bottom: calc(var(--neon-sa-bottom, 0px) + 84px); }
             .neon-joy.right { --jc: #ff71be; right: calc(var(--neon-sa-right, 0px) + 14px); bottom: calc(var(--neon-sa-bottom, 0px) + 84px); }
@@ -143,6 +144,21 @@ public class MainActivity extends Activity {
             .neon-joy.on > i { transition: none; }
             @media (orientation: landscape) and (max-height: 520px) {
               #hud #gameBtns { left: calc(var(--neon-sa-left, 0px) + 120px); }
+              #hud #quiz { top: calc(95px + var(--neon-sa-top, 0px)); }
+              #hud #danger { top: calc(39px + var(--neon-sa-top, 0px)); }
+              dialog.movie {
+                inset: calc(var(--neon-sa-top, 0px) + 3px) calc(var(--neon-sa-right, 0px) + 4px) calc(var(--neon-sa-bottom, 0px) + 3px) calc(var(--neon-sa-left, 0px) + 4px);
+                margin: auto;
+                width: min(calc(100vw - var(--neon-sa-left, 0px) - var(--neon-sa-right, 0px) - 8px), calc((100dvh - var(--neon-sa-top, 0px) - var(--neon-sa-bottom, 0px) - 48px) * 16 / 9), 1600px);
+                height: fit-content;
+                max-height: none;
+                max-width: none;
+                overflow: hidden;
+              }
+              dialog.movie .movieBar { min-height: 0; padding: 4px 8px 4px 10px; gap: 8px; }
+              dialog.movie .movieBar h2 { font-size: 14px; letter-spacing: .5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+              dialog.movie .leaveFilm { min-height: 28px; padding: 3px 9px; font-size: 12px; flex: none; }
+              dialog.movie .movieScreen { max-height: calc(100dvh - var(--neon-sa-top, 0px) - var(--neon-sa-bottom, 0px) - 48px); }
               dialog:not(.movie) {
                 inset: calc(var(--neon-sa-top, 0px) + 3px) calc(var(--neon-sa-right, 0px) + 4px) calc(var(--neon-sa-bottom, 0px) + 3px) calc(var(--neon-sa-left, 0px) + 4px);
                 margin: auto;
@@ -252,7 +268,7 @@ public class MainActivity extends Activity {
 
     /** Injected at the end of the game IIFE (in memory only). */
     private static final String SHELL_HOOK_JS =
-            "window.__neonRiftShell={get r(){return r},get held(){return held},hold:hold,operate:operate};";
+            "window.__neonRiftShell={get r(){return r},get held(){return held},hold:hold,operate:operate,get modal(){return modal},get scene(){return scene},back:back,pause:pause,action:action};";
 
     /** Joystick + safe area runtime, injected as its own script before </body>. */
     private static final String SHELL_JS = """
@@ -481,6 +497,30 @@ public class MainActivity extends Activity {
               }
               requestAnimationFrame(tick);
 
+              // Hardware back button / system back gesture.
+              // Movie: skip. Dialog with close button: back. Forced dialog: stay.
+              // In a run: pause (never leave the battle). On the home screen: exit.
+              window.__neonBack = function () {
+                var S = window.__neonRiftShell;
+                if (!S) return 'exit';
+                if (S.scene) {
+                  try { S.action('skipScene'); } catch (err) {}
+                  return 'handled';
+                }
+                if (S.modal) {
+                  var d = document.getElementById('modal');
+                  if (d && d.querySelector('.close')) {
+                    try { S.back(); } catch (err) {}
+                  }
+                  return 'handled';
+                }
+                if (S.r && !S.r.ended) {
+                  try { S.pause(); } catch (err) {}
+                  return 'handled';
+                }
+                return 'exit';
+              };
+
               // Real window insets from the Android shell -> CSS variables.
               window.__neonSetSafeArea = function (l, t, r, b) {
                 var s = document.documentElement.style;
@@ -506,14 +546,27 @@ public class MainActivity extends Activity {
                 var avail = splash.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
                 var need = lobby.getBoundingClientRect().height;
                 if (avail > 0 && need > avail + 0.5) {
-                  lobby.style.zoom = Math.max(0.6, Math.floor((avail / need) * 100) / 100);
+                  var z = Math.max(0.6, Math.floor((avail / need) * 1000) / 1000);
+                  lobby.style.zoom = z;
+                  var h2 = lobby.getBoundingClientRect().height;
+                  if (h2 > avail + 0.5) {
+                    lobby.style.zoom = Math.max(0.6, Math.floor(z * avail / h2 * 1000) / 1000);
+                  }
                 }
               }
               var fitCount = 0;
+              function scheduleFit() { fitHome(); if (fitCount < 6) setTimeout(fitHome, 0); }
               window.addEventListener('resize', function () { fitCount = 0; fitHome(); });
+              try {
+                if (window.MutationObserver && home) {
+                  new MutationObserver(function () { fitCount = 0; scheduleFit(); }).observe(home, { childList: true, subtree: true });
+                }
+              } catch (err) {}
+              setTimeout(fitHome, 0);
+              setTimeout(fitHome, 150);
               setInterval(function () {
                 fitCount++;
-                if (fitCount % 20 === 0) fitHome();
+                if (fitCount % 5 === 0) fitHome();
               }, 100);
             })();
             """;
@@ -755,6 +808,22 @@ public class MainActivity extends Activity {
                             | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                             | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (webView == null) {
+            super.onBackPressed();
+            return;
+        }
+        // Let the page decide: skip movie, close dialog, pause battle, or allow exit.
+        webView.evaluateJavascript(
+                "(function(){try{return window.__neonBack?window.__neonBack():'exit'}catch(e){return 'exit'}})()",
+                value -> {
+                    if (value == null || value.contains("exit")) {
+                        finish();
+                    }
+                });
     }
 
     @Override
