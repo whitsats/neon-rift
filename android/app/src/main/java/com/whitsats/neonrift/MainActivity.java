@@ -264,11 +264,49 @@ public class MainActivity extends Activity {
               dialog #scGrid { gap: 4px; }
               dialog #scGrid button { font-size: 10px; padding: 3px; }
             }
+            /* ---- Mobile battle layout: full-screen arena + folded HUD drawer ---- */
+            #arena #game { transform-origin: 0 0; will-change: transform; }
+            .neon-menu-btn { position: fixed; display: none; z-index: 10002; align-items: center; justify-content: center; box-sizing: border-box; top: calc(var(--neon-sa-top, 0px) + 5px); right: calc(var(--neon-sa-right, 0px) + 5px); width: 28px; height: 28px; min-width: 0; padding: 0; margin: 0; border-radius: 7px; border: 1px solid rgba(120,126,190,.7); background: rgba(10,14,41,.62); color: #d9e8ff; box-shadow: 0 2px 6px rgba(0,0,0,.35); opacity: .72; pointer-events: auto; touch-action: none; -webkit-appearance: none; appearance: none; }
+            body.neon-battle .neon-menu-btn { display: flex; }
+            body.neon-hud-open .neon-menu-btn { opacity: .95; }
+            body.neon-battle.neon-modal-open .neon-menu-btn { display: none !important; }
+            .neon-battle-info { position: fixed; display: none; z-index: 10000; align-items: center; gap: 5px; box-sizing: border-box; top: calc(var(--neon-sa-top, 0px) + 5px); left: calc(var(--neon-sa-left, 0px) + 5px); height: 22px; max-width: min(28vw, 190px); padding: 0 7px 0 6px; border-radius: 11px; border: 1px solid rgba(104,107,162,.55); background: rgba(8,12,36,.58); color: #e9f1ff; font: 700 9.5px/1 "Microsoft YaHei",sans-serif; letter-spacing: .2px; text-shadow: 0 1px 2px #000; pointer-events: none; overflow: hidden; }
+            body.neon-battle:not(.neon-hud-open):not(.neon-modal-open) .neon-battle-info { display: flex; }
+            .neon-battle-info .neon-hp { flex: none; width: 36px; height: 5px; border-radius: 3px; background: rgba(54,52,91,.85); overflow: hidden; }
+            .neon-battle-info .neon-hp b { display: block; height: 100%; width: 100%; background: linear-gradient(90deg,#58f0c8,#8dffb0); }
+            .neon-battle-info span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .neon-drawer-catch { position: fixed; inset: 0; display: none; z-index: 9996; pointer-events: auto; touch-action: none; background: rgba(4,6,20,.28); }
+            body.neon-battle.neon-hud-open .neon-drawer-catch { display: block; }
+            body.neon-battle.neon-hud-open .neon-joy { display: none !important; }
+            body.neon-battle:not(.neon-hud-open) #rift #mTop,
+            body.neon-battle:not(.neon-hud-open) #rift #mBottom,
+            body.neon-battle:not(.neon-hud-open) #rift #mRail,
+            body.neon-battle:not(.neon-hud-open) #rift #mBriefLine,
+            body.neon-battle:not(.neon-hud-open) #hud #character,
+            body.neon-battle:not(.neon-hud-open) #hud #level,
+            body.neon-battle:not(.neon-hud-open) #hud #right,
+            body.neon-battle:not(.neon-hud-open) #hud #goal,
+            body.neon-battle:not(.neon-hud-open) #hud #danger,
+            body.neon-battle:not(.neon-hud-open) #hud #towerTip,
+            body.neon-battle:not(.neon-hud-open) #hud #towerSeals,
+            body.neon-battle:not(.neon-hud-open) #hud #gameBtns,
+            body.neon-battle:not(.neon-hud-open) #hud #controls { display: none !important; }
+            body.neon-battle.neon-hud-open #rift,
+            body.neon-battle.neon-hud-open #hud { z-index: 9998; }
+            body.neon-battle.neon-hud-open #rift #mTop,
+            body.neon-battle.neon-hud-open #rift #mBottom,
+            body.neon-battle.neon-hud-open #hud > div { z-index: 9997; pointer-events: auto; }
+            body.neon-battle.neon-hud-open #rift #mTop { right: calc(1.5vw + var(--neon-sa-right, 0px) + 40px); }
+            body.neon-battle.neon-hud-open #hud #right { right: calc(2.5vw + var(--neon-sa-right, 0px) + 40px); }
+            #arena #hud #quiz { top: calc(var(--neon-sa-top, 0px) + 5px); left: calc(50% + (var(--neon-sa-left, 0px) - var(--neon-sa-right, 0px)) / 2); transform: translateX(-50%); max-width: calc(100vw - var(--neon-sa-left, 0px) - var(--neon-sa-right, 0px) - 160px); z-index: 9999; }
+            @media (max-width: 760px) {
+              #arena #hud #quiz { top: calc(var(--neon-sa-top, 0px) + 32px); max-width: calc(100vw - var(--neon-sa-left, 0px) - var(--neon-sa-right, 0px) - 16px); }
+            }
             """;
 
     /** Injected at the end of the game IIFE (in memory only). */
     private static final String SHELL_HOOK_JS =
-            "window.__neonRiftShell={get r(){return r},get held(){return held},hold:hold,operate:operate,get modal(){return modal},get scene(){return scene},back:back,pause:pause,action:action};";
+            "window.__neonRiftShell={get r(){return r},get held(){return held},hold:hold,operate:operate,get modal(){return modal},get scene(){return scene},back:back,pause:pause,action:action,get W(){return W},get H(){return H},get scale(){return scale},set scale(v){scale=v},get base(){return base},set base(v){base=v},get view(){return mazeView()}};";
 
     /** Joystick + safe area runtime, injected as its own script before </body>. */
     private static final String SHELL_JS = """
@@ -280,6 +318,54 @@ public class MainActivity extends Activity {
               var arena = document.getElementById('arena');
               var dlgEl = document.getElementById('modal');
               var home = document.getElementById('home');
+
+              // ---- Mobile battle shell: compact menu drawer + full-screen arena ----
+              var menuBtn = document.getElementById('neonMenuBtn');
+              if (!menuBtn) {
+                menuBtn = document.createElement('button');
+                menuBtn.id = 'neonMenuBtn';
+                menuBtn.type = 'button';
+                menuBtn.className = 'neon-menu-btn';
+                document.body.appendChild(menuBtn);
+              }
+              var miniEl = document.getElementById('neonMini');
+              if (!miniEl) {
+                miniEl = document.createElement('div');
+                miniEl.id = 'neonMini';
+                miniEl.className = 'neon-battle-info';
+                miniEl.innerHTML = '<i class="neon-hp"><b></b></i><span></span>';
+                document.body.appendChild(miniEl);
+              }
+              var catchEl = document.getElementById('neonCatch');
+              if (!catchEl) {
+                catchEl = document.createElement('div');
+                catchEl.id = 'neonCatch';
+                catchEl.className = 'neon-drawer-catch';
+                (arena || document.body).appendChild(catchEl);
+              }
+              var ICON_MENU = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+              var ICON_CLOSE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+              function setDrawer(open) {
+                var on = !!open;
+                if (document.body.classList.contains('neon-hud-open') === on) return;
+                document.body.classList.toggle('neon-hud-open', on);
+                menuBtn.innerHTML = on ? ICON_CLOSE : ICON_MENU;
+                menuBtn.setAttribute('aria-label', on ? '收起战斗菜单' : '战斗菜单');
+              }
+              menuBtn.innerHTML = ICON_MENU;
+              menuBtn.setAttribute('aria-label', '战斗菜单');
+              menuBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                setDrawer(!document.body.classList.contains('neon-hud-open'));
+              });
+              catchEl.addEventListener('pointerdown', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                setDrawer(false);
+              });
+              var layoutDirty = true, lastCss = '', savedTower = null, lastMini = '', lastMiniAt = 0;
+              var viewState = { mode: 'none', kx: 1, ky: 1, tx: 0, ty: 0, css: '' };
 
               function playing() {
                 var S = window.__neonRiftShell;
@@ -399,6 +485,23 @@ public class MainActivity extends Activity {
               window.addEventListener('pointercancel', onUp, true);
               window.addEventListener('blur', function () { cancelL(); cancelR(); });
 
+              // Map screen touches on the transformed canvas back to the game's own canvas coordinates.
+              function remapPointer(e) {
+                if (!e || e.target !== cvs) return;
+                var v = viewState;
+                if (v.mode === 'none') return;
+                var x = e.clientX, y = e.clientY, nx = x, ny = y;
+                if (v.mode === 'maze') { nx = (x - v.tx) / v.kx; ny = (y - v.ty) / v.ky; }
+                else { nx = (x - v.tx) / v.kx; }
+                if (nx === x && ny === y) return;
+                try {
+                  Object.defineProperty(e, 'clientX', { value: nx, configurable: true });
+                  Object.defineProperty(e, 'clientY', { value: ny, configurable: true });
+                } catch (err) {}
+              }
+              window.addEventListener('pointerdown', remapPointer, true);
+              window.addEventListener('pointermove', remapPointer, true);
+
               // Remember when the player uses the game's own 自动射击/手动射击 button.
               document.addEventListener('click', function (e) {
                 var b = e.target && e.target.closest ? e.target.closest('[data-do="fireAuto"]') : null;
@@ -414,6 +517,71 @@ public class MainActivity extends Activity {
                 }, 0);
               });
 
+              function readSafe() {
+                var cs = getComputedStyle(document.documentElement);
+                var l = parseFloat(cs.getPropertyValue('--neon-sa-left')) || 0;
+                var t = parseFloat(cs.getPropertyValue('--neon-sa-top')) || 0;
+                var rt = parseFloat(cs.getPropertyValue('--neon-sa-right')) || 0;
+                var b = parseFloat(cs.getPropertyValue('--neon-sa-bottom')) || 0;
+                var W = window.innerWidth, H = window.innerHeight;
+                return { l: l, t: t, r: Math.max(l + 1, W - rt), b: Math.max(t + 1, H - b), W: W, H: H };
+              }
+              function computeLayout(S, rr) {
+                var box = readSafe(), W = box.W, H = box.H;
+                var tw = Math.max(1, box.r - box.l), th = Math.max(1, box.b - box.t);
+                if (rr.maze) {
+                  if (savedTower) { try { S.scale = savedTower.scale; S.base = savedTower.base; } catch (err) {} savedTower = null; }
+                  var v = S.view;
+                  if (v && v.s > 0) {
+                    var sl = v.x - 26 * v.s, st = v.y - 26 * v.s, sw = 692 * v.s, sh = 452 * v.s;
+                    var kx = tw / sw, ky = th / sh;
+                    var tx = box.l - sl * kx, ty = box.t - st * ky;
+                    viewState = { mode: 'maze', kx: kx, ky: ky, tx: tx, ty: ty,
+                      css: 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px) scale(' + kx.toFixed(4) + ',' + ky.toFixed(4) + ')' };
+                  } else {
+                    viewState = { mode: 'maze', kx: 1, ky: 1, tx: 0, ty: 0, css: '' };
+                  }
+                } else {
+                  if (!savedTower) { try { savedTower = { scale: S.scale, base: S.base }; } catch (err) { savedTower = null; } }
+                  var R = Math.max(1, (tw / th) / (692 / 452));
+                  if (R > 1.9) R = 1.9;
+                  var sc = tw / (364 * R);
+                  var base = box.t + th * 0.88;
+                  var dx = (box.l - (W - box.r)) / 2;
+                  var txT = (W / 2) * (1 - R) + dx;
+                  try { S.scale = sc; S.base = base; } catch (err) {}
+                  viewState = { mode: 'tower', kx: R, ky: 1, tx: txT, ty: 0,
+                    css: 'translate(' + txT.toFixed(2) + 'px,0px) scale(' + R.toFixed(4) + ',1)' };
+                }
+              }
+              function updateMini(S, rr) {
+                var sp = miniEl.querySelector('span'), hb = miniEl.querySelector('.neon-hp b');
+                if (!sp || !hb) return;
+                var hp = Math.max(0, Math.ceil(rr.hp || 0));
+                var max = Math.max(1, Math.ceil(rr.max || (rr.s && rr.s.max) || 1));
+                var label = '';
+                if (rr.maze) {
+                  var reg = document.querySelector('#mRegion b');
+                  if (reg) {
+                    var raw = reg.textContent.trim();
+                    var seg = raw.split(String.fromCharCode(0x3000));
+                    label = seg.length > 1 ? (seg[0].split('/')[0].trim() + ' ' + seg[1].trim()) : raw;
+                  } else label = '第 ' + rr.sector + ' 区';
+                } else {
+                  var lvl = document.querySelector('#level b');
+                  label = lvl ? lvl.textContent.trim().slice(0, 22) : ('第 ' + rr.n + ' 层');
+                }
+                label = label.slice(0, 20);
+                var pct = Math.max(0, Math.min(100, Math.round(100 * hp / max)));
+                var txt = 'HP ' + hp + '/' + max + ' · ' + label;
+                var key = txt + '|' + pct;
+                if (key === lastMini) return;
+                lastMini = key;
+                sp.textContent = txt;
+                hb.style.width = pct + '%';
+                hb.style.background = pct > 50 ? 'linear-gradient(90deg,#58f0c8,#8dffb0)' : pct > 25 ? 'linear-gradient(90deg,#ffcc66,#ffb36b)' : 'linear-gradient(90deg,#ff5f7e,#ff8b6b)';
+              }
+
               function tick() {
                 requestAnimationFrame(tick);
                 var S = window.__neonRiftShell;
@@ -426,6 +594,21 @@ public class MainActivity extends Activity {
                   }
                 } else {
                   lastRun = null;
+                }
+                var battle = !!(rr && arena && !arena.hidden && home && home.hidden);
+                var modalOpen = !!(S.modal || S.scene || (dlgEl && dlgEl.open));
+                document.body.classList.toggle('neon-battle', battle);
+                document.body.classList.toggle('neon-modal-open', modalOpen);
+                if (!battle || modalOpen) setDrawer(false);
+                if (battle) {
+                  var wantMode = rr.maze ? 'maze' : 'tower';
+                  if (layoutDirty || viewState.mode !== wantMode) { layoutDirty = false; computeLayout(S, rr); }
+                  if (cvs && lastCss !== viewState.css) { lastCss = viewState.css; cvs.style.transform = viewState.css || ''; }
+                  var now = Date.now();
+                  if (!modalOpen && now - lastMiniAt > 150) { lastMiniAt = now; updateMini(S, rr); }
+                } else if (viewState.mode !== 'none') {
+                  viewState.mode = 'none'; lastCss = ''; if (cvs) cvs.style.transform = '';
+                  if (savedTower) { try { S.scale = savedTower.scale; S.base = savedTower.base; } catch (err) {} savedTower = null; }
                 }
                 var r = playing();
                 if (!r) {
@@ -503,6 +686,7 @@ public class MainActivity extends Activity {
               window.__neonBack = function () {
                 var S = window.__neonRiftShell;
                 if (!S) return 'exit';
+                if (document.body.classList.contains('neon-hud-open')) { setDrawer(false); return 'handled'; }
                 if (S.scene) {
                   try { S.action('skipScene'); } catch (err) {}
                   return 'handled';
@@ -528,6 +712,7 @@ public class MainActivity extends Activity {
                 s.setProperty('--neon-sa-top', t + 'px');
                 s.setProperty('--neon-sa-right', r + 'px');
                 s.setProperty('--neon-sa-bottom', b + 'px');
+                layoutDirty = true; lastMini = '';
                 fitHome();
               };
               try {
@@ -556,7 +741,7 @@ public class MainActivity extends Activity {
               }
               var fitCount = 0;
               function scheduleFit() { fitHome(); if (fitCount < 6) setTimeout(fitHome, 0); }
-              window.addEventListener('resize', function () { fitCount = 0; fitHome(); });
+              window.addEventListener('resize', function () { fitCount = 0; layoutDirty = true; lastMini = ''; fitHome(); });
               try {
                 if (window.MutationObserver && home) {
                   new MutationObserver(function () { fitCount = 0; scheduleFit(); }).observe(home, { childList: true, subtree: true });
