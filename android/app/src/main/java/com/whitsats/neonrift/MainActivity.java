@@ -132,12 +132,122 @@ public class MainActivity extends Activity {
               nav button { font-size: 11px; padding: 5px 7px; gap: 3px; }
               #home .portrait label { font-size: 9px; }
             }
-            .neon-joy { position: fixed; width: 92px; height: 92px; margin: -46px 0 0 -46px; display: none; pointer-events: none; z-index: 9999; --jc: #5cfaf9; opacity: .86; filter: drop-shadow(0 0 5px rgba(0,0,0,.55)); }
-            .neon-joy.right { --jc: #ff71be; }
-            .neon-joy > b { position: absolute; inset: 0; background: var(--jc); opacity: .9; clip-path: polygon(25% 0,75% 0,75% 6%,94% 6%,94% 25%,100% 25%,100% 75%,94% 75%,94% 94%,75% 94%,75% 100%,25% 100%,25% 94%,6% 94%,6% 75%,0 75%,0 25%,6% 25%,6% 6%,25% 6%); }
-            .neon-joy > b:after { content: ''; position: absolute; inset: 3px; background: rgba(8,10,30,.44); clip-path: polygon(25% 0,75% 0,75% 6%,94% 6%,94% 25%,100% 25%,100% 75%,94% 75%,94% 94%,75% 94%,75% 100%,25% 100%,25% 94%,6% 94%,6% 75%,0 75%,0 25%,6% 25%,6% 6%,25% 6%); }
-            .neon-joy > i { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; background: var(--jc); opacity: .82; clip-path: polygon(25% 0,75% 0,75% 6%,94% 6%,94% 25%,100% 25%,100% 75%,94% 75%,94% 94%,75% 94%,75% 100%,25% 100%,25% 94%,6% 94%,6% 75%,0 75%,0 25%,6% 25%,6% 6%,25% 6%); }
-            .neon-joy.on { opacity: 1; }
+            #rift #mStick { display: none !important; }
+            .neon-joy { position: fixed; width: 96px; height: 96px; display: none; pointer-events: none; z-index: 9998; --jc: #5cfaf9; opacity: .72; filter: drop-shadow(0 0 5px rgba(0,0,0,.55)); transition: opacity .12s; }
+            .neon-joy.left { left: calc(var(--neon-sa-left, 0px) + 14px); bottom: calc(var(--neon-sa-bottom, 0px) + 84px); }
+            .neon-joy.right { --jc: #ff71be; right: calc(var(--neon-sa-right, 0px) + 14px); bottom: calc(var(--neon-sa-bottom, 0px) + 84px); }
+            .neon-joy > b { position: absolute; inset: 0; background: var(--jc); opacity: .88; clip-path: polygon(25% 0,75% 0,75% 6%,94% 6%,94% 25%,100% 25%,100% 75%,94% 75%,94% 94%,75% 94%,75% 100%,25% 100%,25% 94%,6% 94%,6% 75%,0 75%,0 25%,6% 25%,6% 6%,25% 6%); }
+            .neon-joy > b:after { content: ''; position: absolute; inset: 3px; background: rgba(8,10,30,.62); clip-path: polygon(25% 0,75% 0,75% 6%,94% 6%,94% 25%,100% 25%,100% 75%,94% 75%,94% 94%,75% 94%,75% 100%,25% 100%,25% 94%,6% 94%,6% 75%,0 75%,0 25%,6% 25%,6% 6%,25% 6%); }
+            .neon-joy > i { position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px; background: var(--jc); opacity: .9; clip-path: polygon(25% 0,75% 0,75% 6%,94% 6%,94% 25%,100% 25%,100% 75%,94% 75%,94% 94%,75% 94%,75% 100%,25% 100%,25% 94%,6% 94%,6% 75%,0 75%,0 25%,6% 25%,6% 6%,25% 6%); transition: transform .14s ease-out; }
+            .neon-joy.on { opacity: .95; }
+            .neon-joy.on > i { transition: none; }
+            @media (orientation: landscape) and (max-height: 520px) {
+              #hud #gameBtns { left: calc(var(--neon-sa-left, 0px) + 120px); }
+              dialog:not(.movie) {
+                inset: calc(var(--neon-sa-top, 0px) + 3px) calc(var(--neon-sa-right, 0px) + 4px) calc(var(--neon-sa-bottom, 0px) + 3px) calc(var(--neon-sa-left, 0px) + 4px);
+                margin: auto;
+                width: auto;
+                max-width: 1040px;
+                height: fit-content;
+                max-height: none;
+                overflow: visible;
+              }
+              dialog:not(.movie) .plate { max-height: 100%; }
+              dialog:not(.movie) .inner {
+                max-height: calc(100dvh - var(--neon-sa-top, 0px) - var(--neon-sa-bottom, 0px) - 14px);
+                padding: 8px 10px;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+              }
+              dialog:not(.movie) .inner > .line { flex: 0 0 auto; gap: 6px; }
+              dialog:not(.movie) .inner > .line h2 { font-size: 14px; letter-spacing: 1px; gap: 5px; }
+              dialog:not(.movie) .inner > .line h2 svg { width: 15px; height: 15px; }
+              dialog .close { height: 26px; width: 26px; font-size: 17px; padding: 0; flex: none; }
+              dialog:not(.movie) .body {
+                flex: 1 1 auto;
+                min-height: 0;
+                margin-top: 5px;
+                overflow-y: auto;
+                overflow-x: hidden;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior: contain;
+                touch-action: pan-y;
+                padding-right: 2px;
+              }
+              dialog h2 { font-size: 15px; letter-spacing: 1px; }
+              dialog h3 { font-size: 13px; letter-spacing: .5px; }
+              dialog p { font-size: 12px; line-height: 1.45; margin: 4px 0; }
+              dialog small { font-size: 11px; }
+              dialog button { min-height: 28px; padding: 4px 8px; font-size: 12px; gap: 4px; }
+              dialog .actions, dialog .tags { gap: 5px; margin-top: 6px; }
+              dialog .tags { margin-top: 4px; }
+              dialog .actions button { flex: 1 1 auto; }
+              dialog .entry { padding: 5px 8px; margin-top: 4px; gap: 7px; }
+              dialog .entry > div { min-width: 0; }
+              dialog .entry .monster { width: 40px; }
+              dialog .entry p, dialog .entry small { margin: 2px 0 0; line-height: 1.4; }
+              dialog .entry .watch { height: 26px; margin-top: 4px; font-size: 11px; }
+              dialog .mIntro { font-size: 11px; line-height: 1.42; margin: 0 0 3px; }
+              dialog .mIntro br { display: none; }
+              dialog .mChoices { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px; margin: 5px 0; }
+              dialog .mChoices .mCard { min-height: 0 !important; flex-direction: row; align-items: flex-start; justify-content: flex-start; gap: 6px; padding: 7px 7px 7px 6px; font-size: 12px; border-radius: 5px; }
+              dialog .mCard kbd { display: none; }
+              dialog .mCard > span:last-child { min-width: 0; }
+              dialog .mCard .mIcon { min-width: 34px; height: 34px; font-size: 20px; border-width: 3px; border-radius: 6px; }
+              dialog .mCard b { font-size: 13px; }
+              dialog .mCard small { margin-left: 4px; font-size: 10px; }
+              dialog .mCard p { font-size: 12px; line-height: 1.35; margin: 2px 0 0; }
+              dialog .mCard em, dialog .mCard .pair { font-size: 11px; line-height: 1.3; margin: 3px 0 0; }
+              dialog .mRack { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); max-height: 34vh; gap: 5px; margin: 5px 0; }
+              dialog .mRack button { padding: 5px 6px; font-size: 11px; gap: 2px; }
+              dialog .mRack small { font-size: 10px; }
+              dialog .cards { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px; }
+              dialog .card { min-height: 0; padding: 6px 7px; gap: 2px; font-size: 11px; }
+              dialog .card .artbox { display: none; }
+              dialog .card .line { font-size: 11px; }
+              dialog .card strong { font-size: 14px; }
+              dialog .card p { font-size: 12px; line-height: 1.35; }
+              dialog .card small { font-size: 10px; }
+              dialog .mGrid { gap: 4px 7px; margin: 5px 0; grid-template-rows: repeat(var(--rows), minmax(22px, 1fr)); }
+              dialog .mapSlot button { padding: 2px; font-size: 11px; min-height: 22px; }
+              dialog .mThreat { gap: 5px; margin: 5px 0; }
+              dialog .mThreat > div { padding: 5px 6px; font-size: 11px; }
+              dialog .mThreat small { font-size: 10px; margin-top: 2px; line-height: 1.35; }
+              dialog .mPair { padding: 6px 8px; margin: 5px 0; font-size: 12px; }
+              dialog .mPair p { font-size: 11px; margin: 3px 0 0; }
+              dialog .mAct { margin-top: 5px; padding: 6px 8px; }
+              dialog .tSlots { gap: 5px; margin: 5px 0; }
+              dialog .tCard { min-height: 0; padding: 6px 7px; gap: 6px; font-size: 11px; }
+              dialog .tCard b { font-size: 13px; }
+              dialog .tFace .monster { width: 38px; }
+              dialog .tDuet { padding: 5px 7px; gap: 6px; font-size: 12px; }
+              dialog .tDuet button { padding: 4px 6px; font-size: 11px; }
+              dialog .tBench { max-height: 34vh; gap: 5px; padding: 1px; }
+              dialog .tUnit { padding: 5px 6px; gap: 6px; }
+              dialog .tUnit .monster { width: 36px; }
+              dialog .tUnit b { font-size: 13px; }
+              dialog .tUnit em, dialog .tUnit small { font-size: 10px; }
+              dialog .tFilter { gap: 4px; margin: 4px 0; }
+              dialog .tFilter button { padding: 4px 6px; font-size: 11px; }
+              dialog .rHead { padding: 6px 8px; gap: 8px; font-size: 12px; }
+              dialog .rHead .monster { width: 44px; }
+              dialog .rSteps { margin: 5px 0; gap: 5px; }
+              dialog .rSteps div { padding: 6px 7px; font-size: 12px; }
+              dialog .rSteps small { font-size: 10px; margin-top: 2px; line-height: 1.4; }
+              dialog .fTabs { gap: 4px; margin: 5px 0; }
+              dialog .fStyle { padding: 5px 2px; gap: 2px; }
+              dialog .fStyle b { font-size: 20px; }
+              dialog .fDetails { padding: 6px 8px; font-size: 11px; }
+              dialog .fParts { max-height: 56px; }
+              dialog .fTips, dialog .rRules, dialog .tHelp, dialog .tTips, dialog .rLine { font-size: 12px; line-height: 1.45; }
+              dialog .showcase { gap: 8px; margin: 6px 0; }
+              dialog #scStage { max-height: 34vh; }
+              dialog .scButtons, dialog .scGroups { gap: 4px; }
+              dialog .scButtons button, dialog .scGroups button { padding: 4px 0; font-size: 11px; }
+              dialog #scGrid { gap: 4px; }
+              dialog #scGrid button { font-size: 10px; padding: 3px; }
+            }
             """;
 
     /** Injected at the end of the game IIFE (in memory only). */
@@ -149,7 +259,7 @@ public class MainActivity extends Activity {
             (function () {
               if (window.__neonTouchControls) return;
               window.__neonTouchControls = true;
-              var R = 46, ACT = 12, DEAD = 0.27;
+              var R = 46, ACT = 12, DEAD = 0.27, TRAVEL = 24;
               var cvs = document.getElementById('game');
               var arena = document.getElementById('arena');
               var dlgEl = document.getElementById('modal');
@@ -171,18 +281,19 @@ public class MainActivity extends Activity {
                 el.className = 'neon-joy ' + kind;
                 el.innerHTML = '<b></b><i></i>';
                 document.body.appendChild(el);
-                return { el: el, knob: el.querySelector('i') };
+                return { el: el, knob: el.querySelector('i'), shown: false };
               }
-              function place(st, x, y, kx, ky, on) {
-                st.el.style.left = x + 'px';
-                st.el.style.top = y + 'px';
-                st.el.style.display = 'block';
-                st.el.style.transform = 'translate(' + kx + 'px,' + ky + 'px)';
+              function showStick(st, on) {
+                if (st.shown === on) return;
+                st.shown = on;
+                st.el.style.display = on ? 'block' : 'none';
+                if (!on) { st.el.classList.remove('on'); st.knob.style.transform = ''; }
+              }
+              function setActive(st, on) {
                 st.el.classList.toggle('on', !!on);
               }
-              function hide(st) {
-                st.el.style.display = 'none';
-                st.el.classList.remove('on');
+              function setKnob(st, x, y) {
+                st.knob.style.transform = 'translate(' + x + 'px,' + y + 'px)';
               }
 
               var L = { ui: makeStick('left'), id: null, active: false, ox: 0, oy: 0, nx: 0, ny: 0, mag: 0, up: false, down: false };
@@ -215,12 +326,14 @@ public class MainActivity extends Activity {
               function cancelL() {
                 if (L.active) releaseLeft();
                 L.id = null; L.active = false; L.up = false; L.down = false;
-                hide(L.ui);
+                setActive(L.ui, false);
+                setKnob(L.ui, 0, 0);
               }
               function cancelR() {
                 releaseRight();
                 Rt.id = null; Rt.active = false;
-                hide(Rt.ui);
+                setActive(Rt.ui, false);
+                setKnob(Rt.ui, 0, 0);
               }
 
               function onDown(e) {
@@ -232,13 +345,13 @@ public class MainActivity extends Activity {
                 if (leftSide) {
                   if (L.id !== null) return;
                   L.id = e.pointerId; L.active = false; L.ox = e.clientX; L.oy = e.clientY; L.nx = 0; L.ny = 0; L.mag = 0;
-                  place(L.ui, e.clientX, e.clientY, 0, 0, false);
+                  setKnob(L.ui, 0, 0);
                 } else {
                   if (r.stage !== 'fight') return;
                   if (Rt.id !== null) return;
                   Rt.id = e.pointerId; Rt.active = false; Rt.ox = e.clientX; Rt.oy = e.clientY; Rt.nx = 0; Rt.ny = 0; Rt.mag = 0;
                   Rt.prevTarget = r.target || null; Rt.target = null; Rt.setKeyL = false;
-                  place(Rt.ui, e.clientX, e.clientY, 0, 0, false);
+                  setKnob(Rt.ui, 0, 0);
                 }
               }
               function onMove(e) {
@@ -253,9 +366,10 @@ public class MainActivity extends Activity {
                   side.active = true;
                 }
                 var m = Math.min(1, dist / R);
-                var k = dist > 0 ? m * R / dist : 0;
+                var k = dist > 0 ? m * TRAVEL / dist : 0;
                 side.mag = m; side.nx = dx / R; side.ny = dy / R;
-                place(side.ui, side.ox, side.oy, dx * k, dy * k, true);
+                setActive(side.ui, true);
+                setKnob(side.ui, dx * k, dy * k);
                 if (e.cancelable) e.preventDefault();
               }
               function onUp(e) {
@@ -300,8 +414,12 @@ public class MainActivity extends Activity {
                 var r = playing();
                 if (!r) {
                   if (L.id !== null || Rt.id !== null || L.active || Rt.active) { cancelL(); cancelR(); }
+                  showStick(L.ui, false);
+                  showStick(Rt.ui, false);
                   return;
                 }
+                showStick(L.ui, true);
+                showStick(Rt.ui, true);
                 var h = S.held, maze = !!r.maze;
 
                 if (L.active) {
