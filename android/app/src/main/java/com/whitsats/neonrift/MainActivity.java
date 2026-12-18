@@ -291,54 +291,29 @@ public class MainActivity extends Activity {
             body.neon-battle:not(.neon-hud-open) #hud #towerSeals,
             body.neon-battle:not(.neon-hud-open) #hud #gameBtns,
             body.neon-battle:not(.neon-hud-open) #hud #controls { display: none !important; }
-            /* Open drawer: one compact list from top to bottom, no stretched empty middle. */
+            /* Open menu: hide the pinned HUD blocks and show one proper menu panel on the right. */
             body.neon-battle.neon-hud-open #rift,
-            body.neon-battle.neon-hud-open #hud { z-index: 9998; pointer-events: auto; display: flex; flex-direction: column; align-items: stretch; gap: 4px; box-sizing: border-box; padding: calc(var(--neon-sa-top, 0px) + 37px) calc(var(--neon-sa-right, 0px) + 8px) calc(var(--neon-sa-bottom, 0px) + 8px) calc(var(--neon-sa-left, 0px) + 8px); overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
-            body.neon-battle.neon-hud-open #rift[hidden] { display: none !important; }
-            body.neon-battle.neon-hud-open #rift #mTop,
-            body.neon-battle.neon-hud-open #rift #mBriefLine,
-            body.neon-battle.neon-hud-open #rift #mBottom { position: static; left: auto; right: auto; top: auto; bottom: auto; transform: none; width: auto; min-height: 0; box-sizing: border-box; margin: 0; padding: 6px 10px; border-radius: 6px; border: 1px solid #495183; background: linear-gradient(115deg,#111431f7,#10102dfa); box-shadow: none; }
-            body.neon-battle.neon-hud-open #rift #mTop { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 5px 12px; }
-            body.neon-battle.neon-hud-open #rift #mHero > div:last-child { width: min(46vw, 250px); }
-            body.neon-battle.neon-hud-open #rift #mHero .mini { display: none; }
-            body.neon-battle.neon-hud-open #rift #mTools { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; }
-            body.neon-battle.neon-hud-open #rift #mRegion { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; text-align: left; }
-            body.neon-battle.neon-hud-open #rift #mRegion div { margin: 0; }
-            body.neon-battle.neon-hud-open #rift #mBriefLine { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; font-size: 11px; line-height: 1.35; color: #b3badd; padding: 5px 10px; }
-            body.neon-battle.neon-hud-open #rift #mRail { display: none !important; }
-            body.neon-battle.neon-hud-open #rift #mBottom { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
-            body.neon-battle.neon-hud-open #rift #mFlow { justify-content: flex-start; flex-wrap: wrap; min-height: 0; gap: 4px; }
-            body.neon-battle.neon-hud-open #rift #mCmd { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 5px; }
-            body.neon-battle.neon-hud-open #rift #mCmd .bar { display: flex; flex-wrap: wrap; gap: 4px; }
-            body.neon-battle.neon-hud-open #rift #mCmd button { flex: 1 1 auto; min-height: 30px; padding: 4px 8px; font-size: 12px; }
-            body.neon-battle.neon-hud-open #hud #character,
-            body.neon-battle.neon-hud-open #hud #level,
-            body.neon-battle.neon-hud-open #hud #right,
-            body.neon-battle.neon-hud-open #hud #gameBtns,
-            body.neon-battle.neon-hud-open #hud #towerSeals,
-            body.neon-battle.neon-hud-open #hud #controls { position: static; left: auto; right: auto; top: auto; bottom: auto; transform: none; min-width: 0; width: auto; margin: 0; box-sizing: border-box; padding: 4px 10px; border-radius: 6px; border: 1px solid #495183; background: linear-gradient(115deg,#111431f7,#10102dfa); box-shadow: none; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px 8px; text-align: left; line-height: 1.25; pointer-events: auto; }
-            body.neon-battle.neon-hud-open #hud #character { order: 1; flex-wrap: nowrap; }
-            body.neon-battle.neon-hud-open #hud #character .mini { display: block; width: 30px; height: 30px; flex: none; }
-            body.neon-battle.neon-hud-open #hud #character > div { flex: 1; min-width: 0; }
-            body.neon-battle.neon-hud-open #hud #character > div > .line { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
-            body.neon-battle.neon-hud-open #hud #character > div > .meter { height: 5px; margin: 2px 0 0; }
-            body.neon-battle.neon-hud-open #hud #character > div > .meter:nth-of-type(2),
-            body.neon-battle.neon-hud-open #hud #character > div > .line:last-child { display: none !important; }
-            body.neon-battle.neon-hud-open #hud #level { order: 2; }
-            body.neon-battle.neon-hud-open #hud #level b { font-size: 16px; }
-            body.neon-battle.neon-hud-open #hud #level div { display: inline; margin: 0; font-size: 11px; }
-            body.neon-battle.neon-hud-open #hud #right { order: 3; }
-            body.neon-battle.neon-hud-open #hud #right .bar { display: flex; flex-wrap: wrap; gap: 4px; }
-            body.neon-battle.neon-hud-open #hud #gameBtns { order: 4; flex-direction: row !important; }
-            body.neon-battle.neon-hud-open #hud #towerSeals { order: 5; display: flex !important; gap: 4px 12px; }
-            body.neon-battle.neon-hud-open #hud #controls { order: 6; }
-            body.neon-battle.neon-hud-open #hud #controls > div { display: flex; flex-wrap: wrap; gap: 4px; }
-            body.neon-battle.neon-hud-open #hud button { min-height: 30px; padding: 4px 8px; font-size: 12px; }
-            body.neon-battle.neon-hud-open #hud #controls button { flex: 1 1 auto; min-width: 62px; min-height: 30px; padding: 4px 8px; border-radius: 6px; }
-            body.neon-battle.neon-hud-open #hud #goal,
-            body.neon-battle.neon-hud-open #hud #danger,
-            body.neon-battle.neon-hud-open #hud #towerTip { display: none !important; }
-            body.neon-battle.neon-hud-open #hud #quiz { position: absolute; top: calc(var(--neon-sa-top, 0px) + 5px); }
+            body.neon-battle.neon-hud-open #hud > *:not(#quiz) { display: none !important; }
+            body.neon-battle.neon-hud-open #hud { z-index: 9998; pointer-events: none; }
+            body.neon-battle.neon-hud-open #arena #hud #quiz { z-index: 10003; }
+            .neon-menu-panel { position: fixed; display: none; z-index: 10001; top: calc(var(--neon-sa-top, 0px) + 5px); right: calc(var(--neon-sa-right, 0px) + 8px); bottom: calc(var(--neon-sa-bottom, 0px) + 8px); width: min(360px, calc(100vw - var(--neon-sa-left, 0px) - var(--neon-sa-right, 0px) - 24px)); box-sizing: border-box; flex-direction: column; border-radius: 8px; border: 1px solid #5a6299; background: linear-gradient(180deg, #171a3dfa, #0d1030fc); box-shadow: 0 5px 0 #06091daa, 0 0 28px #04061ac0; color: #e9f1ff; font: 700 13px/1.3 "Microsoft YaHei",sans-serif; overflow: hidden; pointer-events: auto; touch-action: pan-y; }
+            body.neon-battle.neon-hud-open .neon-menu-panel { display: flex; }
+            .neon-panel-head { flex: none; display: flex; align-items: center; min-height: 44px; padding: 7px 42px 7px 14px; border-bottom: 1px solid #424574; background: #151738; }
+            .neon-panel-title { min-width: 0; }
+            .neon-panel-title b { display: block; font-size: 16px; letter-spacing: 1px; color: #ffdd8a; text-shadow: 0 1px 0 #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .neon-panel-title small { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 600; color: #9fb0dd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .neon-panel-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 6px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
+            .neon-group-title { flex: none; margin: 1px 2px 0; font-size: 11px; letter-spacing: 1.5px; color: #81f6fc; }
+            .neon-list { flex: none; display: flex; flex-direction: column; border: 1px solid #3f4677; border-radius: 6px; overflow: hidden; background: #0e1230c8; }
+            .neon-item { flex: none; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; margin: 0; padding: 8px 12px; border: 0; border-bottom: 1px solid #343a6a; border-radius: 0; background: transparent; color: #e8eeff; font: 700 13px/1.25 "Microsoft YaHei",sans-serif; text-align: left; box-shadow: none; cursor: pointer; touch-action: manipulation; -webkit-appearance: none; appearance: none; }
+            .neon-list .neon-item:last-child { border-bottom: 0; }
+            .neon-item:active, .neon-item.on { background: #242b5a; color: #86fff0; }
+            .neon-item .neon-item-l { min-width: 0; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .neon-item .neon-item-l i { font-style: normal; color: #81f6fc; width: 15px; text-align: center; flex: none; }
+            .neon-item .neon-item-r { flex: none; font-size: 11.5px; font-weight: 700; color: #ffdd8a; max-width: 48%; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .neon-item.neon-back { background: #151a3a; color: #9fe9ff; }
+            .neon-item.neon-back .neon-item-l i { color: #9fe9ff; }
+            .neon-note { flex: none; margin: 0; padding: 1px 3px; color: #b3badd; font-size: 11.5px; font-weight: 600; line-height: 1.45; }
             #arena #hud #quiz { top: calc(var(--neon-sa-top, 0px) + 5px); left: calc(50% + (var(--neon-sa-left, 0px) - var(--neon-sa-right, 0px)) / 2); transform: translateX(-50%); max-width: calc(100vw - var(--neon-sa-left, 0px) - var(--neon-sa-right, 0px) - 160px); z-index: 9999; }
             @media (max-width: 760px) {
               #arena #hud #quiz { top: calc(var(--neon-sa-top, 0px) + 32px); max-width: calc(100vw - var(--neon-sa-left, 0px) - var(--neon-sa-right, 0px) - 16px); }
@@ -347,7 +322,7 @@ public class MainActivity extends Activity {
 
     /** Injected at the end of the game IIFE (in memory only). */
     private static final String SHELL_HOOK_JS =
-            "window.__neonRiftShell={get r(){return r},get held(){return held},hold:hold,operate:operate,get modal(){return modal},get scene(){return scene},back:back,pause:pause,action:action,get W(){return W},get H(){return H},get scale(){return scale},set scale(v){scale=v},get base(){return base},set base(v){base=v},get view(){return mazeView()},volley:mazeVolley};";
+            "window.__neonRiftShell={get r(){return r},get held(){return held},hold:hold,operate:operate,get modal(){return modal},set modal(v){modal=v},get scene(){return scene},get meta(){return meta},get speed(){return speed},save:save,back:back,pause:pause,action:action,get W(){return W},get H(){return H},get scale(){return scale},set scale(v){scale=v},get base(){return base},set base(v){base=v},get view(){return mazeView()},volley:mazeVolley};";
 
     /** Joystick + safe area runtime, injected as its own script before </body>. */
     private static final String SHELL_JS = """
@@ -386,12 +361,232 @@ public class MainActivity extends Activity {
               }
               var ICON_MENU = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
               var ICON_CLOSE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+              // ---- Proper multi-level battle menu panel (right side) ----
+              var panelEl = document.getElementById('neonMenuPanel');
+              if (!panelEl) {
+                panelEl = document.createElement('div');
+                panelEl.id = 'neonMenuPanel';
+                panelEl.className = 'neon-menu-panel';
+                panelEl.innerHTML = '<div class="neon-panel-head"><div class="neon-panel-title"><b></b><small></small></div></div><div class="neon-panel-body"></div>';
+                document.body.appendChild(panelEl);
+              }
+              var panelTitleEl = panelEl.querySelector('.neon-panel-title b');
+              var panelSubEl = panelEl.querySelector('.neon-panel-title small');
+              var panelBodyEl = panelEl.querySelector('.neon-panel-body');
+              var menuView = 'root', menuPaused = false;
+              function menuEsc(s) {
+                return String(s == null ? '' : s).replace(/[&<>\"]/g, function (ch) {
+                  return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[ch];
+                });
+              }
+              function mItem(op, label, right, cls, icon) {
+                return '<button type="button" class="neon-item' + (cls ? ' ' + cls : '') + '" data-neon-op="' + op + '"><span class="neon-item-l">' + (icon ? '<i>' + icon + '</i>' : '') + '<span>' + label + '</span></span>' + (right !== '' && right != null ? '<span class="neon-item-r">' + menuEsc(right) + '</span>' : '') + '</button>';
+              }
+              function mList(items) { return '<div class="neon-list">' + items.join('') + '</div>'; }
+              function mBack() { return mList([mItem('root', '返回主菜单', '', 'neon-back', '‹')]); }
+              function mTitle(t) { return '<div class="neon-group-title">' + t + '</div>'; }
+              function gameItem(k, label, right, icon) { return mItem('game:' + k, label, right == null ? '' : right, '', icon || '▸'); }
+              function renderMenu() {
+                var S = window.__neonRiftShell, r = S && S.r;
+                if (!r) return;
+                var maze = !!r.maze, meta = S.meta || {};
+                var ctx = '';
+                try { ctx = miniEl.querySelector('span').textContent || ''; } catch (err) {}
+                var titles = { gear: '角色与装备', map: '地图与路线', crew: maze ? '芯片与小队' : '词条与印记', settings: '设置', exit: '返回首页', info: '本局进度' };
+                var view = menuView;
+                if (view !== 'root' && !titles[view]) view = 'root';
+                if (!maze && view === 'map') view = 'root';
+                menuView = view;
+                panelTitleEl.textContent = view === 'root' ? '战斗菜单' : titles[view];
+                panelSubEl.textContent = ctx;
+                var spd = (S.speed || 1) + '×';
+                var fire = r.autoFire === false ? '手动射击' : '自动射击';
+                var html = '';
+                if (view === 'root') {
+                  var quick = [];
+                  quick.push(mItem('fireAuto', '射击模式', fire, '', '✦'));
+                  quick.push(mItem('speed', '倍速', spd, '', '»'));
+                  quick.push(mItem('dash', '闪避', '', '', '↷'));
+                  quick.push(mItem('skill', '技能', '', '', '★'));
+                  if (maze) quick.push(mItem('bomb', '脉冲', '×' + (r.bombs || 0), '', '✹'));
+                  else quick.push(mItem('jump', '跳跃', '', '', '↑'));
+                  html += mTitle('快速操作') + mList(quick);
+                  var main = [];
+                  main.push(mItem('close', '继续游戏', '', '', '▶'));
+                  main.push(mItem('nav:gear', '角色与装备', '›', '', '◆'));
+                  if (maze) main.push(mItem('nav:map', '地图与路线', '›', '', '▤'));
+                  main.push(mItem('nav:crew', maze ? '芯片与小队' : '词条与印记', '›', '', '▣'));
+                  main.push(mItem('nav:settings', '设置', '›', '', '⚙'));
+                  main.push(gameItem('pause', '暂停', '', '❚❚'));
+                  main.push(mItem('nav:exit', '返回首页', '›', '', '⌂'));
+                  html += mTitle('菜单') + mList(main);
+                } else if (view === 'gear') {
+                  html += mBack();
+                  if (maze) {
+                    html += mTitle('角色与装备');
+                    html += mList([
+                      gameItem('mBook', '本局芯片与词条', (r.items ? r.items.length : 0) + '/' + (r.slots || 0)),
+                      gameItem('mForge', '核心改造', '开'),
+                      gameItem('mCrew', '怪物小队', '开'),
+                    ]);
+                    html += '<p class="neon-note">' + menuEsc('当前生命 ' + Math.ceil(r.hp || 0) + ' / ' + (r.max || 0) + '　护盾 ' + (r.shield || 0)) + '</p>';
+                  } else {
+                    html += mTitle('角色与装备');
+                    html += mList([
+                      gameItem('build', '本局词条', '开'),
+                      gameItem('bag', '装备背包', '开'),
+                    ]);
+                    html += '<p class="neon-note">' + menuEsc('当前生命 ' + Math.ceil(r.hp || 0) + ' / ' + ((r.s && r.s.max) || 0) + '　层数 ' + r.n) + '</p>';
+                  }
+                } else if (view === 'map') {
+                  html += mBack();
+                  html += mTitle('地图与路线');
+                  var routeRight = r.route && r.route.length ? '进行中 ' + r.route.length : '开';
+                  html += mList([
+                    gameItem('mMap', '打开路线图', '开'),
+                    gameItem('mRoute', '赶路至目标', routeRight),
+                    gameItem('mSupply', '寻找补给', '开'),
+                  ]);
+                  if (r.mission) html += mList([gameItem('mOrder', r.mission.order ? '取消指令' : '下达指令', '开')]);
+                  html += '<p class="neon-note">打开路线图会暂时关闭本菜单，关掉地图后继续战斗。</p>';
+                } else if (view === 'crew') {
+                  html += mBack();
+                  html += mTitle(maze ? '芯片与小队' : '词条与印记');
+                  if (maze) {
+                    html += mList([
+                      gameItem('mBook', '芯片与联动', (r.items ? r.items.length : 0) + '/' + (r.slots || 0)),
+                      gameItem('mForge', '核心改造', '开'),
+                      gameItem('mCrew', '怪物小队', '开'),
+                    ]);
+                  } else {
+                    html += mList([
+                      gameItem('build', '本局词条', '开'),
+                      gameItem('bag', '装备背包', '开'),
+                    ]);
+                    try {
+                      var sealsTxt = document.getElementById('towerSeals').textContent.replace(/\s+/g, ' ').trim();
+                      html += '<p class="neon-note">' + menuEsc(sealsTxt || '暂无印记') + '</p>';
+                    } catch (err) {}
+                  }
+                } else if (view === 'settings') {
+                  html += mBack();
+                  html += mTitle('设置');
+                  var set = [];
+                  set.push(mItem('speed', '倍速', spd, '', '»'));
+                  if (maze) {
+                    set.push(mItem('mAuto', '走位模式', r.auto ? '自动走位' : '手动走位', '', '◆'));
+                    set.push(mItem('mCastAuto', '技能施放', r.autoCast ? '自动施法' : '手动施法', '', '★'));
+                    set.push(mItem('stance:0', '战术 · 游击', r.stance === 0 ? '✓' : '', '', '◇'));
+                    set.push(mItem('stance:1', '战术 · 强攻', r.stance === 1 ? '✓' : '', '', '◇'));
+                    set.push(mItem('stance:2', '战术 · 稳守', r.stance === 2 ? '✓' : '', '', '◇'));
+                  } else {
+                    set.push(mItem('auto', '自动战斗', meta.pilot ? '开' : '关', '', '◆'));
+                    set.push(mItem('farm', '自动连刷', meta.farm ? '开' : '关', '', '◆'));
+                  }
+                  set.push(gameItem('audioSettings', '声音设置', '开'));
+                  set.push(mItem('film', '剧情动画', meta.skipScenes ? '关' : '开', '', '▸'));
+                  set.push(gameItem(maze ? 'mHow' : 'help', '操作说明', '开'));
+                  html += mList(set);
+                } else if (view === 'info') {
+                  html += mBack();
+                  html += mTitle('本局进度');
+                  html += '<p class="neon-note">' + menuEsc('第 ' + r.n + ' 层　生命 ' + Math.ceil(r.hp || 0) + ' / ' + ((r.s && r.s.max) || 0) + '　金币 ' + (r.coins || 0) + '　击败 ' + (r.kills || 0)) + '</p>';
+                  html += mList([
+                    gameItem('build', '本局词条', '开'),
+                    gameItem('bag', '装备背包', '开'),
+                  ]);
+                } else if (view === 'exit') {
+                  html += mBack();
+                  html += mTitle('返回首页');
+                  html += mList([
+                    gameItem(maze ? 'mSave' : 'saveHome', '保存并返回首页', '开'),
+                    gameItem(maze ? 'mRetire' : 'retire', maze ? '结束远征' : '结束本局', '开'),
+                  ]);
+                  html += '<p class="neon-note">' + (maze ? '保存后本局进度会保留，可从首页继续远征。' : '保存后本局进度会保留，可从首页继续爬塔。') + '</p>';
+                }
+                panelBodyEl.innerHTML = html;
+                panelBodyEl.scrollTop = 0;
+              }
+              function invokeGame(k, v, keepOpen) {
+                var S = window.__neonRiftShell;
+                if (!S) return;
+                if (S.modal === 'neonMenu') S.modal = '';
+                menuPaused = false;
+                try { S.action(k, v || 0); } catch (err) {}
+                if (S.modal && S.modal !== 'neonMenu') { setDrawer(false); return; }
+                if (!S.r || S.r.ended) { setDrawer(false); return; }
+                if (keepOpen) {
+                  if (S.modal !== 'neonMenu') { S.modal = 'neonMenu'; menuPaused = true; }
+                  renderMenu();
+                } else {
+                  setDrawer(false);
+                }
+              }
+              function invokeOperate(k) {
+                var S = window.__neonRiftShell;
+                if (!S) return;
+                if (S.modal === 'neonMenu') S.modal = '';
+                menuPaused = false;
+                try { S.operate(k); } catch (err) {}
+                setDrawer(false);
+              }
+              function onPanelClick(e) {
+                var b = e.target && e.target.closest ? e.target.closest('[data-neon-op]') : null;
+                if (!b) return;
+                e.preventDefault();
+                e.stopPropagation();
+                var S = window.__neonRiftShell, r = S && S.r;
+                if (!r) { setDrawer(false); return; }
+                var maze = !!r.maze;
+                var op = b.getAttribute('data-neon-op') || '';
+                if (op === 'root') { menuView = 'root'; renderMenu(); return; }
+                if (op === 'close') { setDrawer(false); return; }
+                if (op.indexOf('nav:') === 0) {
+                  try { menuBtn.blur(); } catch (err) {}
+                  menuView = op.slice(4); renderMenu(); return;
+                }
+                if (op === 'fireAuto' || op === 'speed' || op === 'auto' || op === 'farm' || op === 'mAuto' || op === 'mCastAuto') { invokeGame(op, 0, true); return; }
+                if (op.indexOf('stance:') === 0) { invokeGame('mStance', Number(op.slice(7)) || 0, true); return; }
+                if (op === 'dash') { if (maze) invokeGame('mDash', 0, false); else invokeOperate('dash'); return; }
+                if (op === 'skill') { if (maze) invokeGame('mSkill', 0, false); else invokeOperate('skill'); return; }
+                if (op === 'jump') { invokeOperate('jump'); return; }
+                if (op === 'bomb') { invokeGame('mBomb', 0, false); return; }
+                if (op === 'film') { var m = S.meta; if (m) { m.skipScenes = !m.skipScenes; try { S.save(); } catch (err) {} } renderMenu(); return; }
+                if (op.indexOf('game:') === 0) {
+                  var parts = op.slice(5).split(':');
+                  var gk = parts[0], gv = parts.length > 1 ? Number(parts[1]) : 0;
+                  invokeGame(gk, gv, false);
+                  return;
+                }
+              }
+              panelEl.addEventListener('click', onPanelClick);
+              panelEl.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
               function setDrawer(open) {
-                var on = !!open;
-                if (document.body.classList.contains('neon-hud-open') === on) return;
-                document.body.classList.toggle('neon-hud-open', on);
-                menuBtn.innerHTML = on ? ICON_CLOSE : ICON_MENU;
-                menuBtn.setAttribute('aria-label', on ? '收起战斗菜单' : '战斗菜单');
+                var on = !!open, S = window.__neonRiftShell;
+                if (document.body.classList.contains('neon-hud-open') === on) { if (on) renderMenu(); return; }
+                if (on) {
+                  var r = S && S.r;
+                  if (!r || r.ended) return;
+                  try { if (dlgEl && dlgEl.open) return; } catch (err) {}
+                  document.body.classList.add('neon-hud-open');
+                  menuBtn.innerHTML = ICON_CLOSE;
+                  menuBtn.setAttribute('aria-label', '收起战斗菜单');
+                  cancelL(); cancelR();
+                  menuView = 'root';
+                  if (S.modal !== 'neonMenu') {
+                    try { S.modal = 'neonMenu'; menuPaused = true; } catch (err) {}
+                  }
+                  renderMenu();
+                } else {
+                  document.body.classList.remove('neon-hud-open');
+                  menuBtn.innerHTML = ICON_MENU;
+                  menuBtn.setAttribute('aria-label', '战斗菜单');
+                  menuView = 'root';
+                  if (menuPaused) {
+                    menuPaused = false;
+                    if (S && S.modal === 'neonMenu') { try { S.modal = ''; } catch (err) {} }
+                  }
+                }
               }
               menuBtn.innerHTML = ICON_MENU;
               menuBtn.setAttribute('aria-label', '战斗菜单');
@@ -685,7 +880,8 @@ public class MainActivity extends Activity {
                   lastRun = null;
                 }
                 var battle = !!(rr && arena && !arena.hidden && home && home.hidden);
-                var modalOpen = !!(S.modal || S.scene || (dlgEl && dlgEl.open));
+                var gm = S.modal;
+                var modalOpen = !!((gm && gm !== 'neonMenu') || S.scene || (dlgEl && dlgEl.open));
                 document.body.classList.toggle('neon-battle', battle);
                 document.body.classList.toggle('neon-modal-open', modalOpen);
                 if (!battle || modalOpen) setDrawer(false);
@@ -773,7 +969,10 @@ public class MainActivity extends Activity {
               window.__neonBack = function () {
                 var S = window.__neonRiftShell;
                 if (!S) return 'exit';
-                if (document.body.classList.contains('neon-hud-open')) { setDrawer(false); return 'handled'; }
+                if (document.body.classList.contains('neon-hud-open')) {
+                  if (menuView && menuView !== 'root') { menuView = 'root'; renderMenu(); return 'handled'; }
+                  setDrawer(false); return 'handled';
+                }
                 if (S.scene) {
                   try { S.action('skipScene'); } catch (err) {}
                   return 'handled';
