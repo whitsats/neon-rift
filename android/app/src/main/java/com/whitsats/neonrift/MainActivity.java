@@ -142,6 +142,18 @@ public class MainActivity extends Activity {
             .neon-joy > i { position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px; background: var(--jc); opacity: .9; clip-path: polygon(25% 0,75% 0,75% 6%,94% 6%,94% 25%,100% 25%,100% 75%,94% 75%,94% 94%,75% 94%,75% 100%,25% 100%,25% 94%,6% 94%,6% 75%,0 75%,0 25%,6% 25%,6% 6%,25% 6%); transition: transform .14s ease-out; }
             .neon-joy.on { opacity: .95; }
             .neon-joy.on > i { transition: none; }
+            .neon-acts { position: fixed; display: none; z-index: 9998; right: calc(var(--neon-sa-right, 0px) + 120px); bottom: calc(var(--neon-sa-bottom, 0px) + 84px); align-items: flex-end; gap: 8px; pointer-events: none; }
+            body.neon-battle:not(.neon-hud-open):not(.neon-modal-open) .neon-acts { display: flex; }
+            .neon-act { pointer-events: auto; position: relative; width: 58px; height: 58px; min-width: 0; padding: 0; margin: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; border-radius: 0; background: transparent; color: #e9f1ff; font: 700 12px/1.1 "Microsoft YaHei",sans-serif; text-shadow: 0 1px 2px #000; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; -webkit-appearance: none; appearance: none; opacity: .78; }
+            .neon-act:before { content: ''; position: absolute; inset: 0; background: var(--ac, #5cfaf9); opacity: .82; clip-path: polygon(25% 0,75% 0,75% 6%,94% 6%,94% 25%,100% 25%,100% 75%,94% 75%,94% 94%,75% 94%,75% 100%,25% 100%,25% 94%,6% 94%,6% 75%,0 75%,0 25%,6% 25%,6% 6%,25% 6%); filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
+            .neon-act:after { content: ''; position: absolute; inset: 3px; background: rgba(10,14,41,.8); clip-path: polygon(25% 0,75% 0,75% 6%,94% 6%,94% 25%,100% 25%,100% 75%,94% 75%,94% 94%,75% 94%,75% 100%,25% 100%,25% 94%,6% 94%,6% 75%,0 75%,0 25%,6% 25%,6% 6%,25% 6%); }
+            .neon-act > * { position: relative; z-index: 1; }
+            .neon-act i { font-style: normal; font-size: 18px; line-height: 1; color: var(--ac, #5cfaf9); }
+            .neon-act span { font-size: 12px; letter-spacing: .5px; color: var(--ac, #5cfaf9); }
+            .neon-act small { font-size: 9.5px; font-weight: 700; color: #b9c3ea; }
+            .neon-act small:empty { display: none; }
+            .neon-act:active, .neon-act.on { opacity: 1; background: rgba(36,43,90,.5); color: #86fff0; }
+            .neon-act:active:after, .neon-act.on:after { background: rgba(36,43,90,.85); }
             @media (orientation: landscape) and (max-height: 520px) {
               #hud #gameBtns { left: calc(var(--neon-sa-left, 0px) + 120px); }
               #hud #quiz { top: calc(95px + var(--neon-sa-top, 0px)); }
@@ -373,6 +385,53 @@ public class MainActivity extends Activity {
               var panelTitleEl = panelEl.querySelector('.neon-panel-title b');
               var panelSubEl = panelEl.querySelector('.neon-panel-title small');
               var panelBodyEl = panelEl.querySelector('.neon-panel-body');
+              // ---- Always-on battle action buttons (dash / skill / pulse or jump), next to the right stick ----
+              var actsEl = document.getElementById('neonActs');
+              if (!actsEl) {
+                actsEl = document.createElement('div');
+                actsEl.id = 'neonActs';
+                actsEl.className = 'neon-acts';
+                actsEl.innerHTML =
+                  '<button type="button" id="neonActSpecial" class="neon-act" data-neon-act="special" style="--ac:#5cfaf9"><i>✹</i><span>脉冲</span><small></small></button>' +
+                  '<button type="button" id="neonActSkill" class="neon-act" data-neon-act="skill" style="--ac:#ffdd8a"><i>★</i><span>技能</span><small></small></button>' +
+                  '<button type="button" id="neonActDash" class="neon-act" data-neon-act="dash" style="--ac:#ff71be"><i>↷</i><span>闪避</span><small></small></button>';
+                document.body.appendChild(actsEl);
+              }
+              var specialActBtn = document.getElementById('neonActSpecial');
+              var specialActKey = '';
+              function updateActs(rr) {
+                if (!specialActBtn || !rr) return;
+                var maze = !!rr.maze;
+                var key = maze ? ('m|' + (rr.bombs || 0)) : 't';
+                if (key === specialActKey) return;
+                specialActKey = key;
+                specialActBtn.querySelector('i').textContent = maze ? '✹' : '↑';
+                specialActBtn.querySelector('span').textContent = maze ? '脉冲' : '跳跃';
+                specialActBtn.querySelector('small').textContent = maze ? ('×' + (rr.bombs || 0)) : '';
+              }
+              function onActDown(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var S = window.__neonRiftShell, r = S && S.r;
+                if (!S || !r || r.ended) return;
+                if (document.body.classList.contains('neon-hud-open')) return;
+                if (S.modal && S.modal !== 'neonMenu') return;
+                try { if (dlgEl && dlgEl.open) return; } catch (err) {}
+                var op = this.getAttribute('data-neon-act') || '';
+                var maze = !!r.maze;
+                try {
+                  if (op === 'dash') { if (maze) S.action('mDash', 0); else S.operate('dash'); }
+                  else if (op === 'skill') { if (maze) S.action('mSkill', 0); else S.operate('skill'); }
+                  else if (op === 'special') { if (maze) S.action('mBomb', 0); else S.operate('jump'); }
+                } catch (err) {}
+                var b = this;
+                b.classList.add('on');
+                setTimeout(function () { b.classList.remove('on'); }, 120);
+              }
+              Array.prototype.forEach.call(actsEl.querySelectorAll('.neon-act'), function (b) {
+                b.addEventListener('pointerdown', onActDown);
+                b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); });
+              });
               var menuView = 'root', menuPaused = false;
               function menuEsc(s) {
                 return String(s == null ? '' : s).replace(/[&<>\"]/g, function (ch) {
@@ -400,17 +459,8 @@ public class MainActivity extends Activity {
                 panelTitleEl.textContent = view === 'root' ? '战斗菜单' : titles[view];
                 panelSubEl.textContent = ctx;
                 var spd = (S.speed || 1) + '×';
-                var fire = r.autoFire === false ? '手动射击' : '自动射击';
                 var html = '';
                 if (view === 'root') {
-                  var quick = [];
-                  quick.push(mItem('fireAuto', '射击模式', fire, '', '✦'));
-                  quick.push(mItem('speed', '倍速', spd, '', '»'));
-                  quick.push(mItem('dash', '闪避', '', '', '↷'));
-                  quick.push(mItem('skill', '技能', '', '', '★'));
-                  if (maze) quick.push(mItem('bomb', '脉冲', '×' + (r.bombs || 0), '', '✹'));
-                  else quick.push(mItem('jump', '跳跃', '', '', '↑'));
-                  html += mTitle('快速操作') + mList(quick);
                   var main = [];
                   main.push(mItem('close', '继续游戏', '', '', '▶'));
                   main.push(mItem('nav:gear', '角色与装备', '›', '', '◆'));
@@ -891,6 +941,7 @@ public class MainActivity extends Activity {
                   if (cvs && lastCss !== viewState.css) { lastCss = viewState.css; cvs.style.transform = viewState.css || ''; }
                   var now = Date.now();
                   if (!modalOpen && now - lastMiniAt > 150) { lastMiniAt = now; updateMini(S, rr); }
+                  updateActs(rr);
                 } else if (viewState.mode !== 'none') {
                   viewState.mode = 'none'; lastCss = ''; if (cvs) cvs.style.transform = '';
                   if (savedTower) { try { S.scale = savedTower.scale; S.base = savedTower.base; } catch (err) {} savedTower = null; }
