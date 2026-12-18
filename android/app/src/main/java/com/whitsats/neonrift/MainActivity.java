@@ -134,15 +134,19 @@ public class MainActivity extends Activity {
             }
             #rift #mStick { display: none !important; }
             #msg { max-width: calc(100vw - var(--neon-sa-left, 0px) - var(--neon-sa-right, 0px) - 16px); }
-            .neon-joy { position: fixed; width: 96px; height: 96px; display: none; pointer-events: none; z-index: 9998; --jc: #5cfaf9; opacity: .72; filter: drop-shadow(0 0 5px rgba(0,0,0,.55)); transition: opacity .12s; }
+            .neon-joy { position: fixed; width: 104px; height: 104px; display: none; pointer-events: none; z-index: 9998; --jc: #5cfaf9; --jck: #e8ffff; opacity: .72; filter: drop-shadow(0 0 5px rgba(0,0,0,.55)); transition: opacity .1s, filter .1s; }
             .neon-joy.left { left: calc(var(--neon-sa-left, 0px) + 14px); bottom: calc(var(--neon-sa-bottom, 0px) + 84px); }
-            .neon-joy.right { --jc: #ff71be; right: calc(var(--neon-sa-right, 0px) + 14px); bottom: calc(var(--neon-sa-bottom, 0px) + 84px); }
+            .neon-joy.right { --jc: #ff71be; --jck: #ffe3f3; right: calc(var(--neon-sa-right, 0px) + 14px); bottom: calc(var(--neon-sa-bottom, 0px) + 84px); }
             .neon-joy > b { position: absolute; inset: 0; background: var(--jc); opacity: .88; clip-path: polygon(25% 0,75% 0,75% 6%,94% 6%,94% 25%,100% 25%,100% 75%,94% 75%,94% 94%,75% 94%,75% 100%,25% 100%,25% 94%,6% 94%,6% 75%,0 75%,0 25%,6% 25%,6% 6%,25% 6%); }
-            .neon-joy > b:after { content: ''; position: absolute; inset: 3px; background: rgba(8,10,30,.62); clip-path: polygon(25% 0,75% 0,75% 6%,94% 6%,94% 25%,100% 25%,100% 75%,94% 75%,94% 94%,75% 94%,75% 100%,25% 100%,25% 94%,6% 94%,6% 75%,0 75%,0 25%,6% 25%,6% 6%,25% 6%); }
-            .neon-joy > i { position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px; background: var(--jc); opacity: .9; clip-path: polygon(25% 0,75% 0,75% 6%,94% 6%,94% 25%,100% 25%,100% 75%,94% 75%,94% 94%,75% 94%,75% 100%,25% 100%,25% 94%,6% 94%,6% 75%,0 75%,0 25%,6% 25%,6% 6%,25% 6%); transition: transform .14s ease-out; }
-            .neon-joy.on { opacity: .95; }
-            .neon-joy.on > i { transition: none; }
-            .neon-acts { position: fixed; display: none; z-index: 9998; right: calc(var(--neon-sa-right, 0px) + 120px); bottom: calc(var(--neon-sa-bottom, 0px) + 84px); align-items: flex-end; gap: 8px; pointer-events: none; }
+            .neon-joy > b:after { content: ''; position: absolute; inset: 3px; background: rgba(8,10,30,.62); clip-path: polygon(25% 0,75% 0,75% 6%,94% 6%,94% 25%,100% 25%,100% 75%,94% 75%,94% 94%,75% 94%,75% 100%,25% 100%,25% 94%,6% 94%,6% 75%,0 75%,0 25%,6% 25%,6% 6%,25% 6%); transition: background .1s; }
+            .neon-joy > i { position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; background: var(--jc); opacity: .9; clip-path: polygon(25% 0,75% 0,75% 6%,94% 6%,94% 25%,100% 25%,100% 75%,94% 75%,94% 94%,75% 94%,75% 100%,25% 100%,25% 94%,6% 94%,6% 75%,0 75%,0 25%,6% 25%,6% 6%,25% 6%); transition: transform .14s ease-out, background .1s; filter: drop-shadow(0 0 1px #08102a); }
+            .neon-joy > s { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; background: #fff; opacity: 0; clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%); filter: drop-shadow(0 0 2px #000); transition: opacity .08s; pointer-events: none; z-index: 3; }
+            .neon-joy.on { opacity: 1; filter: drop-shadow(0 0 6px var(--jc)) drop-shadow(0 0 15px var(--jc)); }
+            .neon-joy.on > b { opacity: 1; }
+            .neon-joy.on > b:after { background: rgba(16,22,58,.42); }
+            .neon-joy.on > i { transition: none; background: var(--jck); opacity: 1; filter: drop-shadow(0 0 2px #08102a) drop-shadow(0 0 7px var(--jc)); }
+            .neon-joy.on > s { opacity: 1; }
+            .neon-acts { position: fixed; display: none; z-index: 9998; right: calc(var(--neon-sa-right, 0px) + 132px); bottom: calc(var(--neon-sa-bottom, 0px) + 84px); align-items: flex-end; gap: 8px; pointer-events: none; }
             body.neon-battle:not(.neon-hud-open):not(.neon-modal-open) .neon-acts { display: flex; }
             .neon-act { pointer-events: auto; position: relative; width: 58px; height: 58px; min-width: 0; padding: 0; margin: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; border-radius: 0; background: transparent; color: #e9f1ff; font: 700 12px/1.1 "Microsoft YaHei",sans-serif; text-shadow: 0 1px 2px #000; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; -webkit-appearance: none; appearance: none; opacity: .78; }
             .neon-act:before { content: ''; position: absolute; inset: 0; background: var(--ac, #5cfaf9); opacity: .82; clip-path: polygon(25% 0,75% 0,75% 6%,94% 6%,94% 25%,100% 25%,100% 75%,94% 75%,94% 94%,75% 94%,75% 100%,25% 100%,25% 94%,6% 94%,6% 75%,0 75%,0 25%,6% 25%,6% 6%,25% 6%); filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
@@ -341,7 +345,7 @@ public class MainActivity extends Activity {
             (function () {
               if (window.__neonTouchControls) return;
               window.__neonTouchControls = true;
-              var R = 46, ACT = 12, DEAD = 0.27, TRAVEL = 24;
+              var R = 46, ACT = 12, DEAD = 0.27, TRAVEL = 32;
               var cvs = document.getElementById('game');
               var arena = document.getElementById('arena');
               var dlgEl = document.getElementById('modal');
@@ -672,9 +676,9 @@ public class MainActivity extends Activity {
               function makeStick(kind) {
                 var el = document.createElement('div');
                 el.className = 'neon-joy ' + kind;
-                el.innerHTML = '<b></b><i></i>';
+                el.innerHTML = '<b></b><i></i><s></s>';
                 document.body.appendChild(el);
-                return { el: el, knob: el.querySelector('i'), shown: false };
+                return { el: el, knob: el.querySelector('i'), mark: el.querySelector('s'), shown: false };
               }
               function showStick(st, on) {
                 if (st.shown === on) return;
@@ -687,6 +691,13 @@ public class MainActivity extends Activity {
               }
               function setKnob(st, x, y) {
                 st.knob.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+              }
+              function setDir(st, dx, dy) {
+                if (!st.mark) return;
+                var len = Math.hypot(dx, dy);
+                if (len < 0.001) return;
+                var ang = Math.atan2(dx / len, -dy / len) * 180 / Math.PI;
+                st.mark.style.transform = 'rotate(' + ang.toFixed(1) + 'deg) translateY(-44px)';
               }
 
               var L = { ui: makeStick('left'), id: null, active: false, ox: 0, oy: 0, nx: 0, ny: 0, mag: 0, up: false, down: false };
@@ -959,6 +970,7 @@ public class MainActivity extends Activity {
 
                 if (L.active) {
                   var nx = L.nx, ny = L.ny;
+                  setDir(L.ui, nx, ny);
                   if (maze) {
                     h.KeyA = nx < -DEAD; h.KeyD = nx > DEAD; h.KeyW = ny < -DEAD; h.KeyS = ny > DEAD;
                   } else {
@@ -983,6 +995,7 @@ public class MainActivity extends Activity {
                 if (Rt.active) {
                   if (r.stage === 'fight') {
                     var dx = Rt.dirX, dy = Rt.dirY;
+                    setDir(Rt.ui, dx, dy);
                     if (maze) {
                       // Isaac-style aim stick: fire straight along the stick direction; no fixed reticle point.
                       if (!h.aim) {
