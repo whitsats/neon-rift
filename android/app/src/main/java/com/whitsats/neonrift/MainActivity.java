@@ -276,7 +276,7 @@ public class MainActivity extends Activity {
             .neon-battle-info .neon-hp b { display: block; height: 100%; width: 100%; background: linear-gradient(90deg,#58f0c8,#8dffb0); }
             .neon-battle-info span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
             .neon-drawer-catch { position: fixed; inset: 0; display: none; z-index: 9996; pointer-events: auto; touch-action: none; background: rgba(4,6,20,.28); }
-            body.neon-battle.neon-hud-open .neon-drawer-catch { display: block; }
+            body.neon-battle.neon-hud-open .neon-drawer-catch { display: block; background: rgba(4,6,20,.5); }
             body.neon-battle.neon-hud-open .neon-joy { display: none !important; }
             body.neon-battle:not(.neon-hud-open) #rift #mTop,
             body.neon-battle:not(.neon-hud-open) #rift #mBottom,
@@ -291,13 +291,54 @@ public class MainActivity extends Activity {
             body.neon-battle:not(.neon-hud-open) #hud #towerSeals,
             body.neon-battle:not(.neon-hud-open) #hud #gameBtns,
             body.neon-battle:not(.neon-hud-open) #hud #controls { display: none !important; }
+            /* Open drawer: one compact list from top to bottom, no stretched empty middle. */
             body.neon-battle.neon-hud-open #rift,
-            body.neon-battle.neon-hud-open #hud { z-index: 9998; }
+            body.neon-battle.neon-hud-open #hud { z-index: 9998; pointer-events: auto; display: flex; flex-direction: column; align-items: stretch; gap: 4px; box-sizing: border-box; padding: calc(var(--neon-sa-top, 0px) + 37px) calc(var(--neon-sa-right, 0px) + 8px) calc(var(--neon-sa-bottom, 0px) + 8px) calc(var(--neon-sa-left, 0px) + 8px); overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
+            body.neon-battle.neon-hud-open #rift[hidden] { display: none !important; }
             body.neon-battle.neon-hud-open #rift #mTop,
-            body.neon-battle.neon-hud-open #rift #mBottom,
-            body.neon-battle.neon-hud-open #hud > div { z-index: 9997; pointer-events: auto; }
-            body.neon-battle.neon-hud-open #rift #mTop { right: calc(1.5vw + var(--neon-sa-right, 0px) + 40px); }
-            body.neon-battle.neon-hud-open #hud #right { right: calc(2.5vw + var(--neon-sa-right, 0px) + 40px); }
+            body.neon-battle.neon-hud-open #rift #mBriefLine,
+            body.neon-battle.neon-hud-open #rift #mBottom { position: static; left: auto; right: auto; top: auto; bottom: auto; transform: none; width: auto; min-height: 0; box-sizing: border-box; margin: 0; padding: 6px 10px; border-radius: 6px; border: 1px solid #495183; background: linear-gradient(115deg,#111431f7,#10102dfa); box-shadow: none; }
+            body.neon-battle.neon-hud-open #rift #mTop { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 5px 12px; }
+            body.neon-battle.neon-hud-open #rift #mHero > div:last-child { width: min(46vw, 250px); }
+            body.neon-battle.neon-hud-open #rift #mHero .mini { display: none; }
+            body.neon-battle.neon-hud-open #rift #mTools { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; }
+            body.neon-battle.neon-hud-open #rift #mRegion { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; text-align: left; }
+            body.neon-battle.neon-hud-open #rift #mRegion div { margin: 0; }
+            body.neon-battle.neon-hud-open #rift #mBriefLine { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; font-size: 11px; line-height: 1.35; color: #b3badd; padding: 5px 10px; }
+            body.neon-battle.neon-hud-open #rift #mRail { display: none !important; }
+            body.neon-battle.neon-hud-open #rift #mBottom { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
+            body.neon-battle.neon-hud-open #rift #mFlow { justify-content: flex-start; flex-wrap: wrap; min-height: 0; gap: 4px; }
+            body.neon-battle.neon-hud-open #rift #mCmd { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 5px; }
+            body.neon-battle.neon-hud-open #rift #mCmd .bar { display: flex; flex-wrap: wrap; gap: 4px; }
+            body.neon-battle.neon-hud-open #rift #mCmd button { flex: 1 1 auto; min-height: 30px; padding: 4px 8px; font-size: 12px; }
+            body.neon-battle.neon-hud-open #hud #character,
+            body.neon-battle.neon-hud-open #hud #level,
+            body.neon-battle.neon-hud-open #hud #right,
+            body.neon-battle.neon-hud-open #hud #gameBtns,
+            body.neon-battle.neon-hud-open #hud #towerSeals,
+            body.neon-battle.neon-hud-open #hud #controls { position: static; left: auto; right: auto; top: auto; bottom: auto; transform: none; min-width: 0; width: auto; margin: 0; box-sizing: border-box; padding: 4px 10px; border-radius: 6px; border: 1px solid #495183; background: linear-gradient(115deg,#111431f7,#10102dfa); box-shadow: none; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px 8px; text-align: left; line-height: 1.25; pointer-events: auto; }
+            body.neon-battle.neon-hud-open #hud #character { order: 1; flex-wrap: nowrap; }
+            body.neon-battle.neon-hud-open #hud #character .mini { display: block; width: 30px; height: 30px; flex: none; }
+            body.neon-battle.neon-hud-open #hud #character > div { flex: 1; min-width: 0; }
+            body.neon-battle.neon-hud-open #hud #character > div > .line { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
+            body.neon-battle.neon-hud-open #hud #character > div > .meter { height: 5px; margin: 2px 0 0; }
+            body.neon-battle.neon-hud-open #hud #character > div > .meter:nth-of-type(2),
+            body.neon-battle.neon-hud-open #hud #character > div > .line:last-child { display: none !important; }
+            body.neon-battle.neon-hud-open #hud #level { order: 2; }
+            body.neon-battle.neon-hud-open #hud #level b { font-size: 16px; }
+            body.neon-battle.neon-hud-open #hud #level div { display: inline; margin: 0; font-size: 11px; }
+            body.neon-battle.neon-hud-open #hud #right { order: 3; }
+            body.neon-battle.neon-hud-open #hud #right .bar { display: flex; flex-wrap: wrap; gap: 4px; }
+            body.neon-battle.neon-hud-open #hud #gameBtns { order: 4; flex-direction: row !important; }
+            body.neon-battle.neon-hud-open #hud #towerSeals { order: 5; display: flex !important; gap: 4px 12px; }
+            body.neon-battle.neon-hud-open #hud #controls { order: 6; }
+            body.neon-battle.neon-hud-open #hud #controls > div { display: flex; flex-wrap: wrap; gap: 4px; }
+            body.neon-battle.neon-hud-open #hud button { min-height: 30px; padding: 4px 8px; font-size: 12px; }
+            body.neon-battle.neon-hud-open #hud #controls button { flex: 1 1 auto; min-width: 62px; min-height: 30px; padding: 4px 8px; border-radius: 6px; }
+            body.neon-battle.neon-hud-open #hud #goal,
+            body.neon-battle.neon-hud-open #hud #danger,
+            body.neon-battle.neon-hud-open #hud #towerTip { display: none !important; }
+            body.neon-battle.neon-hud-open #hud #quiz { position: absolute; top: calc(var(--neon-sa-top, 0px) + 5px); }
             #arena #hud #quiz { top: calc(var(--neon-sa-top, 0px) + 5px); left: calc(50% + (var(--neon-sa-left, 0px) - var(--neon-sa-right, 0px)) / 2); transform: translateX(-50%); max-width: calc(100vw - var(--neon-sa-left, 0px) - var(--neon-sa-right, 0px) - 160px); z-index: 9999; }
             @media (max-width: 760px) {
               #arena #hud #quiz { top: calc(var(--neon-sa-top, 0px) + 32px); max-width: calc(100vw - var(--neon-sa-left, 0px) - var(--neon-sa-right, 0px) - 16px); }
@@ -306,7 +347,7 @@ public class MainActivity extends Activity {
 
     /** Injected at the end of the game IIFE (in memory only). */
     private static final String SHELL_HOOK_JS =
-            "window.__neonRiftShell={get r(){return r},get held(){return held},hold:hold,operate:operate,get modal(){return modal},get scene(){return scene},back:back,pause:pause,action:action,get W(){return W},get H(){return H},get scale(){return scale},set scale(v){scale=v},get base(){return base},set base(v){base=v},get view(){return mazeView()}};";
+            "window.__neonRiftShell={get r(){return r},get held(){return held},hold:hold,operate:operate,get modal(){return modal},get scene(){return scene},back:back,pause:pause,action:action,get W(){return W},get H(){return H},get scale(){return scale},set scale(v){scale=v},get base(){return base},set base(v){base=v},get view(){return mazeView()},volley:mazeVolley};";
 
     /** Joystick + safe area runtime, injected as its own script before </body>. */
     private static final String SHELL_JS = """
@@ -364,8 +405,13 @@ public class MainActivity extends Activity {
                 e.stopPropagation();
                 setDrawer(false);
               });
+              function closeDrawerOnEmpty(e) {
+                if (!document.body.classList.contains('neon-hud-open')) return;
+                if (e.target && (e.target.id === 'rift' || e.target.id === 'hud')) setDrawer(false);
+              }
+              document.addEventListener('click', closeDrawerOnEmpty, true);
               var layoutDirty = true, lastCss = '', savedTower = null, lastMini = '', lastMiniAt = 0;
-              var viewState = { mode: 'none', kx: 1, ky: 1, tx: 0, ty: 0, css: '' };
+              var viewState = { mode: 'none', k: 1, tx: 0, ty: 0, css: '' };
 
               function playing() {
                 var S = window.__neonRiftShell;
@@ -399,7 +445,11 @@ public class MainActivity extends Activity {
               }
 
               var L = { ui: makeStick('left'), id: null, active: false, ox: 0, oy: 0, nx: 0, ny: 0, mag: 0, up: false, down: false };
-              var Rt = { ui: makeStick('right'), id: null, active: false, ox: 0, oy: 0, nx: 0, ny: 0, mag: 0, prevTarget: null, target: null, setKeyL: false };
+              var Rt = { ui: makeStick('right'), id: null, active: false, ox: 0, oy: 0, bx: 0, by: 0, nx: 0, ny: 0, mag: 0, dirX: 1, dirY: 0, prevTarget: null, target: null, setKeyL: false, savedAuto: null };
+              function rightCenter() {
+                var b = Rt.ui.el.getBoundingClientRect();
+                return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+              }
 
               var autoFirePref = null; // null: shell default (manual, joystick/click fires); true/false: player pressed the in-game toggle
               var lastRun = null;
@@ -423,6 +473,7 @@ public class MainActivity extends Activity {
                 if (r && !r.maze && Rt.target && r.target === Rt.target) {
                   r.target = (Rt.prevTarget && !Rt.prevTarget.dead) ? Rt.prevTarget : null;
                 }
+                if (r && Rt.savedAuto !== null) { r.autoFire = Rt.savedAuto; Rt.savedAuto = null; }
                 Rt.setKeyL = false; Rt.target = null; Rt.prevTarget = null; Rt.nx = 0; Rt.ny = 0; Rt.mag = 0;
               }
               function cancelL() {
@@ -451,28 +502,67 @@ public class MainActivity extends Activity {
                 } else {
                   if (r.stage !== 'fight') return;
                   if (Rt.id !== null) return;
-                  Rt.id = e.pointerId; Rt.active = false; Rt.ox = e.clientX; Rt.oy = e.clientY; Rt.nx = 0; Rt.ny = 0; Rt.mag = 0;
+                  var c = rightCenter();
+                  var bx = c.x, by = c.y;
+                  var dx = e.clientX - bx, dy = e.clientY - by, dist = Math.hypot(dx, dy);
+                  Rt.id = e.pointerId; Rt.active = false; Rt.ox = e.clientX; Rt.oy = e.clientY;
+                  Rt.bx = bx; Rt.by = by; Rt.nx = 0; Rt.ny = 0; Rt.mag = 0;
                   Rt.prevTarget = r.target || null; Rt.target = null; Rt.setKeyL = false;
                   setKnob(Rt.ui, 0, 0);
+                  var baseR = Rt.ui.el.getBoundingClientRect().width / 2 + 26;
+                  if (dist <= baseR) {
+                    // Finger placed on the joystick base: fire at once in the base-to-finger direction.
+                    Rt.active = true;
+                    if (dist > 4) { Rt.dirX = dx / dist; Rt.dirY = dy / dist; }
+                    else if (r.maze) { Rt.dirX = r.dir >= 0 ? 1 : -1; Rt.dirY = 0; }
+                    else { Rt.dirX = 0; Rt.dirY = 1; }
+                    Rt.mag = Math.min(1, dist / R); Rt.nx = dx / R; Rt.ny = dy / R;
+                    var k0 = dist > 0 ? Rt.mag * TRAVEL / dist : 0;
+                    setActive(Rt.ui, true);
+                    setKnob(Rt.ui, dx * k0, dy * k0);
+                    if (Rt.savedAuto === null && r.autoFire !== false) { Rt.savedAuto = r.autoFire; r.autoFire = false; }
+                    try { e.stopPropagation(); } catch (err) {}
+                    if (e.cancelable) e.preventDefault();
+                  }
                 }
               }
               function onMove(e) {
-                var side = L.id === e.pointerId ? L : (Rt.id === e.pointerId ? Rt : null);
-                if (!side) return;
-                var dx = e.clientX - side.ox, dy = e.clientY - side.oy;
-                var dist = Math.hypot(dx, dy);
-                var S = window.__neonRiftShell;
-                if (!side.active) {
-                  if (dist > 3 && S && S.held && S.held.aim && S.held.aim.id === e.pointerId) delete S.held.aim;
-                  if (dist < ACT) return;
-                  side.active = true;
+                if (L.id === e.pointerId) {
+                  var dx = e.clientX - L.ox, dy = e.clientY - L.oy;
+                  var dist = Math.hypot(dx, dy);
+                  var S = window.__neonRiftShell;
+                  if (!L.active) {
+                    if (dist > 3 && S && S.held && S.held.aim && S.held.aim.id === e.pointerId) delete S.held.aim;
+                    if (dist < ACT) return;
+                    L.active = true;
+                  }
+                  var m = Math.min(1, dist / R);
+                  var k = dist > 0 ? m * TRAVEL / dist : 0;
+                  L.mag = m; L.nx = dx / R; L.ny = dy / R;
+                  setActive(L.ui, true);
+                  setKnob(L.ui, dx * k, dy * k);
+                  if (e.cancelable) e.preventDefault();
+                  return;
                 }
-                var m = Math.min(1, dist / R);
-                var k = dist > 0 ? m * TRAVEL / dist : 0;
-                side.mag = m; side.nx = dx / R; side.ny = dy / R;
-                setActive(side.ui, true);
-                setKnob(side.ui, dx * k, dy * k);
-                if (e.cancelable) e.preventDefault();
+                if (Rt.id === e.pointerId) {
+                  var S2 = window.__neonRiftShell;
+                  var mvx = e.clientX - Rt.ox, mvy = e.clientY - Rt.oy, moved = Math.hypot(mvx, mvy);
+                  if (!Rt.active) {
+                    if (moved < ACT) return;
+                    if (S2 && S2.held) delete S2.held.aim;
+                    Rt.active = true;
+                    if (Rt.savedAuto === null && S2 && S2.r && S2.r.autoFire !== false) { Rt.savedAuto = S2.r.autoFire; S2.r.autoFire = false; }
+                    setActive(Rt.ui, true);
+                  }
+                  var c = rightCenter(); Rt.bx = c.x; Rt.by = c.y;
+                  var rdx = e.clientX - c.x, rdy = e.clientY - c.y, rd = Math.hypot(rdx, rdy);
+                  if (rd > 4) { Rt.dirX = rdx / rd; Rt.dirY = rdy / rd; }
+                  Rt.mag = Math.min(1, rd / R); Rt.nx = rdx / R; Rt.ny = rdy / R;
+                  var rk = rd > 0 ? Rt.mag * TRAVEL / rd : 0;
+                  setKnob(Rt.ui, rdx * rk, rdy * rk);
+                  if (e.cancelable) e.preventDefault();
+                  return;
+                }
               }
               function onUp(e) {
                 if (L.id === e.pointerId) cancelL();
@@ -490,9 +580,8 @@ public class MainActivity extends Activity {
                 if (!e || e.target !== cvs) return;
                 var v = viewState;
                 if (v.mode === 'none') return;
-                var x = e.clientX, y = e.clientY, nx = x, ny = y;
-                if (v.mode === 'maze') { nx = (x - v.tx) / v.kx; ny = (y - v.ty) / v.ky; }
-                else { nx = (x - v.tx) / v.kx; }
+                var x = e.clientX, y = e.clientY;
+                var nx = (x - v.tx) / v.k, ny = (y - v.ty) / v.k;
                 if (nx === x && ny === y) return;
                 try {
                   Object.defineProperty(e, 'clientX', { value: nx, configurable: true });
@@ -534,24 +623,24 @@ public class MainActivity extends Activity {
                   var v = S.view;
                   if (v && v.s > 0) {
                     var sl = v.x - 26 * v.s, st = v.y - 26 * v.s, sw = 692 * v.s, sh = 452 * v.s;
-                    var kx = tw / sw, ky = th / sh;
-                    var tx = box.l - sl * kx, ty = box.t - st * ky;
-                    viewState = { mode: 'maze', kx: kx, ky: ky, tx: tx, ty: ty,
-                      css: 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px) scale(' + kx.toFixed(4) + ',' + ky.toFixed(4) + ')' };
+                    // Uniform fit: keep the map aspect ratio and centre it in the safe area.
+                    var k = Math.min(tw / sw, th / sh);
+                    var tx = box.l + (tw - sw * k) / 2 - sl * k;
+                    var ty = box.t + (th - sh * k) / 2 - st * k;
+                    viewState = { mode: 'maze', k: k, tx: tx, ty: ty,
+                      css: 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px) scale(' + k.toFixed(4) + ')' };
                   } else {
-                    viewState = { mode: 'maze', kx: 1, ky: 1, tx: 0, ty: 0, css: '' };
+                    viewState = { mode: 'maze', k: 1, tx: 0, ty: 0, css: '' };
                   }
                 } else {
                   if (!savedTower) { try { savedTower = { scale: S.scale, base: S.base }; } catch (err) { savedTower = null; } }
-                  var R = Math.max(1, (tw / th) / (692 / 452));
-                  if (R > 1.9) R = 1.9;
-                  var sc = tw / (364 * R);
+                  // Uniform scale: fill the safe width, keep the tower's own aspect; only shift X for the cutout.
+                  var sc = tw / 364;
                   var base = box.t + th * 0.88;
-                  var dx = (box.l - (W - box.r)) / 2;
-                  var txT = (W / 2) * (1 - R) + dx;
+                  var txT = (box.l + box.r) / 2 - W / 2;
                   try { S.scale = sc; S.base = base; } catch (err) {}
-                  viewState = { mode: 'tower', kx: R, ky: 1, tx: txT, ty: 0,
-                    css: 'translate(' + txT.toFixed(2) + 'px,0px) scale(' + R.toFixed(4) + ',1)' };
+                  viewState = { mode: 'tower', k: 1, tx: txT, ty: 0,
+                    css: txT ? 'translate(' + txT.toFixed(2) + 'px,0px)' : '' };
                 }
               }
               function updateMini(S, rr) {
@@ -645,18 +734,16 @@ public class MainActivity extends Activity {
                 }
 
                 if (Rt.active) {
-                  if (r.stage === 'fight' && Rt.mag > DEAD) {
-                    var rx = Rt.nx, ry = Rt.ny;
-                    var len = Math.hypot(rx, ry) || 1, dx = rx / len, dy = ry / len;
+                  if (r.stage === 'fight') {
+                    var dx = Rt.dirX, dy = Rt.dirY;
                     if (maze) {
-                      var aim = h.aim;
-                      if (!aim || aim.id !== 'neon-right') {
-                        aim = { id: 'neon-right', down: true, pending: false, enemy: null, box: null, part: null, x: r.x, y: r.y };
-                        h.aim = aim;
+                      // Isaac-style aim stick: fire straight along the stick direction; no fixed reticle point.
+                      if (!h.aim) {
+                        var gun = r.gun;
+                        if (gun && !(gun.attack > 0)) {
+                          S.volley({ x: r.x + dx * 820, y: r.y + dy * 820 }, 820);
+                        }
                       }
-                      aim.down = true; aim.pending = false; aim.enemy = null; aim.box = null; aim.part = null;
-                      aim.x = Math.max(0, Math.min(640, r.x + dx * 320));
-                      aim.y = Math.max(0, Math.min(400, r.y + dy * 320));
                     } else {
                       var best = null, bestDot = -Infinity;
                       if (r.en) {
