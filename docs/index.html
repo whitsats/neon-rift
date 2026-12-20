@@ -460,6 +460,7 @@ footer {
       <a href="#modes">双模式</a>
       <a href="#systems">核心系统</a>
       <a href="#controls">操作</a>
+      <a href="#android">安卓版</a>
       <a href="#source">源码</a>
       <a class="topnav-cta" href="https://site-1tn7my.freebuff.site" target="_blank" rel="noopener noreferrer">▶ 在线游玩</a>
     </nav>
@@ -478,6 +479,9 @@ footer {
         <div class="hero-actions">
           <a class="btn-play" href="https://site-1tn7my.freebuff.site" target="_blank" rel="noopener noreferrer">
             ▶ 立即在线游玩
+          </a>
+          <a class="btn-outline" href="https://github.com/whitsats/neon-rift/releases/latest" target="_blank" rel="noopener noreferrer">
+            ⬇ 安卓版下载
           </a>
           <a class="btn-outline" href="https://github.com/whitsats/neon-rift" target="_blank" rel="noopener noreferrer">
             GitHub 源码 ↗
@@ -669,6 +673,30 @@ footer {
     </div>
   </section>
 
+  <section class="block" id="android">
+    <div class="container">
+      <div class="sec-head">
+        <h2 class="sec-title">安卓离线版</h2>
+        <p class="sec-sub">Android 7.0 及以上 · 强制横屏 · 约 63.8 MB</p>
+      </div>
+      <div class="panel">
+        <div class="panel-tag">ANDROID · OFFLINE APK</div>
+        <h3>霓虹裂隙 安卓版 v1.0.0</h3>
+        <p>整个网页版打包进 APK，<strong>没有网络也能玩</strong>。启动就是全屏横屏：左摇杆移动，右摇杆拖动开火，闪避、技能与脉冲是右下角常驻按钮。远征与爬塔两个模式都能离线跑。</p>
+        <ul>
+          <li><strong>安装方式</strong>　到 Releases 下载 <code>neon-rift-android-v1.0.0.apk</code>（约 63.8 MB），用手机点开安装。APK 是 debug 签名，系统可能提示「未知来源」，允许安装即可。</li>
+          <li><strong>系统要求</strong>　Android 7.0（API 24）及以上；包名 <code>com.whitsats.neonrift</code>，应用名「霓虹裂隙」。</li>
+          <li><strong>存档</strong>　和网页版互相独立，保存在手机本地。</li>
+        </ul>
+        <div class="hero-actions" style="margin: 18px 0 0;">
+          <a class="btn-play" href="https://github.com/whitsats/neon-rift/releases/latest" target="_blank" rel="noopener noreferrer">
+            ⬇ 安卓版下载
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="block" id="source">
     <div class="container">
       <div class="sec-head">
@@ -676,7 +704,7 @@ footer {
         <p class="sec-sub">纯原生 JavaScript + Canvas，零第三方运行时依赖</p>
       </div>
       <p style="margin: 0 0 12px; color: var(--muted);">
-        源码托管在 <a href="https://github.com/whitsats/neon-rift" target="_blank" rel="noopener noreferrer" style="color: var(--cyan); text-decoration: underline; text-underline-offset: 3px;">github.com/whitsats/neon-rift</a>，包含完整游戏逻辑、素材图集、6 首配乐、29 段影片及 4 套无浏览器回归测试脚本，仅需 Node.js 即可重新打包运行：
+        源码托管在 <a href="https://github.com/whitsats/neon-rift" target="_blank" rel="noopener noreferrer" style="color: var(--cyan); text-decoration: underline; text-underline-offset: 3px;">github.com/whitsats/neon-rift</a>，包含完整游戏逻辑、素材图集、6 首配乐、29 段影片及 4 套无浏览器回归测试脚本，仅需 Node.js 即可重新打包运行。安卓 WebView 壳层工程在仓库的 <a href="https://github.com/whitsats/neon-rift/tree/android" target="_blank" rel="noopener noreferrer" style="color: var(--cyan); text-decoration: underline; text-underline-offset: 3px;">android 分支</a>，构建需要 JDK 17 + Android SDK：
       </p>
       <pre class="code-pre">git clone https://github.com/whitsats/neon-rift.git
 cd neon-rift

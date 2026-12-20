@@ -1,5 +1,7 @@
 # 霓虹裂隙 · 部署说明（尚未发布）
 
+> 安卓 WebView 壳层工程已移至 `android` 分支，main 不再保留 `android/` 目录，避免游戏源码与安卓壳层混在一起。分支内的 `android/README.md` 写明构建步骤（JDK 17 + Android SDK）。已发布的 APK 见 GitHub Releases。
+
 ## 目录
 
 - `site/` 包含静态入口 `index.html`、`assets/` 下的 9 张 WebP 图片和 6 首 MP3 配乐，以及 `movies/` 下的 29 段 MP4。
